@@ -38,7 +38,30 @@ BASE = os.environ.get("MD_BASE", "http://127.0.0.1:8790").rstrip("/")
 API = BASE + "/api/agent/v1"
 TOKEN = os.environ.get("MD_TOKEN", "")
 ROBOT = os.environ.get("MD_ROBOT", "accept-test-1")
-CLI_DIR = os.environ.get("MD_APP_DIR", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def _app_dir() -> str:
+    """Where the website's package lives — the CLI is run from there.
+
+    `python -m app.cli` only finds the package if the working directory holds
+    it. The obvious guess (this script's parent's parent) is wrong whenever the
+    script is copied somewhere else — which is exactly what happens when it is
+    run from /tmp on the server. So: the explicit override first, then any
+    directory that actually has the package in it.
+    """
+    override = os.environ.get("MD_APP_DIR")
+    if override:
+        return override
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if os.path.isdir(os.path.join(here, "app")):
+        return here
+    cwd = os.getcwd()
+    if os.path.isdir(os.path.join(cwd, "app")):
+        return cwd
+    return here
+
+
+CLI_DIR = _app_dir()
 
 failed = 0
 
