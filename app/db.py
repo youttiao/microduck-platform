@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any, Iterator
@@ -57,6 +58,45 @@ CREATE TABLE IF NOT EXISTS site_setting (
     key    TEXT PRIMARY KEY,
     value  TEXT
 );
+
+-- The robots that have an agent running on them. The token is stored hashed:
+-- the site only ever hands it out once, at the moment it is minted.
+CREATE TABLE IF NOT EXISTS robot (
+    robot_id      TEXT PRIMARY KEY,
+    agent_id      TEXT,
+    name          TEXT,
+    token_hash    TEXT NOT NULL,
+    revoked       INTEGER NOT NULL DEFAULT 0,
+    created_at    REAL NOT NULL,
+    last_seen     REAL,
+    last_heartbeat REAL,
+    health        TEXT,
+    policies      TEXT,
+    armed_until   REAL,
+    state         TEXT,
+    note          TEXT
+);
+
+-- The queue. A command is one-shot: it carries a nonce that is never reused,
+-- and it stays in this table after it is delivered so the nonce stays spent.
+CREATE TABLE IF NOT EXISTS command (
+    command_id  TEXT PRIMARY KEY,
+    robot_id    TEXT NOT NULL,
+    op          TEXT NOT NULL,
+    args        TEXT NOT NULL,
+    nonce       TEXT NOT NULL UNIQUE,
+    tier        TEXT NOT NULL,
+    status      TEXT NOT NULL,
+    issued_at   REAL NOT NULL,
+    expires_at  REAL NOT NULL,
+    created_at  REAL NOT NULL,
+    sent_at     REAL,
+    result      TEXT,
+    note        TEXT
+);
+
+CREATE INDEX IF NOT EXISTS command_queue ON command (robot_id, status, created_at);
+CREATE INDEX IF NOT EXISTS command_recent ON command (robot_id, created_at);
 """
 
 # The four states a training task can be in, in the order the board shows them.
@@ -243,3 +283,178 @@ def get_setting(key: str, default: str | None = None) -> str | None:
     with db() as conn:
         row = conn.execute("SELECT value FROM site_setting WHERE key = ?", (key,)).fetchone()
     return row["value"] if row else default
+
+
+# --------------------------------------------------------------------------- robots
+
+
+def robot_put(
+    robot_id: str,
+    token_hash: str,
+    *,
+    name: str | None = None,
+    agent_id: str | None = None,
+    note: str | None = None,
+    revoked: bool = False,
+) -> dict:
+    """Create or update a robot row. The token hash never changes once set."""
+    stamp = time.time()
+    with db() as conn:
+        conn.execute(
+            """
+            INSERT INTO robot (robot_id, token_hash, name, agent_id, note, revoked, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(robot_id) DO UPDATE SET
+                name      = COALESCE(excluded.name, robot.name),
+                agent_id  = COALESCE(excluded.agent_id, robot.agent_id),
+                note      = COALESCE(excluded.note, robot.note),
+                revoked   = excluded.revoked
+            """,
+            (robot_id, token_hash, name, agent_id, note, int(revoked), stamp),
+        )
+        row = conn.execute("SELECT * FROM robot WHERE robot_id = ?", (robot_id,)).fetchone()
+    return dict(row)
+
+
+def robot_get(robot_id: str) -> dict | None:
+    with db() as conn:
+        row = conn.execute("SELECT * FROM robot WHERE robot_id = ?", (robot_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def robot_by_token_hash(token_hash: str) -> dict | None:
+    with db() as conn:
+        row = conn.execute("SELECT * FROM robot WHERE token_hash = ?", (token_hash,)).fetchone()
+    return dict(row) if row else None
+
+
+def robot_by_agent_id(agent_id: str) -> dict | None:
+    with db() as conn:
+        row = conn.execute("SELECT * FROM robot WHERE agent_id = ?", (agent_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def robots() -> list[dict]:
+    with db() as conn:
+        rows = conn.execute("SELECT * FROM robot ORDER BY created_at").fetchall()
+    return [dict(r) for r in rows]
+
+
+def robot_touch(robot_id: str, **fields: Any) -> None:
+    """Update the volatile parts of a robot row (last seen, health, state)."""
+    allowed = {"last_seen", "last_heartbeat", "health", "policies", "armed_until", "state", "agent_id"}
+    clean = {k: v for k, v in fields.items() if k in allowed}
+    if not clean:
+        return
+    assignments = ", ".join(f"{k} = ?" for k in clean)
+    with db() as conn:
+        conn.execute(f"UPDATE robot SET {assignments} WHERE robot_id = ?", (*clean.values(), robot_id))
+
+
+def robot_revoke(robot_id: str, revoked: bool = True) -> None:
+    with db() as conn:
+        conn.execute("UPDATE robot SET revoked = ? WHERE robot_id = ?", (int(revoked), robot_id))
+
+
+# --------------------------------------------------------------------------- commands
+
+
+def command_insert(command: dict) -> dict:
+    with db() as conn:
+        conn.execute(
+            """
+            INSERT INTO command (command_id, robot_id, op, args, nonce, tier, status,
+                                 issued_at, expires_at, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                command["command_id"],
+                command["robot_id"],
+                command["op"],
+                json.dumps(command["args"], ensure_ascii=False),
+                command["nonce"],
+                command["tier"],
+                "queued",
+                command["issued_at"],
+                command["expires_at"],
+                command["created_at"],
+            ),
+        )
+        row = conn.execute(
+            "SELECT * FROM command WHERE command_id = ?", (command["command_id"],)
+        ).fetchone()
+    return dict(row)
+
+
+def command_get(command_id: str) -> dict | None:
+    with db() as conn:
+        row = conn.execute("SELECT * FROM command WHERE command_id = ?", (command_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def command_take(robot_id: str, limit: int = 4) -> list[dict]:
+    """The queued commands for a robot, marked as sent.
+
+    One transaction, so two polls at once cannot hand out the same command
+    twice -- the command envelope is one-shot.
+    """
+    stamp = time.time()
+    with db() as conn:
+        rows = conn.execute(
+            """
+            SELECT * FROM command
+            WHERE robot_id = ? AND status = 'queued' AND expires_at > ?
+            ORDER BY created_at
+            LIMIT ?
+            """,
+            (robot_id, stamp, limit),
+        ).fetchall()
+        taken = [dict(r) for r in rows]
+        for row in taken:
+            conn.execute(
+                "UPDATE command SET status = 'sent', sent_at = ? WHERE command_id = ?",
+                (stamp, row["command_id"]),
+            )
+    for row in taken:
+        try:
+            row["args"] = json.loads(row["args"])
+        except (TypeError, ValueError):
+            row["args"] = {}
+    return taken
+
+
+def command_set_result(
+    command_id: str,
+    status: str,
+    result: dict | None = None,
+    note: str | None = None,
+) -> None:
+    with db() as conn:
+        conn.execute(
+            "UPDATE command SET status = ?, result = ?, note = ? WHERE command_id = ?",
+            (
+                status,
+                json.dumps(result, ensure_ascii=False) if result is not None else None,
+                note,
+                command_id,
+            ),
+        )
+
+
+def command_history(robot_id: str, limit: int = 20) -> list[dict]:
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT * FROM command WHERE robot_id = ? ORDER BY created_at DESC LIMIT ?",
+            (robot_id, limit),
+        ).fetchall()
+    out = []
+    for r in rows:
+        row = dict(r)
+        for key in ("args", "result"):
+            raw = row.get(key)
+            try:
+                row[key] = json.loads(raw) if raw else None
+            except (TypeError, ValueError):
+                row[key] = None
+        out.append(row)
+    return out

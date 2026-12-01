@@ -149,6 +149,15 @@ run() {
 }
 
 # 从机器人当前的配置里读一个字段。读不到就是空字符串。
+#
+# `robotctl configure --list --json` 输出的是**一个数组**，每项
+# {key, value, default, doc}，而且**只列「与默认值不同」的 key**
+# （上游叫 Row::differs）。值是**字符串**："true" / "false" / "13.457143"。
+#
+# 所以「列表里没有这个 key」不等于「没设」—— 它就是默认值。
+# 对我们关心的两个 key 来说：
+#   policy.allow_community    默认 false（是个 feature，出厂关着）
+#   policy.ground_pick_period 默认 unset（没设就按模式解析，走官方的 4.0/3.0）
 CFG=""
 read_config() {
     CFG="$(robotctl configure --list --json 2>/dev/null || true)"
@@ -158,7 +167,48 @@ read_config() {
 }
 
 cfg_get() {
-    printf '%s' "${CFG:-}" | sed -n 's/.*"'"$1"'":[[:space:]]*\([^,}]*\).*/\1/p' | tr -d '[:space:]'
+    printf '%s' "${CFG:-}" | python3 -c '
+import json, sys
+
+want = sys.argv[1]
+try:
+    rows = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+
+if isinstance(rows, dict):          # 另一种形状：一个对象
+    rows = rows.get("policy", rows)
+if not isinstance(rows, list):
+    sys.exit(0)
+
+for row in rows:
+    if not isinstance(row, dict):
+        continue
+    key = str(row.get("key", ""))
+    if key == want or key.endswith("." + want):
+        value = row.get("value")
+        if isinstance(value, bool):
+            print("true" if value else "false")
+        elif value is None:
+            print("")
+        else:
+            print(value)
+        break
+' "$1" 2>/dev/null
+}
+
+# 两个数是不是同一个数。字符串一样当然算；"13.457143" 和 "13.4571430"
+# 也是同一个数，但字符串不一样。
+same_value() {
+    [ "$1" = "$2" ] && return 0
+    python3 -c '
+import sys
+try:
+    a, b = float(sys.argv[1]), float(sys.argv[2])
+except ValueError:
+    sys.exit(1)
+sys.exit(0 if a == b else 1)
+' "$1" "$2" 2>/dev/null
 }
 
 # --- 改配置：只写用户层，原子替换，绝不碰底层 ------------------------------------
@@ -280,6 +330,9 @@ manual_allow_community() {
     printf '  ctrl+f → 输入 allow_community → 空格（切到 true）→ y / Enter 存盘\n\n'
     printf '  编辑器会说 updaterd 一秒内就生效，不用重启任何东西。\n'
     printf '  改完回来重跑这个脚本。\n'
+    printf '\n'
+    printf '  也可以让 agent 替你写（它在鸭子本机跑，需要先 arm）：\n'
+    printf '      sudo microduck-agent config --key policy.allow_community --value true\n'
 }
 
 manual_period() {
@@ -289,6 +342,9 @@ manual_period() {
     printf '  然后 y / Enter 存盘。\n\n'
     printf '  编辑器会说需要一次 robotd reload（电机不断电），它会自己做。\n'
     printf '  改完回来重跑这个脚本。\n'
+    printf '\n'
+    printf '  也可以让 agent 替你写（它在鸭子本机跑，需要先 arm）：\n'
+    printf '      sudo microduck-agent config --key policy.ground_pick_period --value %s\n' "$PERIOD"
 }
 
 # --- 1. 这是不是一台真机 ---------------------------------------------------------
@@ -358,8 +414,10 @@ else
     if [ "$ALLOW" = "false" ]; then
         printf '  policy.allow_community 现在是 false —— 真机会拒收别人发布的策略。\n'
     else
-        printf '  读不到 policy.allow_community 的状态 —— 没人动过的机器 --list 什么都不打印，\n'
-        printf '  而它的默认值是 false。\n'
+        # --list 只列「与默认值不同」的 key，所以列表里没有这一项，
+        # 说的是它跟默认值一样：出厂是 false，真机会拒收别人发布的策略。
+        printf '  policy.allow_community 跟默认值一样（出厂是 false）——\n'
+        printf '  真机会拒收别人发布的策略。\n'
     fi
 
     if [ "$DRY_RUN" -eq 1 ]; then
@@ -401,13 +459,18 @@ if [ "$CLASS" = "C" ]; then
     esac
 
     CURRENT="$(cfg_get ground_pick_period)"
-    if [ "$CURRENT" = "$PERIOD" ]; then
+    if [ -n "$CURRENT" ] && same_value "$CURRENT" "$PERIOD"; then
         printf '  ground_pick_period 已经是 %s。\n' "$PERIOD"
     elif [ "$DRY_RUN" -eq 1 ]; then
         printf '  会写入 %s 的 [policy] 段：ground_pick_period = %s\n' "$USER_CONFIG" "$PERIOD"
         printf '  然后触发一次 robotd 策略重载（不动电机）。\n'
     else
         printf '  周期要设成 %s 秒（这个数来自策略 manifest 的 command.period_s）。\n' "$PERIOD"
+        if [ -n "$CURRENT" ]; then
+            printf '  现在是 %s —— 不是这个数就意味着动作会用错的相位速度跑。\n' "$CURRENT"
+        else
+            printf '  现在它没设（unset），真机会用官方的那个周期（走路 4.0 秒 / 轮滑 3.0 秒）。\n'
+        fi
         printf '  正在写进用户配置层 %s：\n' "$USER_CONFIG"
         if ! write_config "ground_pick_period=$PERIOD" "allow_community=true" >/dev/null 2>&1; then
             printf '  ✘ 没能写进去。\n'
@@ -422,7 +485,7 @@ if [ "$CLASS" = "C" ]; then
         fi
         printf '  ✔ 重载成功。\n'
         read_config
-        if [ "$(cfg_get ground_pick_period)" != "$PERIOD" ]; then
+        if ! same_value "$(cfg_get ground_pick_period)" "$PERIOD"; then
             printf '  ✘ 重载之后读回来还是不对。\n'
             manual_period
             exit 1

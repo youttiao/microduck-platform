@@ -166,7 +166,17 @@ def phase_check(meta: dict | None) -> dict | None:
         )
         fits = True
 
-    return {"completes": completes, "end_phase": end, "fits": fits, "text": text}
+    return {
+        "completes": completes,
+        "completes_text": format_number(completes),
+        # Where to put the marker on the phase bar. Clamped, because a phase
+        # over 1 is still "past the hand-back" and the bar only goes to 1.
+        "completes_pct": max(0.0, min(100.0, completes * 100.0)),
+        "completes_pct_text": f"{max(0.0, min(100.0, completes * 100.0)):.2f}".rstrip("0").rstrip("."),
+        "end_phase": end,
+        "fits": fits,
+        "text": text,
+    }
 
 
 def periods(meta: dict | None) -> dict | None:

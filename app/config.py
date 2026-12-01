@@ -53,3 +53,26 @@ SIM_TIMEOUT_S = float(os.environ.get("SIM_TIMEOUT_S", "25"))
 
 # The port the app binds. Loopback only; nginx fronts it.
 PORT = int(os.environ.get("PORT", "8790"))
+
+# ── the robot agent ────────────────────────────────────────────────────────────
+#
+# The agent runs ON the robot and dials out to this site. This site never holds
+# a machine credential -- only a bearer token that reaches one robot.
+#
+# The owner's secret for the private pages (the ducks, the queued commands).
+# Empty means those pages do not exist at all: there is no half-open door.
+OWNER_TOKEN = os.environ.get("OWNER_TOKEN", "") or None
+
+# How long the agent may hold a poll open before we answer with an empty list.
+# This is what makes it a long-poll instead of a busy loop.
+AGENT_POLL_HOLD_S = float(os.environ.get("AGENT_POLL_HOLD_S", "25"))
+# How long a command stays valid.
+AGENT_COMMAND_TTL_S = int(os.environ.get("AGENT_COMMAND_TTL_S", "60"))
+# How old a command's issued_at may be before the agent refuses it.
+AGENT_COMMAND_MAX_SKEW_S = int(os.environ.get("AGENT_COMMAND_MAX_SKEW_S", "60"))
+# A duck is "offline" when no heartbeat has landed for this long -- NOT when a
+# poll fails. The agent polls constantly; heartbeats are what say the robot is
+# alive and well.
+AGENT_HEARTBEAT_TIMEOUT_S = float(os.environ.get("AGENT_HEARTBEAT_TIMEOUT_S", "120"))
+# How often the agent should send a heartbeat.
+AGENT_HEARTBEAT_INTERVAL_S = int(os.environ.get("AGENT_HEARTBEAT_INTERVAL_S", "30"))

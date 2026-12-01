@@ -146,17 +146,36 @@
 
         {% if policy.klass == 'C' %}
           <div class="phase">
-            <div class="phase__bar" role="img"
-                 aria-label="相位窗口：真机只把相位推到 0.7 就交还控制权">
-              <span class="phase__fill" style="width: 70%"></span>
-              <span class="phase__dead" style="width: 30%"></span>
-              <span class="phase__mark" style="left: 70%"></span>
+            <div class="phase__track">
+              {% if sim_phase %}
+                <span class="phase__end{% if not sim_phase.fits %} phase__end--bad{% endif %}"
+                      style="left: {{ sim_phase.completes_pct_text }}%"></span>
+              {% endif %}
+              <div class="phase__bar" role="img"
+                   aria-label="相位窗口：真机只把相位推到 0.7 就交还控制权{% if sim_phase %}；这个动作要到相位 {{ sim_phase.completes_text }} 才播完{% endif %}">
+                <span class="phase__fill" style="width: 70%"></span>
+                <span class="phase__dead" style="width: 30%"></span>
+                <span class="phase__mark" style="left: 70%"></span>
+              </div>
             </div>
             <div class="phase__legend">
               <span>φ 0</span>
               <span>真机在这里交还控制权 φ={{ END_PHASE }}</span>
               <span>φ 1</span>
             </div>
+            {% if sim_phase %}
+              <p class="phase__note{% if not sim_phase.fits %} phase__note--bad{% endif %}">
+                <span class="phase__swatch"></span>
+                <span>
+                  这个动作在这里播完（φ={{ sim_phase.completes_text }}）——
+                  {% if sim_phase.fits %}
+                    在交还点之前，装得下。
+                  {% else %}
+                    已经越过交还点了，<strong>会被掐断</strong>。
+                  {% endif %}
+                </span>
+              </p>
+            {% endif %}
           </div>
           <p class="muted" style="font-size: 0.9rem; margin-top: 1rem">
             相位是真机自己生成的，周期得在机器人的配置里设 —— 策略自己的 manifest

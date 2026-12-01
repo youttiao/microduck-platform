@@ -800,6 +800,16 @@ pre,
   overflow: hidden;
 }
 
+/* The bar plus whatever points at it from outside. The move's own end sits
+   above the bar as a pointer, because the bar's overflow would swallow a
+   marker at the far end -- and a marker at the far end is exactly the case
+   worth showing. */
+
+.phase__track {
+  position: relative;
+  padding-top: 10px;
+}
+
 .phase__fill {
   position: absolute;
   inset: 0 auto 0 0;
@@ -823,6 +833,53 @@ pre,
   bottom: -4px;
   width: 3px;
   background: var(--cream);
+}
+
+/* Where the move itself finishes, on the same axis as the hand-back. A move
+   that ends past the hand-back is a move the robot cuts off, and putting the
+   two markers on one bar says that without a paragraph. */
+
+.phase__end {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 9px solid var(--cyan);
+}
+
+.phase__end--bad {
+  border-top-color: var(--yellow);
+}
+
+.phase__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.6rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--on-surface-muted);
+}
+
+.phase__note--bad {
+  color: var(--on-surface);
+}
+
+.phase__swatch {
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  margin-top: 0.45em;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 8px solid var(--cyan);
+}
+
+.phase__note--bad .phase__swatch {
+  background: var(--yellow);
 }
 
 .phase__legend {

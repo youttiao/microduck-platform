@@ -6,6 +6,10 @@
     python -m app.cli list
     python -m app.cli task-status <task_id> <待训|训练中|已发布|已上架> [--note "…"]
     python -m app.cli tasks [--class C]
+    python -m app.cli add-robot --name Woody [--robot-id duck-01]
+    python -m app.cli robots
+    python -m app.cli queue <robot_id> policy.install --arg name=cmu43-walk --arg repo=…
+    python -m app.cli revoke-robot <robot_id>
 
 Metadata lives in SQLite so it can be edited without touching a file that other
 tools share.
@@ -17,7 +21,7 @@ import argparse
 import json
 import sys
 
-from . import catalog, db, tasks
+from . import agent, catalog, db, tasks
 from .policy import CLASS_INFO
 
 
@@ -96,6 +100,92 @@ def cmd_tasks(args: argparse.Namespace) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------- robots
+
+
+def cmd_add_robot(args: argparse.Namespace) -> int:
+    """Mint a token for one duck. It is shown once, and never again."""
+    robot_id = args.robot_id or args.name
+    robot_id = robot_id.strip().lower().replace(" ", "-")
+    if db.robot_get(robot_id):
+        print(f"{robot_id} 已经在了。要换 token 就先 revoke-robot 再 add-robot。", file=sys.stderr)
+        return 1
+
+    token = agent.new_token()
+    db.robot_put(robot_id, agent.token_hash(token), name=args.name, note=args.note)
+    print(f"鸭子：{robot_id}")
+    print(f"名字：{args.name}")
+    print()
+    print("这个 token 只显示这一次 —— 存的是它的哈希，站点没有明文：")
+    print(f"    {token}")
+    print()
+    print("把它填进鸭子上的 agent 配置里。别贴到任何公开的地方。")
+    return 0
+
+
+def cmd_robots(args: argparse.Namespace) -> int:
+    rows = db.robots()
+    if not rows:
+        print("还没有鸭子。`python -m app.cli add-robot --name Woody` 加一个。")
+        return 0
+    for row in rows:
+        state = "离线"
+        if agent.online(row):
+            state = "在线"
+        if row.get("revoked"):
+            state = "已吊销"
+        print(
+            f"{row['robot_id']:20s} {state:6s} "
+            f"{(row.get('name') or ''):16s} agent={row.get('agent_id') or '—'}"
+        )
+    return 0
+
+
+def cmd_revoke_robot(args: argparse.Namespace) -> int:
+    if db.robot_get(args.robot_id) is None:
+        print(f"没有 {args.robot_id} 这台鸭子。", file=sys.stderr)
+        return 1
+    db.robot_revoke(args.robot_id, not args.unrevoke)
+    print(f"{args.robot_id} → {'恢复' if args.unrevoke else '吊销'}")
+    return 0
+
+
+def cmd_queue(args: argparse.Namespace) -> int:
+    robot = db.robot_get(args.robot_id)
+    if robot is None:
+        print(f"没有 {args.robot_id} 这台鸭子。", file=sys.stderr)
+        return 1
+    if robot.get("revoked"):
+        print(f"{args.robot_id} 的 token 已经吊销了。", file=sys.stderr)
+        return 1
+
+    raw: dict = {}
+    for pair in args.arg or []:
+        key, _, value = pair.partition("=")
+        if not _:
+            print(f"--arg 要写成 key=value：{pair}", file=sys.stderr)
+            return 2
+        raw[key.strip()] = value.strip()
+
+    try:
+        command = agent.queue_command(args.robot_id, args.op, raw)
+    except agent.ProtocolError as exc:
+        print(f"{exc.code}: {exc.message}", file=sys.stderr)
+        return 2
+
+    db.command_insert(command)
+    print(f"{command['command_id']}  {command['op']}  →  {args.robot_id}")
+    print(json.dumps(command["args"], ensure_ascii=False))
+    return 0
+
+
+def cmd_history(args: argparse.Namespace) -> int:
+    for row in db.command_history(args.robot_id, args.limit):
+        note = f"  note: {row['note']}" if row.get("note") else ""
+        print(f"{row['created_at']:.0f}  {row['status']:8s} {row['op']:16s} {row['command_id']}{note}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="app.cli", description="MicroDuck 策略库管理")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -137,6 +227,31 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("tasks", help="列出训练任务")
     p.add_argument("--class", dest="klass", choices=["A", "B", "C", "S"])
     p.set_defaults(func=cmd_tasks)
+
+    p = sub.add_parser("add-robot", help="给一台鸭子发一个 token（只显示一次）")
+    p.add_argument("--name", required=True, help="它的名字，比如 Woody")
+    p.add_argument("--robot-id", help="鸭子自己的 id。不写就用名字")
+    p.add_argument("--note")
+    p.set_defaults(func=cmd_add_robot)
+
+    p = sub.add_parser("robots", help="列出所有鸭子")
+    p.set_defaults(func=cmd_robots)
+
+    p = sub.add_parser("revoke-robot", help="吊销一台鸭子的 token")
+    p.add_argument("robot_id")
+    p.add_argument("--unrevoke", action="store_true", help="恢复")
+    p.set_defaults(func=cmd_revoke_robot)
+
+    p = sub.add_parser("queue", help="给一台鸭子排一条命令")
+    p.add_argument("robot_id")
+    p.add_argument("op", choices=sorted(agent.OPS))
+    p.add_argument("--arg", action="append", help="key=value，可以给多次")
+    p.set_defaults(func=cmd_queue)
+
+    p = sub.add_parser("history", help="看一台鸭子最近收到过什么命令")
+    p.add_argument("robot_id")
+    p.add_argument("--limit", type=int, default=20)
+    p.set_defaults(func=cmd_history)
 
     args = parser.parse_args(argv)
     db.init_db()

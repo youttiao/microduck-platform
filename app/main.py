@@ -7,8 +7,12 @@ for niceties (filtering the card grid without a round trip, copying a command).
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import hmac
+import json
 import logging
+import time
 from pathlib import Path
 from typing import Any
 
@@ -18,8 +22,15 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import markupsafe
 
-from . import catalog, db, sim, tasks
-from .config import BASE_DIR, HF_OWNER, HF_TAG, SITE_ORIGIN
+from . import agent, catalog, db, sim, tasks
+from .config import (
+    AGENT_POLL_HOLD_S,
+    BASE_DIR,
+    HF_OWNER,
+    HF_TAG,
+    OWNER_TOKEN,
+    SITE_ORIGIN,
+)
 from .policy import (
     CLASS_INFO,
     END_PHASE,
@@ -405,7 +416,370 @@ def healthz() -> dict:
         "ok": True,
         "catalogue": catalog.catalogue_status(),
         "simulator": {"enabled": sim.enabled()},
+        "agent": {"enabled": bool(OWNER_TOKEN), "robots": len(db.robots())},
     }
+
+
+# --------------------------------------------------------------------------- the robot agent
+#
+# The agent runs on the robot and dials out to us. Four endpoints, all POST,
+# all JSON, all under /api/agent/v1. The wire format is specified in
+# microduck-agent/docs/protocol.md; app/agent.py holds the rules.
+
+API = "/api/agent/v1"
+
+
+def _bearer(request: Request) -> str:
+    header = request.headers.get("authorization") or ""
+    if not header.lower().startswith("bearer "):
+        raise agent.ProtocolError("bad_token", "缺 Authorization: Bearer <token>。", 401)
+    return header[7:].strip()
+
+
+def _robot_for(request: Request, body_agent_id: str | None = None) -> dict:
+    """The robot behind this request, or a refusal.
+
+    The token is what authorises; the agent_id in the body is only a
+    convenience, and it has to match the robot the token belongs to.
+    """
+    token = _bearer(request)
+    robot = db.robot_by_token_hash(agent.token_hash(token))
+    if robot is None or not agent.token_matches(token, robot["token_hash"]):
+        raise agent.ProtocolError("bad_token", "这个 token 不管用。", 401)
+    if robot.get("revoked"):
+        raise agent.ProtocolError("bad_token", "这个 token 已经被吊销了。", 410)
+    if body_agent_id and robot.get("agent_id") and body_agent_id != robot["agent_id"]:
+        raise agent.ProtocolError("bad_token", "agent_id 跟这个 token 对不上。", 401)
+    return robot
+
+
+@app.post(f"{API}/register")
+async def agent_register(request: Request) -> dict:
+    """The agent's first call: proves the token works, tells us what it is."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise agent.ProtocolError("bad_request", "body 不是 JSON。")
+    if not isinstance(body, dict):
+        raise agent.ProtocolError("bad_request", "body 必须是一个对象。")
+
+    token = body.get("token")
+    if not isinstance(token, str) or not token.strip():
+        raise agent.ProtocolError("bad_token", "缺 token。", 401)
+
+    robot = db.robot_by_token_hash(agent.token_hash(token))
+    if robot is None or not agent.token_matches(token, robot["token_hash"]):
+        raise agent.ProtocolError("bad_token", "这个 token 不管用。", 401)
+    if robot.get("revoked"):
+        raise agent.ProtocolError("bad_token", "这个 token 已经被吊销了。", 410)
+
+    info = body.get("agent") or {}
+    if not isinstance(info, dict):
+        raise agent.ProtocolError("bad_request", "agent 必须是一个对象。")
+
+    robot_id = info.get("robot_id")
+    if not isinstance(robot_id, str) or not robot_id.strip():
+        raise agent.ProtocolError("bad_request", "agent.robot_id 不能空。")
+    robot_id = robot_id.strip()
+
+    agent_id = robot.get("agent_id") or agent.new_agent_id()
+    name = info.get("robot_name")
+    if not isinstance(name, str):
+        name = robot.get("name")
+
+    db.robot_put(
+        robot_id,
+        robot["token_hash"],
+        name=name,
+        agent_id=agent_id,
+        note=info.get("board") if isinstance(info.get("board"), str) else robot.get("note"),
+    )
+    db.robot_touch(robot_id, last_seen=time.time(), agent_id=agent_id)
+    return agent.register_response(agent_id)
+
+
+@app.post(f"{API}/poll")
+async def agent_poll(request: Request) -> dict:
+    """The long-poll: the agent asks for work, we answer with zero or more."""
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    if not isinstance(body, dict):
+        body = {}
+
+    robot = _robot_for(request, body.get("agent_id"))
+    robot_id = robot["robot_id"]
+
+    if not agent.limiter.allow(robot_id, "poll", agent.INBOUND_LIMITS["poll"]):
+        raise agent.ProtocolError("rate_limited", "poll 太频繁了。", 429)
+
+    state = body.get("state")
+    if state is not None and not isinstance(state, dict):
+        raise agent.ProtocolError("bad_request", "state 必须是一个对象。")
+    db.robot_touch(
+        robot_id,
+        last_seen=time.time(),
+        state=json.dumps(state, ensure_ascii=False) if isinstance(state, dict) else None,
+        armed_until=_armed_until(state),
+    )
+
+    # Hold the request open a while: that is what makes it a long-poll, and it
+    # is what keeps a duck from polling the site into the ground.
+    deadline = time.monotonic() + AGENT_POLL_HOLD_S
+    commands: list[dict] = []
+    while True:
+        commands = db.command_take(robot_id)
+        if commands:
+            break
+        if time.monotonic() >= deadline:
+            break
+        await asyncio.sleep(0.4)
+
+    if not commands:
+        return {"commands": [], "poll_after_ms": 2000}
+
+    # One command per poll. The agent runs commands one at a time anyway, and
+    # handing it one keeps the ordering obvious.
+    first = commands[0]
+    return {
+        "commands": [agent.envelope(first)],
+        "poll_after_ms": 0,
+    }
+
+
+@app.post(f"{API}/result")
+async def agent_result(request: Request) -> dict:
+    """The agent reports what happened."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise agent.ProtocolError("bad_request", "body 不是 JSON。")
+    if not isinstance(body, dict):
+        raise agent.ProtocolError("bad_request", "body 必须是一个对象。")
+
+    robot = _robot_for(request, body.get("agent_id"))
+    command_id = body.get("command_id")
+    if not isinstance(command_id, str) or not command_id:
+        raise agent.ProtocolError("bad_request", "缺 command_id。")
+
+    command = db.command_get(command_id)
+    if command is None or command["robot_id"] != robot["robot_id"]:
+        raise agent.ProtocolError("bad_request", "这条命令不是这台鸭子的。")
+
+    status = body.get("status")
+    if status not in ("ok", "failed", "refused"):
+        raise agent.ProtocolError("bad_request", f"status 不对：{status!r}")
+
+    note = body.get("note")
+    if not isinstance(note, str):
+        note = None
+
+    db.command_set_result(command_id, status, body, note)
+    return {}
+
+
+@app.post(f"{API}/heartbeat")
+async def agent_heartbeat(request: Request) -> dict:
+    """The duck is alive and well. This is what says so -- not the poll."""
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    if not isinstance(body, dict):
+        body = {}
+
+    robot = _robot_for(request, body.get("agent_id"))
+    stamp = time.time()
+
+    health = body.get("health")
+    policies = body.get("policies")
+    db.robot_touch(
+        robot["robot_id"],
+        last_seen=stamp,
+        last_heartbeat=stamp,
+        health=json.dumps(health, ensure_ascii=False) if health is not None else None,
+        policies=json.dumps(policies, ensure_ascii=False) if policies is not None else None,
+        armed_until=_armed_until(body),
+    )
+    return {}
+
+
+def _armed_until(payload: Any) -> float | None:
+    """The arming window the agent reports, as a timestamp.
+
+    We record it; we never extend it. Arming is the owner's local decision,
+    and there is no op for it.
+    """
+    if not isinstance(payload, dict):
+        return None
+    until = payload.get("armed_until")
+    if until is None:
+        return None
+    if isinstance(until, (int, float)) and not isinstance(until, bool):
+        return float(until)
+    return None
+
+
+# --------------------------------------------------------------------------- the owner's page
+#
+# The ducks, the commands they have been given, and the queue. Behind one
+# owner token. If there is no OWNER_TOKEN, these pages do not exist: a
+# half-open door is worse than no door.
+
+OWNER_COOKIE = "md_owner"
+OWNER_SESSION_S = 7 * 86400
+
+
+def owner_enabled() -> bool:
+    return bool(OWNER_TOKEN)
+
+
+def owner_signed(expires: float) -> str:
+    payload = f"owner|{expires}"
+    signature = hmac.new(OWNER_TOKEN.encode(), payload.encode(), hashlib.sha256).hexdigest()
+    return f"{payload}.{signature}"
+
+
+def owner_ok(request: Request) -> bool:
+    """Is this request carrying a valid owner session?"""
+    if not OWNER_TOKEN:
+        return False
+    raw = request.cookies.get(OWNER_COOKIE) or ""
+    payload, _, signature = raw.partition(".")
+    if not payload or not signature:
+        return False
+    expected = hmac.new(OWNER_TOKEN.encode(), payload.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(signature, expected):
+        return False
+    _, _, expires = payload.partition("|")
+    try:
+        return time.time() < float(expires)
+    except ValueError:
+        return False
+
+
+def _owner_context(request: Request, **extra: Any) -> dict:
+    context = _base_context(request, nav="owner", **extra)
+    context["owner"] = owner_ok(request)
+    return context
+
+
+@app.get("/owner/login", response_class=HTMLResponse)
+def owner_login_page(request: Request) -> HTMLResponse:
+    if not owner_enabled():
+        return templates.TemplateResponse(
+            request,
+            "notfound.html",
+            _base_context(request, nav="owner", code=404, what="没有这一页"),
+            status_code=404,
+        )
+    return templates.TemplateResponse(request, "owner_login.html", _owner_context(request, error=""))
+
+
+@app.post("/owner/login")
+def owner_login(request: Request) -> Response:
+    """Exchange the owner token for a session cookie."""
+    if not owner_enabled():
+        return Response("not found", status_code=404)
+    form = request.form()
+    supplied = str(form.get("token") or "")
+    if not supplied or not hmac.compare_digest(supplied, OWNER_TOKEN):
+        return templates.TemplateResponse(
+            request,
+            "owner_login.html",
+            _owner_context(request, error="口令不对。"),
+            status_code=401,
+        )
+    response = Response(status_code=303, headers={"Location": "/owner/ducks"})
+    response.set_cookie(
+        OWNER_COOKIE,
+        owner_signed(time.time() + OWNER_SESSION_S),
+        max_age=OWNER_SESSION_S,
+        httponly=True,
+        samesite="lax",
+        secure=bool(SITE_ORIGIN.startswith("https")),
+    )
+    return response
+
+
+@app.post("/owner/logout")
+def owner_logout() -> Response:
+    response = Response(status_code=303, headers={"Location": "/"})
+    response.delete_cookie(OWNER_COOKIE)
+    return response
+
+
+@app.get("/owner/ducks", response_class=HTMLResponse)
+def owner_ducks(request: Request) -> HTMLResponse:
+    """The ducks, and what they have been told to do."""
+    if not owner_enabled():
+        return templates.TemplateResponse(
+            request,
+            "notfound.html",
+            _base_context(request, nav="owner", code=404, what="没有这一页"),
+            status_code=404,
+        )
+    if not owner_ok(request):
+        return Response(status_code=303, headers={"Location": "/owner/login"})
+
+    stamp = time.time()
+    rows = []
+    for robot in db.robots():
+        described = agent.describe_robot(robot, stamp)
+        described["history"] = db.command_history(robot["robot_id"], 10)
+        rows.append(described)
+
+    return templates.TemplateResponse(
+        request,
+        "owner_ducks.html",
+        _owner_context(request, ducks=rows, now=stamp),
+    )
+
+
+@app.post("/owner/install")
+def owner_install(request: Request) -> Response:
+    """Queue a policy install for one duck.
+
+    The command is built from the catalogue, so the class, the slot and the
+    period all come from the policy's own manifest -- in particular the period
+    is the manifest's exact digits, not something worked out here.
+    """
+    if not owner_enabled() or not owner_ok(request):
+        return Response(status_code=303, headers={"Location": "/owner/login"})
+
+    form = request.form()
+    robot_id = str(form.get("robot_id") or "")
+    name = str(form.get("name") or "")
+    back = str(form.get("back") or "/owner/ducks")
+
+    robot = db.robot_get(robot_id)
+    if robot is None:
+        return Response(status_code=303, headers={"Location": back})
+
+    entry = _find_policy(name)
+    if entry is None:
+        return Response(status_code=303, headers={"Location": back})
+
+    plan = entry.plan(period_s=_period_for(entry))
+    args: dict = {
+        "name": plan.name,
+        "repo": plan.repo,
+        "class": plan.klass.lower(),
+    }
+    if plan.klass == "C":
+        if not plan.period_text:
+            return Response(status_code=303, headers={"Location": back})
+        args["period_s"] = plan.period_text
+        args["slot"] = plan.slot or "ground_pick"
+
+    try:
+        command = agent.queue_command(robot_id, "policy.install", args)
+    except agent.ProtocolError:
+        return Response(status_code=303, headers={"Location": back})
+
+    db.command_insert(command)
+    return Response(status_code=303, headers={"Location": back})
 
 
 # --------------------------------------------------------------------------- errors
@@ -420,4 +794,14 @@ def not_found(request: Request, exc: Exception) -> Response:
         "notfound.html",
         _base_context(request, nav="catalogue", code=404, what="没有这一页"),
         status_code=404,
+    )
+
+
+@app.exception_handler(agent.ProtocolError)
+def protocol_error(request: Request, exc: agent.ProtocolError) -> Response:
+    """The protocol's own error shape: {"error": {"code": ..., "message": ...}}."""
+    return Response(
+        json.dumps(exc.payload(), ensure_ascii=False),
+        status_code=exc.status,
+        media_type="application/json",
     )
