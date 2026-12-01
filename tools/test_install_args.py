@@ -18,6 +18,7 @@ No server needed. Run it:
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -127,10 +128,56 @@ def test_period_travels_as_written() -> None:
     plan = plan_for(manifest("pick", "episodic", "phase", period_s=13.457143))
     show("plan 里是 manifest 的原样的数字", plan.period_text == "13.457143", str(plan.period_text))
 
+    # 文本进，文本出 —— 一个数字都不许少。
     clean = agent.check_args("policy.install", {
         "name": "pick", "repo": "youttiao/microduck-x", "class": "c",
         "period_s": "13.457143"})
-    show("字符串形式的周期也收", clean.get("period_s") == 13.457143, str(clean.get("period_s")))
+    show("字符串形式的周期也收", clean.get("period_s") == "13.457143", str(clean.get("period_s")))
+
+    # 数字进，数字出。形状跟着来，不换。
+    clean_num = agent.check_args("policy.install", {
+        "name": "pick", "repo": "youttiao/microduck-x", "class": "c",
+        "period_s": 13.457143})
+    show("数字形式的周期还是数字",
+         isinstance(clean_num.get("period_s"), float)
+         and clean_num.get("period_s") == 13.457143,
+         str(clean_num.get("period_s")))
+
+    # 排进队列之后还是那个形状 —— 校验过的那份才是发出去的那份。
+    queued = agent.queue_command("duck-1", "policy.install", {
+        "name": "pick", "repo": "youttiao/microduck-x", "class": "c",
+        "period_s": plan.period_text})
+    show("排进队列的是文本",
+         queued["args"].get("period_s") == "13.457143", str(queued["args"].get("period_s")))
+    show("发出去的就是 manifest 的那几个数字",
+         queued["args"].get("period_s") == plan.period_text,
+         f"{queued['args'].get('period_s')!r} vs {plan.period_text!r}")
+
+
+def test_period_keeps_its_value() -> None:
+    print("5. 周期不丢精度")
+    # manifest 是 JSON —— 它的 period_s 在进站之前就已经是一个 double 了。
+    # 所以「manifest 自己的数字」就是那个 double 的最短往返写法，
+    # 而不是一段可以更长的十进制文本。
+    raw = ('{"schema_version": 2, "model_api": 1, "obs_len": 61, "action_len": 14,'
+           ' "robot": {"model": "microduck"}, "name": "pick", "kind": "episodic",'
+           ' "entry_pose": "standing",'
+           ' "command": {"encoding": "phase", "idle": [0, 0, 0],'
+           ' "period_s": 2.718281828459045235}}')
+    m = json.loads(raw)
+    plan = plan_for(m)
+    show("manifest 的文本是最短往返写法",
+         plan.period_text == "2.718281828459045", str(plan.period_text))
+
+    # 就算传的是一段比 double 还能多带数字的文本，真机读到的那个数也一样：
+    # repr 是最短往返表示，float(repr(float(x))) 恒等于 float(x)。
+    clean = agent.check_args("policy.install", {
+        "name": "pick", "repo": "youttiao/microduck-x", "class": "c",
+        "period_s": "2.718281828459045235"})
+    show("文本一个数字都没少", clean["period_s"] == "2.718281828459045235", str(clean.get("period_s")))
+    show("真机读到的还是同一个 double",
+         float(clean["period_s"]) == float("2.718281828459045235"),
+         str(clean.get("period_s")))
 
 
 def main() -> int:
@@ -138,6 +185,7 @@ def main() -> int:
     test_check_args_keeps_the_slot()
     test_check_args_refuses_the_wrong_slot()
     test_period_travels_as_written()
+    test_period_keeps_its_value()
     print()
     print("失败", failed, "项" if failed else "项 —— 全过")
     return 1 if failed else 0

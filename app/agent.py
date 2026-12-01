@@ -137,6 +137,22 @@ def new_nonce() -> str:
 # --------------------------------------------------------------------------- argument checking
 
 
+def period_text(raw: Any) -> Any:
+    """The period, as the text it should travel as.
+
+    The number the robot is configured with is the number the policy was
+    trained at, and NOTHING on the robot checks it: a value that lost a
+    digit on the way runs the policy at the wrong phase speed -- and it
+    still looks like walking, so nothing says otherwise.
+
+    So the text is kept. When the caller sent text, that text travels,
+    digit for digit; when the caller sent a number, it stays a number.
+    """
+    if isinstance(raw, str):
+        return raw.strip()
+    return raw
+
+
 def check_args(op: str, args: dict) -> dict:
     """Validate one command's arguments.
 
@@ -211,7 +227,8 @@ def check_args(op: str, args: dict) -> dict:
                 raise ProtocolError("bad_args", f"真机没有这个槽：{slot!r}")
 
         if klass == "c":
-            period = as_float(args.get("period_s"))
+            raw_period = args.get("period_s")
+            period = as_float(raw_period)
             if period is None:
                 raise ProtocolError(
                     "bad_args",
@@ -222,7 +239,7 @@ def check_args(op: str, args: dict) -> dict:
                     "bad_args",
                     f"period_s 超出范围（{PERIOD_MIN_S}–{PERIOD_MAX_S} 秒）：{period}",
                 )
-            clean["period_s"] = period
+            clean["period_s"] = period_text(raw_period)
             if slot is not None and slot != PHASE_SLOT:
                 raise ProtocolError(
                     "bad_args",
