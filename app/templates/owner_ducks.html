@@ -62,11 +62,13 @@
           </dd>
           <dt>健康</dt>
           <dd>
-            {% if duck.health %}
+            {% if duck.health is mapping %}
               {{ duck.health.get('state', '?') }}
               {% if duck.health.get('degraded') %}
                 <strong style="color: var(--red)">（degraded）</strong>
               {% endif %}
+            {% elif duck.health %}
+              {{ duck.health }}
             {% else %}
               不知道
             {% endif %}
@@ -75,7 +77,14 @@
           <dd>
             {% if duck.policies %}
               {% for policy in duck.policies %}
-                <code>{{ policy.get('name', '?') }}</code>{% if not loop.last %} · {% endif %}
+                {%- if policy is mapping -%}
+                  <code>{{ policy.get('name') or policy.get('repo') or '?' }}</code>
+                {%- else -%}
+                  {# 协议说这一项是对象，但鸭子上的 agent 要是发了别的形状，
+                     这一页得照常开 —— 一只鸭子的形状不对，不该把站长的
+                     鸭子列表整页打成 500。 #}
+                  <code>{{ policy }}</code>
+                {%- endif -%}{% if not loop.last %} · {% endif %}
               {% endfor %}
             {% else %}
               还没有
