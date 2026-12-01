@@ -57,15 +57,30 @@
       <div>
         {# The uploaded preview is authoritative: it was rendered by the same
            code path the publisher uses, so it cannot drift from the released
-           artifact. The simulator's on-demand render is the fallback. #}
+           artifact. The simulator's clip is the fallback -- but only when
+           there IS a clip: on a machine that does not render on demand,
+           /render answers 503, and a <video> pointing at that is a black
+           box with no explanation. So the site asks the simulator first and
+           says something honest when the answer is no. #}
         {% if policy.preview_url %}
           <video class="video" src="https://huggingface.co/{{ policy.repo_id }}/resolve/main/{{ policy.preview_url }}"
                  muted loop autoplay playsinline controls preload="metadata"></video>
-          <p class="video__note">上传的预览视频。</p>
+          <p class="video__note">跟着策略一起发上来的预览视频，<strong>不是真机</strong>。</p>
         {% elif sim_render_url %}
           <video class="video" src="{{ sim_render_url }}"
                  muted loop autoplay playsinline controls preload="metadata"></video>
-          <p class="video__note">这是模拟器渲染的，<strong>不是真机</strong>。</p>
+          <p class="video__note">
+            {% if sim_preview_note %}{{ sim_preview_note|markup }}{% else %}这是模拟器渲染的，<strong>不是真机</strong>。{% endif %}
+          </p>
+        {% elif sim_preview_missing %}
+          <div class="video video--empty">
+            <div>
+              <p style="margin: 0 0 0.4rem">这段预览还没有发布。</p>
+              <p style="margin: 0; font-size: 0.9rem" class="muted">
+                {{ sim_preview_note }}
+              </p>
+            </div>
+          </div>
         {% else %}
           <div class="video video--empty">
             <div>
@@ -90,6 +105,15 @@
               </p>
             {% endif %}
 
+            {# A preview the renderer had to cut short is a fact about the
+               machine, not about the policy -- and it means the preview
+               cannot vouch for the policy either way. #}
+            {% if sim_truncated %}
+              <p class="simmeta__cut">
+                {{ sim_truncated.text|markup }}
+              </p>
+            {% endif %}
+
             {% if sim_phase %}
               <p class="simmeta__phase {{ 'simmeta__phase--bad' if not sim_phase.fits }}">
                 {{ sim_phase.text|markup }}
@@ -110,7 +134,11 @@
                 <dt>实时倍率</dt><dd>{{ sim_meta.get('realtime_factor') }}×</dd>
               {% endif %}
               {% if sim_meta.get('fell_over') is not none %}
-                <dt>摔了</dt><dd>{{ '是' if sim_meta.get('fell_over') else '没有' }}</dd>
+                <dt>躯干倒了</dt>
+                <dd>
+                  {{ '是' if sim_meta.get('fell_over') else '没有' }}
+                  {%- if sim_truncated %}（预览被截断了，说明不了什么）{% endif %}
+                </dd>
               {% endif %}
               {% if sim_meta.get('final_trunk_z') is not none %}
                 <dt>最后躯干高度</dt><dd>{{ sim_meta.get('final_trunk_z') }} m</dd>

@@ -1468,9 +1468,12 @@ pre,
 }
 
 /* A report that an older renderer wrote. It is not wrong -- it is evidence of
-   what the renderer did then -- but it is not what the renderer would say now. */
+   what the renderer did then -- but it is not what the renderer would say now.
+   The cut-short preview shares the box: it is a caveat about the evidence,
+   not a defect in the policy. */
 
-.simmeta__stale {
+.simmeta__stale,
+.simmeta__cut {
   margin: 0 0 0.85rem;
   padding: 0.7rem 0.85rem;
   border-radius: 8px;

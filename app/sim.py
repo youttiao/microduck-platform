@@ -16,6 +16,12 @@ Its API, as documented by the other session:
     GET /meta/<policy_id>.json     {duration_s, frames, fps, realtime_factor,
                                     fell_over, final_trunk_z, notes}
     GET /healthz                   {renderer_version, renderer_commit, ...}
+
+Two things the simulator refuses to do are answers, not failures: on a machine
+that does not render on demand, /render answers 503 for a policy with no
+published clip, and /live answers 503 outright. The site has to ask before it
+puts a player on the page -- a <video> pointing at a 503 is a black box that
+says nothing at all.
 """
 
 from __future__ import annotations
@@ -36,6 +42,17 @@ log = logging.getLogger("sim")
 # How a policy is named to the simulator. `{name}` is the policy's name as the
 # robot knows it, `{repo}` the full Hugging Face repo id.
 SIM_ID_TEMPLATE = os.environ.get("SIM_ID_TEMPLATE", "{name}")
+
+# The simulator's answer about a policy, cached for a minute. The page asks
+# on every render -- is there a clip to serve? -- and the answer only changes
+# when the simulator syncs new work off the Hub.
+_meta_cache: dict = {}
+_meta_lock = threading.Lock()
+META_TTL_S = 60.0
+
+# How long a page will wait for the simulator. Short on purpose: it is on the
+# render path now, and a simulator that has wedged must not hold a page open.
+META_TIMEOUT_S = float(os.environ.get("SIM_META_TIMEOUT_S", "5"))
 
 
 def enabled() -> bool:
@@ -80,23 +97,38 @@ def meta_for(name: str, repo: str) -> dict | None:
     address when there is one: SIM_URL has to be the public one (the browser
     fetches the video), and going out to Cloudflare and back to ask ourselves
     for the report is a detour we do not need to make.
+
+    It is on the page-render path now -- the simulator is also the one that
+    knows whether there is a clip to serve -- so it gets a short timeout and a
+    short cache. A simulator that is wedged must not hold a page open.
     """
     if not SIM_URL and not SIM_INTERNAL_URL:
         return None
     base = SIM_INTERNAL_URL or SIM_URL
-    url = f"{base}/meta/{quote(policy_id(name, repo))}.json"
+    pid = policy_id(name, repo)
+
+    with _meta_lock:
+        hit = _meta_cache.get(pid)
+        if hit is not None and time.monotonic() - hit[0] < META_TTL_S:
+            return hit[1]
+
+    url = f"{base}/meta/{quote(pid)}.json"
+    data: dict | None = None
     try:
-        resp = httpx.get(url, timeout=SIM_TIMEOUT_S)
+        resp = httpx.get(url, timeout=min(SIM_TIMEOUT_S, META_TIMEOUT_S))
+        if resp.status_code < 400:
+            try:
+                parsed = resp.json()
+            except ValueError:
+                parsed = None
+            if isinstance(parsed, dict):
+                data = parsed
     except Exception as exc:
         log.info("simulator did not answer: %s", exc)
-        return None
-    if resp.status_code >= 400:
-        return None
-    try:
-        data = resp.json()
-    except ValueError:
-        return None
-    return data if isinstance(data, dict) else None
+
+    with _meta_lock:
+        _meta_cache[pid] = (time.monotonic(), data)
+    return data
 
 
 def notes_of(meta: dict | None) -> list[str]:
@@ -121,12 +153,85 @@ def verdict(meta: dict | None) -> str | None:
 
     A fall is the headline. The simulator's own notes are shown next to it as
     a list, so they do not need repeating here.
+
+    `fell_over` is the trunk's ORIENTATION, not its height: a duck that sits
+    down on purpose has a low trunk and is not fallen over. So the word here
+    is 翻 (toppled), not 摔 (fell) -- 摔 leaves room for "it got low", which
+    is exactly the reading the old height-based number invited.
     """
     if not meta:
         return None
     if meta.get("fell_over"):
-        return "这个策略目前站不住 —— 模拟里它摔了。"
+        return "这条策略目前站不住 —— 模拟里它翻了（躯干倒了）。"
     return None
+
+
+def preview_state(meta: dict | None, live_meta: dict | None = None) -> dict:
+    """Is there a clip the browser can actually play -- and where is it from?
+
+    The simulator answers /meta with two facts about its own stock:
+
+        preview_available   true / false
+        preview_source      "published"  the clip that shipped with the policy
+                           "rendered"   this machine rendered it just now
+                           "none"       there is nothing to serve
+
+    On a machine that does not render on demand, a policy with no published
+    clip has no video at all -- /render answers 503 with a JSON body, and in a
+    <video> tag that is a black box with no explanation. So the site asks
+    first, and says something honest when the answer is no.
+    """
+    available: bool | None = None
+    source: str | None = None
+    for candidate in (live_meta, meta):
+        if not candidate:
+            continue
+        raw = candidate.get("preview_available")
+        if raw is not None and available is None:
+            available = bool(raw)
+        origin = candidate.get("preview_source")
+        if origin and source is None:
+            source = str(origin)
+
+    if available is True:
+        if source == "published":
+            text = (
+                "这段预览是发布的时候在训练机器上渲好、跟着策略一起发上来的，"
+                "**不是真机**。"
+            )
+        elif source == "rendered":
+            text = "这段预览是这台服务器现在渲的，**不是真机**。"
+        else:
+            text = ""
+    elif available is False:
+        text = (
+            "这段预览还没有发布 —— 预览是在训练机器上渲好、跟着策略一起发布的；"
+            "这台服务器不现场渲染（现场渲一条要好几分钟、600 MB 内存）。"
+        )
+    else:
+        text = ""
+
+    return {"available": available, "source": source, "text": text}
+
+
+def truncated_state(meta: dict | None) -> dict | None:
+    """Was the preview cut short by the renderer's time limit?
+
+    That is a fact about the machine, not about the policy: a slow box ran out
+    of time. It matters for what the preview PROVES -- a cut-short run that
+    did not topple proves nothing, because the duck may never have reached
+    the step where it would have gone over. So the page says so out loud
+    instead of letting a green "it did not fall" stand on its own.
+    """
+    if not meta or not meta.get("truncated"):
+        return None
+    text = "这段预览**被时间上限截断了** —— 是这台机器慢，不是策略的问题。"
+    if not meta.get("fell_over"):
+        text += (
+            "而且它没倒**说明不了策略站得住** —— "
+            "鸭子可能根本没走到会倒的那一步。"
+        )
+    return {"truncated": True, "text": text}
 
 
 def phase_check(meta: dict | None) -> dict | None:
@@ -343,8 +448,14 @@ def policy_ids() -> list[str]:
 # actually arrive in a short window. The measurement runs off the request path
 # (a background thread), because a page render must not wait five seconds to
 # learn how slow the server is.
+#
+# The measurement also answers a second question: whether the simulator will
+# serve the stream AT ALL. On a machine that does not render on demand it
+# refuses with 503 -- and a link to a 503 is a link to a JSON error page. So
+# the state is remembered alongside the rate, and the page only offers the
+# live view when there is one to have.
 
-_live_rate_cache: dict = {"at": 0.0, "fps": None}
+_live_rate_cache: dict = {"at": 0.0, "fps": None, "state": "unknown"}
 _live_lock = threading.Lock()
 LIVE_RATE_TTL_S = 600.0
 
@@ -355,12 +466,32 @@ def live_rate() -> float | None:
         return _live_rate_cache["fps"]
 
 
+def live_state() -> str:
+    """Whether the live stream is there at all.
+
+    "unknown"     nobody has measured it yet
+    "ok"          it works, and `live_rate()` says how fast
+    "unavailable" the simulator refused to serve it
+    """
+    with _live_lock:
+        return _live_rate_cache["state"]
+
+
+def live_available() -> bool:
+    """Whether the page may offer the live view."""
+    return live_state() == "ok"
+
+
 def measure_live_rate(policy_id_value: str, window_s: float = 12.0) -> float | None:
     """Count the frames the live stream delivers in a window, and remember it.
 
     Returns the rate in frames per second, or None if the stream did not
     answer. The first frame can take a while (the simulator has to start
     rendering), so the window is generous and the count is what it is.
+
+    A refusal (503) is recorded as "unavailable" rather than as "unknown": the
+    simulator answered, and the answer was no. That is what keeps a dead link
+    off the page.
     """
     base = SIM_INTERNAL_URL or SIM_URL
     if not base or not policy_id_value:
@@ -371,6 +502,7 @@ def measure_live_rate(policy_id_value: str, window_s: float = 12.0) -> float | N
     try:
         with httpx.stream("GET", url, timeout=window_s + 10.0) as response:
             if response.status_code >= 400:
+                _set_live_state(state="unavailable", fps=None)
                 return None
             buffer = b""
             for chunk in response.iter_bytes():
@@ -382,21 +514,35 @@ def measure_live_rate(policy_id_value: str, window_s: float = 12.0) -> float | N
                     break
     except Exception as exc:
         log.info("could not measure the live stream: %s", exc)
+        # We could not find out. Say so, rather than claiming the stream is
+        # fine -- the page hides the link either way.
+        _set_live_state(state="unknown", fps=None)
         return None
 
     elapsed = time.monotonic() - started
     if frames <= 0 or elapsed <= 0:
         rate = None
+        _set_live_state(state="unknown", fps=None)
     else:
         rate = frames / elapsed
+        _set_live_state(state="ok", fps=rate)
+    return rate
+
+
+def _set_live_state(state: str, fps: float | None) -> None:
     with _live_lock:
         _live_rate_cache["at"] = time.monotonic()
-        _live_rate_cache["fps"] = rate
-    return rate
+        _live_rate_cache["fps"] = fps
+        _live_rate_cache["state"] = state
 
 
 def live_rate_text() -> str:
     """A sentence about how fast the live stream is, for the page."""
+    state = live_state()
+    if state == "unavailable":
+        return "这台服务器不提供实时流。"
+    if state == "unknown":
+        return "实时流还没量过。"
     rate = live_rate()
     if rate is None:
         return "这台服务器是软件渲染的，实时流很慢。"

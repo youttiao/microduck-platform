@@ -169,20 +169,24 @@ def _sim_context(entry: catalog.PolicyEntry) -> dict:
     The report that shipped inside the manifest (`eval.render`) wins: it was
     produced and looked at when the policy was published, and it is still
     there when the simulator service is down. The live simulator is the
-    fallback -- and it is also what produces the video when the repo has no
-    preview clip of its own.
+    fallback.
+
+    The simulator is asked either way, because it is the only one that knows
+    whether there is a clip to serve: on a machine that does not render on
+    demand, /render answers 503 for a policy with no published clip, and a
+    <video> pointing at that is a black box.
     """
     meta = entry.render
     source = "manifest" if meta else None
 
-    if not meta and sim.enabled():
-        live = sim.meta_for(entry.name, entry.repo_id)
-        if live:
-            meta = live
+    live_meta = None
+    if sim.enabled():
+        live_meta = sim.meta_for(entry.name, entry.repo_id)
+        if not meta and live_meta:
+            meta = live_meta
             source = "live"
 
-    if not meta and not source:
-        return {}
+    preview = sim.preview_state(meta, live_meta)
 
     return {
         "sim_meta": meta,
@@ -193,9 +197,19 @@ def _sim_context(entry: catalog.PolicyEntry) -> dict:
         "sim_periods": sim.periods(meta),
         # Whether this report came from the renderer that is running now.
         "sim_fresh": sim.freshness(meta),
+        # Whether the preview was cut short by the renderer's time limit.
+        "sim_truncated": sim.truncated_state(meta),
         "sim_live_rate": sim.live_rate_text(),
-        "sim_render_url": sim.render_url(entry.name, entry.repo_id),
-        "sim_live_url": sim.live_url(entry.name, entry.repo_id),
+        # Only a clip that is actually there gets a player.
+        "sim_render_url": (
+            sim.render_url(entry.name, entry.repo_id) if preview["available"] else None
+        ),
+        "sim_preview_note": preview["text"],
+        "sim_preview_missing": preview["available"] is False,
+        # The live view only when the simulator will actually serve it.
+        "sim_live_url": (
+            sim.live_url(entry.name, entry.repo_id) if sim.live_available() else None
+        ),
     }
 
 
