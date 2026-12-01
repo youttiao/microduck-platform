@@ -179,6 +179,13 @@ def test_period_keeps_its_value() -> None:
          float(clean["period_s"]) == float("2.718281828459045235"),
          str(clean.get("period_s")))
 
+    # 发的是数字就还是数字 —— 调用方的形状不是站上的东西。
+    clean = agent.check_args("policy.install", {
+        "name": "pick", "repo": "youttiao/microduck-x", "class": "c",
+        "period_s": 13.457143})
+    show("发的是数字就还是数字",
+         clean["period_s"] == 13.457143, str(clean.get("period_s")))
+
 
 def main() -> int:
     test_slots_per_class()

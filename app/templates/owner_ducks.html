@@ -79,6 +79,16 @@
               {% for policy in duck.policies %}
                 {%- if policy is mapping -%}
                   <code>{{ policy.get('name') or policy.get('repo') or '?' }}</code>
+                  {# 鸭子上的 agent 报这个策略是从哪儿来的：官方、社区，还是
+                     手工放进机器的。社区那条就是车主自己装上去的。 #}
+                  {%- set origin = policy.get('origin') %}
+                  {%- if origin == 'community' %}
+                    <span class="badge badge--outline" title="社区发布的策略">社区</span>
+                  {%- elif origin == 'official' %}
+                    <span class="badge badge--outline" title="官方（pollen-robotics）发布的策略">官方</span>
+                  {%- elif origin == 'local' %}
+                    <span class="badge badge--outline" title="手工放进机器的，不是从仓库装的">本地</span>
+                  {%- endif %}
                 {%- else -%}
                   {# 协议说这一项是对象，但鸭子上的 agent 要是发了别的形状，
                      这一页得照常开 —— 一只鸭子的形状不对，不该把站长的
