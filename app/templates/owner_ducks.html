@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}我的鸭子 —— MicroDuck 策略库{% endblock %}
+
+{% block content %}
+<section class="theme-dark detail__head">
+  <div class="wrap">
+    <div class="detail__title">
+      <h1 style="font-size: clamp(2rem, 5vw, 3rem)">我的鸭子</h1>
+    </div>
+    <p class="lede">
+      每只鸭子上跑着一个 agent，它只拨号出去，从这儿领活干。
+      站点只持一个 token —— 它**到不了你的机器**，你的机器也不监听任何端口。
+    </p>
+    <form method="post" action="/owner/logout" style="margin-top: 1.2rem">
+      <button type="submit" class="btn btn--ghost btn--sm">退出</button>
+    </form>
+  </div>
+</section>
+
+<section class="section theme-dark" style="padding-top: 0">
+  <div class="wrap">
+    {% if not ducks %}
+      <div class="panel">
+        <h3>还没有鸭子</h3>
+        <p class="muted" style="font-size: 0.95rem">
+          在服务器上发一个 token：
+        </p>
+        <pre class="code" style="margin-top: 0.75rem"><code>.venv/bin/python -m app.cli add-robot --name Woody</code></pre>
+        <p class="muted" style="font-size: 0.92rem; margin-top: 0.9rem">
+          token 只显示这一次。把它填进鸭子上的 agent 配置里 —— 别贴到任何公开的地方。
+        </p>
+      </div>
+    {% endif %}
+
+    {% for duck in ducks %}
+      <div class="panel" style="margin-bottom: 1.5rem">
+        <div style="display: flex; align-items: baseline; gap: 0.8rem; flex-wrap: wrap">
+          <h3 style="margin: 0">{{ duck.name }}</h3>
+          {% if duck.revoked %}
+            <span class="badge badge--outline">token 已吊销</span>
+          {% elif duck.online %}
+            <span class="badge badge--good">在线</span>
+          {% else %}
+            <span class="badge badge--outline">离线</span>
+          {% endif %}
+          {% if duck.armed %}
+            <span class="badge badge--warn">已 arm</span>
+          {% endif %}
+          <span class="muted" style="font-family: var(--font-mono); font-size: 0.82rem">
+            {{ duck.robot_id }}
+          </span>
+        </div>
+
+        <dl class="duck__grid">
+          <dt>心跳</dt>
+          <dd>
+            {% if duck.last_heartbeat %}
+              {{ duck.last_heartbeat | round(0) | int }}
+            {% else %}
+              还没有过
+            {% endif %}
+          </dd>
+          <dt>健康</dt>
+          <dd>
+            {% if duck.health %}
+              {{ duck.health.get('state', '?') }}
+              {% if duck.health.get('degraded') %}
+                <strong style="color: var(--red)">（degraded）</strong>
+              {% endif %}
+            {% else %}
+              不知道
+            {% endif %}
+          </dd>
+          <dt>装着的策略</dt>
+          <dd>
+            {% if duck.policies %}
+              {% for policy in duck.policies %}
+                <code>{{ policy.get('name', '?') }}</code>{% if not loop.last %} · {% endif %}
+              {% endfor %}
+            {% else %}
+              还没有
+            {% endif %}
+          </dd>
+          <dt>arm 窗口</dt>
+          <dd>
+            {% if duck.armed_until %}
+              到 {{ duck.armed_until | round(0) | int }} 为止
+            {% else %}
+              没有 arm（arm 是鸭子在本地自己开的，站点开不了）
+            {% endif %}
+          </dd>
+        </dl>
+
+        {% if duck.history %}
+          <div class="code__label" style="margin-top: 1.25rem">最近收到的命令</div>
+          <table class="prov">
+            {% for row in duck.history %}
+              <tr>
+                <th>{{ row.op }}</th>
+                <td>
+                  <span class="badge badge--{{ 'good' if row.status == 'ok' else 'outline' }}">
+                    {{ row.status }}
+                  </span>
+                  {% if row.note %}
+                    <span class="muted" style="font-size: 0.86rem"> — {{ row.note }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </table>
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    <div class="panel" style="margin-top: 2rem">
+      <h3>规划中</h3>
+      <p style="font-size: 0.98rem; margin: 0.6rem 0 0">
+        <strong>浏览器遥控：规划中，现在没有，也没有半成品按钮。</strong>
+        上游的 BLE 和 wifi 那两条路都明确拒绝连续移动的指令，能走通的是在鸭子本机上的那条路。
+        就算做了也不等于安全 —— 原因在下面。
+      </p>
+
+      <details style="margin-top: 1rem">
+        <summary style="cursor: pointer; font-size: 0.92rem; color: var(--muted)">
+          为什么不是「加个按钮的事」
+        </summary>
+        <div style="margin-top: 0.9rem; font-size: 0.92rem; line-height: 1.85; color: var(--on-surface-muted)">
+          <p style="margin: 0 0 0.9rem">
+            上游有<strong>三条</strong>互不相同的遥控通道，而且它们<strong>不共用一张权限表</strong>：
+            <code>padd</code> 是蓝牙手柄，<code>netpadd</code> 是局域网 UDP 手柄，
+            <code>mediad</code> 是手机 app 走的 WebRTC。
+          </p>
+          <p style="margin: 0 0 0.9rem">
+            <strong>浏览器最想走的那两条路都不通。</strong>蓝牙手机协议和 wifi 那条道
+            （9444）共用一张权限表，而那张表<strong>明确拒绝</strong>
+            <code>robot.move</code> / <code>robot.head</code> / <code>robot.look</code> /
+            <code>robot.pose</code> / <code>robot.mouth</code> —— 只给「配一下、按一下」这类操作，
+            而那正是鸭子上的 agent 已经做得更好的事（任何浏览器、任何距离、不用配对）。
+            浏览器也说不出 wifi 那条道要的 Noise 握手 —— 上游是明说的。
+          </p>
+          <p style="margin: 0 0 0.9rem">
+            <strong>走得通的是 <code>netpadd</code> 那条：</strong>它是 robotd 的一个 intent 客户端，
+            跑在鸭子<strong>本机的 unix socket</strong> 上，发 <code>robot.move</code>，
+            带一个 <code>{vx, vy, vyaw}</code> 的 twist。权限表是<strong>按远端传输方式</strong>分的，
+            所以本机 socket 不受那张窄表限制 —— 这正是 <code>netpadd</code> 能开而 <code>btd</code> 不能的原因。
+            鸭子上的 agent 可以做同样的事，只是指令从我们这个站（走认证过的 HTTPS）来，
+            而不是从没有认证的局域网 UDP 来。
+          </p>
+          <p style="margin: 0 0 0.9rem">
+            <strong>两头的安全网已经在了</strong>，这也是它不至于要命的原因：
+            robotd 那边有 <code>[safety] deadman_ms</code>（默认 500 毫秒）——
+            「指令太旧就把速度归零，停，不是瘸着走」；客户端那边有 <code>stale_ms</code>（300 毫秒）
+            把迟到的帧丢掉，所以积压的指令不会被重放成动作，还有 <code>timeout_ms</code>（1000 毫秒）——
+            超时之后鸭子自己坐下。
+          </p>
+          <p style="margin: 0 0 0.9rem">
+            <strong>但有一件事这些都解决不了。</strong>上游把蓝牙那张表收窄的理由是：
+            「十米的无线距离意味着按按钮的人就在机器人旁边」。网页这条通道不满足这个前提。
+            deadman 让断线这件事能扛过去，<strong>它不能让一只没人看着的鸭子变安全</strong>。
+            真要做，缺的是鸭子那边的<strong>在场要求</strong>，不只是 deadman。
+          </p>
+          <p style="margin: 0">
+            <strong>还有一条更干脆的理由：</strong><code>robotctl</code>
+            <strong>根本没有连续移动的命令</strong> —— 它的 <code>robot</code> 子命令只有
+            init / enable / relax / reboot-motors / do / mode / look。
+            所以一个只会 shell out 到 <code>robotctl</code> 的 agent，
+            <strong>原理上就开不动这只鸭子</strong>。这是一条结构上的保证，跟任何权限表都无关。
+          </p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+{% endblock %}

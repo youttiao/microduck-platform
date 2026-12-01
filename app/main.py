@@ -243,6 +243,15 @@ def policy_detail(request: Request, name: str) -> HTMLResponse:
         )
     period = _period_for(entry)
     plan = entry.plan(period_s=period)
+    # The owner's ducks, so the policy page can offer to install itself on one.
+    ducks = []
+    if owner_enabled() and owner_ok(request):
+        stamp = time.time()
+        ducks = [
+            agent.describe_robot(robot, stamp)
+            for robot in db.robots()
+            if not robot.get("revoked")
+        ]
     context = _base_context(
         request,
         nav="catalogue",
@@ -254,6 +263,7 @@ def policy_detail(request: Request, name: str) -> HTMLResponse:
         problems=entry.problems,
         class_mismatch=entry.class_mismatch,
         command_prose=entry.command_prose,
+        ducks=ducks,
         block=plan.block,
         **_sim_context(entry),
     )
@@ -635,7 +645,7 @@ def owner_enabled() -> bool:
     return bool(OWNER_TOKEN)
 
 
-def owner_signed(expires: float) -> str:
+def owner_signed(expires: int) -> str:
     payload = f"owner|{expires}"
     signature = hmac.new(OWNER_TOKEN.encode(), payload.encode(), hashlib.sha256).hexdigest()
     return f"{payload}.{signature}"
@@ -646,7 +656,8 @@ def owner_ok(request: Request) -> bool:
     if not OWNER_TOKEN:
         return False
     raw = request.cookies.get(OWNER_COOKIE) or ""
-    payload, _, signature = raw.partition(".")
+    # rsplit: the payload holds a timestamp, and a timestamp can hold a dot.
+    payload, _, signature = raw.rpartition(".")
     if not payload or not signature:
         return False
     expected = hmac.new(OWNER_TOKEN.encode(), payload.encode(), hashlib.sha256).hexdigest()
@@ -654,7 +665,7 @@ def owner_ok(request: Request) -> bool:
         return False
     _, _, expires = payload.partition("|")
     try:
-        return time.time() < float(expires)
+        return time.time() < int(expires)
     except ValueError:
         return False
 
@@ -678,11 +689,11 @@ def owner_login_page(request: Request) -> HTMLResponse:
 
 
 @app.post("/owner/login")
-def owner_login(request: Request) -> Response:
+async def owner_login(request: Request) -> Response:
     """Exchange the owner token for a session cookie."""
     if not owner_enabled():
         return Response("not found", status_code=404)
-    form = request.form()
+    form = await request.form()
     supplied = str(form.get("token") or "")
     if not supplied or not hmac.compare_digest(supplied, OWNER_TOKEN):
         return templates.TemplateResponse(
@@ -694,11 +705,13 @@ def owner_login(request: Request) -> Response:
     response = Response(status_code=303, headers={"Location": "/owner/ducks"})
     response.set_cookie(
         OWNER_COOKIE,
-        owner_signed(time.time() + OWNER_SESSION_S),
+        owner_signed(int(time.time()) + OWNER_SESSION_S),
         max_age=OWNER_SESSION_S,
         httponly=True,
         samesite="lax",
-        secure=bool(SITE_ORIGIN.startswith("https")),
+        # Secure when the request itself came in over https. Behind nginx that
+        # is X-Forwarded-Proto, which nginx sets from its own $scheme.
+        secure=request.url.scheme == "https",
     )
     return response
 
@@ -738,7 +751,7 @@ def owner_ducks(request: Request) -> HTMLResponse:
 
 
 @app.post("/owner/install")
-def owner_install(request: Request) -> Response:
+async def owner_install(request: Request) -> Response:
     """Queue a policy install for one duck.
 
     The command is built from the catalogue, so the class, the slot and the
@@ -748,7 +761,7 @@ def owner_install(request: Request) -> Response:
     if not owner_enabled() or not owner_ok(request):
         return Response(status_code=303, headers={"Location": "/owner/login"})
 
-    form = request.form()
+    form = await request.form()
     robot_id = str(form.get("robot_id") or "")
     name = str(form.get("name") or "")
     back = str(form.get("back") or "/owner/ducks")

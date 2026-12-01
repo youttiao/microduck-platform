@@ -267,6 +267,27 @@ allow_community = true</code></pre>
       </div>
     {% endfor %}
 
+    {% if ducks %}
+      <div class="guide__step">
+        <h3>装到我的鸭子</h3>
+        <p>
+          鸭子上的 agent 只拨号出去，从这儿领活干。这是把命令排进它的队列 ——
+          它下一次轮询的时候会领走，在**它自己本机**上执行。
+          命令里的周期就是策略 manifest 里那个数，原样过去的。
+        </p>
+        {% for duck in ducks %}
+          <form method="post" action="/owner/install" style="margin-top: 0.75rem">
+            <input type="hidden" name="robot_id" value="{{ duck.robot_id }}" />
+            <input type="hidden" name="name" value="{{ policy.name }}" />
+            <input type="hidden" name="back" value="/p/{{ policy.name }}" />
+            <button type="submit" class="btn btn--ghost btn--sm">
+              装到 {{ duck.name }}{% if not duck.online %} · 现在离线{% endif %}
+            </button>
+          </form>
+        {% endfor %}
+      </div>
+    {% endif %}
+
     <div class="guide__step">
       <h3>整块复制</h3>
       <p>

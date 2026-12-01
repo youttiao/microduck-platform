@@ -740,10 +740,43 @@ pre,
   font-weight: 400;
 }
 
+.badge--good {
+  background: var(--cyan);
+}
+
+.badge--warn {
+  background: var(--yellow);
+}
+
+.badge--bad {
+  background: var(--red);
+  color: var(--cream);
+}
+
+/* The duck page's key/value list. Same shape as the simulator's numbers. */
+
+.duck__grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 1.25rem;
+  margin: 1rem 0 0;
+  font-size: 0.9rem;
+}
+
+.duck__grid dt {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.duck__grid dd {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
 .detail__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 2.5rem;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);  gap: 2.5rem;
   align-items: start;
 }
 

@@ -4,6 +4,7 @@
 #   fastapi + uvicorn  Web 框架
 #   jinja2              服务端渲染
 #   httpx               问 Hugging Face 要目录和 manifest
+#   python-multipart    车主页面那几个表单（只多 24 KB）
 #
 # 没有数据库服务器：SQLite 走标准库。没有前端构建步骤：手写 HTML/CSS。
 #
@@ -13,6 +14,7 @@ fastapi==0.141.1
 uvicorn==0.52.4
 jinja2==3.1.6
 httpx==0.28.1
+python-multipart==0.0.20
 
 # 以下是上面几个包的传递依赖
 annotated-doc==0.0.7

@@ -91,6 +91,9 @@ SITE_ORIGIN=https://microduck.20231114.xyz
 # 模拟器（另一个服务）。留空就整个站没有模拟器那一块。
 # SIM_URL=https://microduck-sim.internal
 # SIM_ID_TEMPLATE={name}
+
+# 车主口令。留空 /owner/* 整个不存在（404），不会留一个半开的门。
+# OWNER_TOKEN=改成一个长随机的
 EOF
     chmod 640 "$ENV_FILE"
     chown root:www-data "$ENV_FILE"

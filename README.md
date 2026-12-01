@@ -73,6 +73,10 @@ C 类还有一条容易被忽略的硬约束：相位是**真机**生成的，�
 | `CATALOG_TTL_S` | `900` | 目录缓存多久刷一次 |
 | `SIM_URL` | 空 | 模拟器的地址。**空着整个站就没有模拟器这一块** |
 | `SIM_ID_TEMPLATE` | `{name}` | 怎么把策略名变成模拟器里的 id |
+| `OWNER_TOKEN` | 空 | 车主口令。**空着 `/owner/*` 整个不存在**（404），不会留半开的门 |
+| `AGENT_POLL_HOLD_S` | `25` | 一次 poll 最多挂多久 |
+| `AGENT_COMMAND_TTL_S` | `60` | 一条命令多久过期 |
+| `AGENT_HEARTBEAT_TIMEOUT_S` | `120` | 多久没有心跳就算离线 |
 | `SITE_ORIGIN` | `https://microduck.20231114.xyz` | 印在安装指令里的站点地址 |
 | `TASKS_FILE` | 自动找 | 训练任务表（`TASKS.json`）的位置 |
 
@@ -128,6 +132,8 @@ python3 -m venv .venv
 | `/i.sh` | 一键安装脚本 |
 | `/api/policy/<名字>` | 给 `i.sh` 用的 JSON：这条策略怎么装 |
 | `/api/policy/<名字>/install.json` | **给 agent 用的** JSON。命令是 argv 数组，每一步带前置条件、成功标志、失败长什么样，安全提示在计划里面而不是在说明文字里 |
+| `/api/agent/v1/*` | **鸭子端 agent 的那半边**：register / poll / result / heartbeat |
+| `/owner/ducks` | 车主页：你的鸭子、在线状态、健康、装了什么、收到过什么命令 |
 
 关掉 JavaScript 目录、详情、任务板、安装指引都能用。JS 只负责筛选不整页刷新、
 代码块一键复制、卡片视频悬停才播。
@@ -153,6 +159,64 @@ python3 -m venv .venv
 `period_s` 是浮点数，`period_text` 是**原样的那串数字**。给机器人配置写周期要用
 `period_text`，不要从 `period_s` 重新算 —— 算了就会四舍五入（`13.457143` → `13.4571`），
 而这个数在真机上**完全没有校验**：偏了就是策略跑在错的相位速度上。
+
+---
+
+## 鸭子端 agent
+
+agent 装在**鸭子身上**，只拨号出去（HTTPS long-poll），不监听任何端口。
+**站点只持一个 token，拿不到任何机器凭证。**
+
+协议在 `microduck-agent/docs/protocol.md`（鸭子端那个仓库里），站上这一半在 `app/agent.py`。
+
+| 端点 | 干什么 |
+|---|---|
+| `POST /api/agent/v1/register` | 第一次调用：证明 token 管用，报上自己是谁 |
+| `POST /api/agent/v1/poll` | long-poll：要活干。没活就把请求挂住最多 25 秒 |
+| `POST /api/agent/v1/result` | 回报结果。带一个可选的 `note`（跑完之后发生的、不改变状态的事，比如 reload 失败） |
+| `POST /api/agent/v1/heartbeat` | 心跳。**鸭子是不是在线看这个，不看 poll 成没成功** |
+
+几条硬规矩：
+
+- **token 每台鸭子一个**，站点只存哈希，明文只在生成的那一刻显示一次。
+  吊销了 token，agent 收到 `410`，就永久停下来了。
+- **命令是一次性的**：带一个永不复用的 nonce 和过期时间。agent 自己也记着最近 256 个
+  nonce，重放直接拒 —— 站上的是前一道，agent 的是后一道。
+- **站点不会 arm 鸭子。** arm 是鸭子本地的窗口，主人自己开的。站点能看见它有没有 arm，
+  但开不了、也延不了，**而且没有这个 op**。
+- **只装自己目录里的策略。** 站点不是「往别人鸭子上装任意仓库」的通道。
+- **没有连续移动。** 协议里根本没有 `robot.move` 这个 op。
+
+车上要做的三件事（`policy.install` 的分类、nonce、限流）都在 `app/agent.py` 里。
+
+车主页在 `/owner/ducks`，口令是服务器上的 `OWNER_TOKEN`。**没配这个变量的话，
+车主页根本不存在**（404），不会留一个半开的门。
+
+```bash
+# 给一台鸭子发 token（只显示一次）
+.venv/bin/python -m app.cli add-robot --name Woody
+
+# 看鸭子
+.venv/bin/python -m app.cli robots
+
+# 给它排一条命令
+.venv/bin/python -m app.cli queue duck-01 policy.install \
+    --arg name=cmu43-walk --arg repo=youttiao/microduck-cmu43-walk \
+    --arg class=c --arg period_s=13.457143
+
+# 看它收到过什么
+.venv/bin/python -m app.cli history duck-01
+
+# 吊销
+.venv/bin/python -m app.cli revoke-robot duck-01
+```
+
+端到端的协议测试（对着一个跑着的服务器）：
+
+```bash
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8790 &
+.venv/bin/python tools/test_agent_flow.py
+```
 
 ---
 
@@ -249,8 +313,8 @@ cp ../TASKS.json TASKS.json
 
 ## 依赖
 
-`fastapi` `uvicorn` `jinja2` `httpx`，加它们的传递依赖，整份钉在 `requirements.txt` 里。
-没有数据库服务器，没有前端构建步骤，没有 npm。
+`fastapi` `uvicorn` `jinja2` `httpx` `python-multipart`，加它们的传递依赖，
+整份钉在 `requirements.txt` 里。没有数据库服务器，没有前端构建步骤，没有 npm。
 
 `Anton` 字体是自托管的（`app/static/fonts/`）—— Google Fonts 在国内拉不动，
 而这个站的用户就在国内。
