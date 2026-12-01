@@ -59,16 +59,73 @@
   </div>
 {% endif %}
 
+{# The two prompts, right under the hero. This is the whole site in two
+   paragraphs: one for the person who owns a duck, one for the person who
+   trains for it. Both are written for an agent to read, which is why they are
+   served as markdown too. #}
+<section class="section theme-light" id="prompts">
+  <div class="wrap">
+    <div class="section__head">
+      <p class="eyebrow">给 agent 的说明书</p>
+      <h2>两段 prompt，复制就能用</h2>
+      <p class="muted" style="max-width: 46rem">
+        这个站是给人和 agent 一起用的。下面两段是写给 agent 的 ——
+        粘进你自己的 agent，它会自己去读安装计划、装上、验一遍，
+        或者从挑任务开始把一条新策略训出来。
+      </p>
+    </div>
+
+    <div class="prompts">
+      {% for p in prompts %}
+        <div class="prompt">
+          <div class="prompt__head">
+            <span class="prompt__who">{{ p.who }}</span>
+            <h3>{{ p.title }}</h3>
+            <p>{{ p.blurb }}</p>
+          </div>
+
+          <div class="prompt__actions">
+            <button
+              type="button"
+              class="btn btn--copy"
+              data-copy-target="prompt-{{ p.key }}"
+              data-copy-label="复制整段 prompt"
+            >
+              复制整段 prompt
+            </button>
+            <a class="prompt__link" href="{{ p.path }}">{{ p.path }}</a>
+          </div>
+
+          <details class="prompt__more">
+            <summary>先看一眼它长什么样</summary>
+            <pre class="code" id="prompt-{{ p.key }}" data-copy-managed><code>{{ p.body }}</code></pre>
+          </details>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="callout" style="margin-top: 2.5rem">
+      <div class="callout__title">整个站都有 JSON</div>
+      <p>
+        <a href="/api/catalogue"><code>/api/catalogue</code></a> 是目录，
+        <a href="/api/policy/&lt;名字&gt;/install.json"><code>/api/policy/&lt;名字&gt;/install.json</code></a>
+        是安装计划 —— 命令是 argv 数组，每步都带前置条件、成功标志和失败长什么样。
+        <a href="/llms.txt"><code>/llms.txt</code></a> 是给 agent 的一张地图。
+      </p>
+    </div>
+  </div>
+</section>
+
 <div class="filters" id="catalogue">
   <div class="wrap filters__inner">
-    <a class="pill" href="/" {% if not filters.klass %}aria-current="true"{% endif %}>全部</a>
+    <a class="pill" href="/" {% if not filters.klass %}aria-current="true"{% endif %}>全部 <span class="pill__n">{{ total_policies }}</span></a>
     {% for key, cls in [('A','a'), ('B','b'), ('C','c'), ('S','s')] %}
       <a
         class="pill"
         href="/?class={{ key }}"
         {% if filters.klass == key %}aria-current="true"{% endif %}
       >
-        <span class="pill__dot" style="background: var(--{{ cls }})"></span>{{ key }} · {{ CLASS_INFO[key].label }}
+        <span class="pill__dot" style="background: var(--{{ cls }})"></span>{{ key }} · {{ CLASS_INFO[key].label }}{% if class_counts.get(key) %} <span class="pill__n">{{ class_counts[key] }}</span>{% endif %}
       </a>
     {% endfor %}
 
@@ -106,14 +163,20 @@
     <div class="section__head">
       <h2>策略目录</h2>
       <p class="muted" style="margin: 0">
-        {% if policies %}{{ policies|length }} 条{% else %}还没有上架的策略{% endif %}
+        {% if matched_policies != total_policies %}
+          {{ matched_policies }} 条（共 {{ total_policies }} 条）
+        {% elif policies %}
+          {{ total_policies }} 条
+        {% else %}
+          还没有上架的策略
+        {% endif %}
       </p>
     </div>
 
     {% if policies %}
       <div class="grid">
         {% for p in policies %}
-          <a class="card" href="/p/{{ p.name }}">
+          <a class="card" href="/p/{{ p.slug }}">
             <div class="card__media {% if not p.preview_url %}card__media--empty{% endif %}">
               {% if p.preview_url %}
                 <video src="https://huggingface.co/{{ p.repo_id }}/resolve/main/{{ p.preview_url }}"
@@ -127,6 +190,7 @@
               <h3 class="card__title">{{ p.name }}</h3>
               <p class="card__desc">{{ p.description or '还没写说明。' }}</p>
               <div class="card__meta">
+                {% if p.owner and p.owner != HF_OWNER %}<span>{{ p.owner }}</span>{% endif %}
                 {% if p.meta.get('behaviour') %}<span>{{ p.meta.get('behaviour') }}</span>{% endif %}
                 {% if p.manifest.get('duration_s') %}<span>{{ p.manifest.get('duration_s') }} 秒</span>{% endif %}
                 {% if p.plan().slot %}<span>槽位 {{ p.plan().slot }}</span>{% endif %}
@@ -138,16 +202,29 @@
           </a>
         {% endfor %}
       </div>
+
+      {% if pager %}
+        <nav class="pager" aria-label="翻页">
+          {% for link in pager %}
+            <a
+              class="pager__link {% if link.current %}pager__link--current{% endif %}"
+              href="{{ link.url }}"
+              {% if link.current %}aria-current="page"{% endif %}
+            >{{ link.label }}</a>
+          {% endfor %}
+        </nav>
+      {% endif %}
     {% else %}
-      {# The catalogue starts empty: the account has no models yet. This state has
-         to be worth looking at, because the task board is what carries the site
-         on day one. #}
+      {# The catalogue is empty when nothing is tagged and nothing is published
+         under our own account. This state has to be worth looking at, because
+         the task board is what carries the site on day one. #}
       <div class="empty empty--rich">
         <h3>策略目录现在还是空的</h3>
         <p class="empty__lead">
-          这个目录不是手工维护的 —— 站点会扫 {{ HF_OWNER }} 名下带
-          <code>policy.onnx</code> 和 <code>manifest.json</code> 的仓库，
-          读它的 manifest，然后自己推出来该怎么装。
+          这个目录不是手工维护的 —— 站点会扫 Hugging Face 上带
+          {% for tag in catalogue_status.discover_tags %}<code>{{ tag }}</code> {% endfor %}
+          标签的仓库（外加 {{ HF_OWNER }} 名下的），
+          读它们的 manifest，然后自己推出来该怎么装。
           <strong>策略一发布就自己出现在这儿，不需要人工上架。</strong>
         </p>
 

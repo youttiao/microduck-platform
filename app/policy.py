@@ -249,6 +249,48 @@ class InstallPlan:
         return "\n".join(lines)
 
 
+def _command_of(manifest: dict) -> tuple[dict, bool]:
+    """The `command` block, and whether the daemon would have thrown it away.
+
+    The daemon's manifest decoder is `serde_json::from_slice(...).unwrap_or_default()`:
+    one field of the wrong type and the WHOLE manifest reads as empty. That
+    includes `command` itself -- a manifest whose `command` is a list instead of
+    an object reads as blank on the robot, exactly like a missing manifest.
+
+    A community manifest in the wild does this (there is one on the Hub right
+    now with `command` as an array), and a crash here would take the policy's
+    page down with it. So: a broken `command` is reported, not raised.
+    """
+    raw = manifest.get("command")
+    if raw is None:
+        return {}, False
+    if isinstance(raw, dict):
+        return raw, False
+    return {}, True
+
+
+def _text(value, default: str = "") -> str:
+    """A string out of a manifest field that might not be one.
+
+    A community manifest is a stranger's file. `kind: 3` or `encoding: []` is
+    not a syntax error in JSON -- it just means the robot will not read it.
+    """
+    if value is None:
+        return default
+    if isinstance(value, str):
+        return value
+    return str(value)
+
+
+def _encoding_of(manifest: dict) -> str:
+    command, _ = _command_of(manifest)
+    return _text(command.get("encoding"), "constant").strip().lower() or "constant"
+
+
+def _kind_of(manifest: dict) -> str:
+    return _text(manifest.get("kind")).strip().lower()
+
+
 def derive_class(manifest: dict, slot_hint: str | None = None) -> str:
     """The install class of a manifest: A, B, C or S.
 
@@ -262,9 +304,8 @@ def derive_class(manifest: dict, slot_hint: str | None = None) -> str:
     `unwind_s` is a held pose. It runs, holds, and comes back, so it installs
     as a one-shot rather than as a gait.
     """
-    command = manifest.get("command") or {}
-    encoding = (command.get("encoding") or "constant").strip().lower()
-    kind = (manifest.get("kind") or "").strip().lower()
+    encoding = _encoding_of(manifest)
+    kind = _kind_of(manifest)
 
     if encoding == "phase":
         return "C"
@@ -293,7 +334,17 @@ def validate_manifest(manifest: dict) -> list[str]:
     """
     problems: list[str] = []
 
-    command = manifest.get("command") or {}
+    command, command_broken = _command_of(manifest)
+    if command_broken:
+        # The whole manifest reads as blank on the robot, so this one problem
+        # subsumes every other field check below -- there is nothing left to
+        # check once the file is empty.
+        problems.append(
+            "`command` 不是一个对象（是数组或者别的）—— 真机会把**整个** manifest 读成空的，"
+            "策略照跑，但每个字段都悄悄没了。"
+        )
+        return problems
+
     idle = command.get("idle")
     if not (
         isinstance(idle, list)
@@ -306,30 +357,30 @@ def validate_manifest(manifest: dict) -> list[str]:
         )
 
     pose = manifest.get("entry_pose")
-    if pose is not None and str(pose).strip().lower() not in ENTRY_POSES:
+    if pose is not None and _text(pose).strip().lower() not in ENTRY_POSES:
         problems.append(
-            f"`entry_pose` 写的是 `{pose}` —— 真机只认 standing / seated。"
+            f"`entry_pose` 写的是 `{_text(pose)}` —— 真机只认 standing / seated。"
         )
 
-    encoding = (command.get("encoding") or "constant").strip().lower()
+    encoding = _encoding_of(manifest)
     if encoding not in ENCODINGS:
         problems.append(
             f"`command.encoding` 写的是 `{encoding}` —— 真机只认 constant / phase / posture_flag。"
         )
 
     slot = manifest.get("slot")
-    if slot is not None and str(slot).strip() not in SLOTS:
-        problems.append(f"`slot` 写的是 `{slot}` —— 真机没有这个槽。")
+    if slot is not None and _text(slot).strip() not in SLOTS:
+        problems.append(f"`slot` 写的是 `{_text(slot)}` —— 真机没有这个槽。")
 
     for key, want in (("obs_len", 61), ("action_len", 14), ("model_api", 1)):
         value = manifest.get(key)
         if value is not None and value != want:
             problems.append(f"`{key}` 是 {value} —— 这只鸭子要的是 {want}。")
 
-    robot = manifest.get("robot") or {}
-    model = robot.get("model")
-    if model is not None and str(model) != "microduck":
-        problems.append(f"`robot.model` 是 `{model}` —— 不是这只鸭子。")
+    robot = manifest.get("robot")
+    model = robot.get("model") if isinstance(robot, dict) else None
+    if model is not None and _text(model) != "microduck":
+        problems.append(f"`robot.model` 是 `{_text(model)}` —— 不是这只鸭子。")
 
     return problems
 
@@ -354,7 +405,7 @@ def manifest_period(manifest: dict) -> float | None:
     This is the number that goes into the robot's config. Not an estimate, not
     something we worked out -- the value the publisher wrote.
     """
-    command = manifest.get("command") or {}
+    command, _ = _command_of(manifest)
     value = command.get("period_s")
     if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
         return float(value)
@@ -379,7 +430,7 @@ def format_number(value) -> str:
 
 def manifest_period_text(manifest: dict) -> str | None:
     """The period as the exact string it should be written as."""
-    command = manifest.get("command") or {}
+    command, _ = _command_of(manifest)
     value = command.get("period_s")
     if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
         return format_number(value)
@@ -407,12 +458,8 @@ def build_plan(
     recorded a different one in `eval.install_class` (or a human corrected it
     on the site).
     """
-    command = manifest.get("command") or {}
-    encoding = (command.get("encoding") or "constant").strip().lower()
-    kind = (manifest.get("kind") or "").strip().lower()
-
-    policy_name = name or manifest.get("name") or repo.rsplit("/", 1)[-1]
-    policy_name = policy_name.removeprefix("microduck-")
+    policy_name = name or _text(manifest.get("name")) or repo.rsplit("/", 1)[-1]
+    policy_name = _text(policy_name).removeprefix("microduck-")
     derived = derive_class(manifest, slot_hint)
     klass = klass if klass in ("A", "B", "C", "S") else derived
 
@@ -451,7 +498,8 @@ def build_plan(
             plan.notes.append(f"动作时长约 {format_number(duration)} 秒，跑完自己回站姿。")
 
     elif klass == "B":
-        slot = _slot_of(manifest, slot_hint) or "walk"
+        found_slot = _slot_of(manifest, slot_hint)
+        slot = found_slot or "walk"
         plan.slot = slot
         plan.steps = [
             Step(
@@ -463,6 +511,16 @@ def build_plan(
                 on_fail="装失败的话原来在跑的那个不会被顶掉 —— 加载失败时旧策略还在。",
             )
         ]
+        if not found_slot:
+            # Most community gaits never say which slot they belong to. The
+            # daemon reads the slot off the command line, so something has to
+            # be chosen -- but saying so beats pretending the manifest said
+            # "walk".
+            plan.notes.append(
+                "**这个策略没写自己属于哪个槽** —— manifest 里没有 `slot`，"
+                f"仓库上也没有 `microduck-slot:` 标签。默认装进 {slot} 槽（最常见的选择）。"
+                "如果它本来是别的槽，告诉我，改一下就行。"
+            )
         plan.notes.append(f"装进 {slot} 槽之后，鸭子走路这件事就换成了这个策略。")
         plan.notes.append("槽位里的策略拿的是手柄的实时转向指令 —— 这是它和一次性技巧最大的区别。")
         plan.notes.append("这个选择写在 robotd.toml 里，重启和升级都还在。")

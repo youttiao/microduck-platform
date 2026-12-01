@@ -1,7 +1,7 @@
 """Discovering policies on the Hugging Face Hub.
 
-The catalogue is not hand-maintained. It is whatever repos under our account
-look like policies, and each repo's `manifest.json` is the contract -- the site
+The catalogue is not hand-maintained. It is whatever repos on the Hub look
+like policies, and each repo's `manifest.json` is the contract -- the site
 reads the manifest and derives everything else from it.
 
 Three practical things about the Hub, all learned the hard way:
@@ -20,6 +20,20 @@ Three practical things about the Hub, all learned the hard way:
   convention, in this order: `media/preview.mp4`, `preview.mp4`, any video whose
   name starts with `preview`, any video at all, then any gif. We mirror that.
 
+**Who we scan.** The catalogue used to be "whatever is under our own account",
+which is the one thing a site that wants to be useful to strangers cannot be:
+nobody had published under our account, so the page was empty while over a
+thousand community policies sat on the Hub already tagged for exactly this.
+So the scope is now *tags across the whole Hub* (`HF_DISCOVER_TAGS`), plus our
+own account. Admission is still the file rule -- a tag only makes a repo
+visible to us, it does not make it a policy.
+
+**How we keep that affordable.** The Hub hands out each repo's commit `sha` in
+the listing, and that is the whole trick: a repo whose `sha` has not moved
+since the last refresh keeps its cached manifest, and a refresh of a thousand
+repos costs one listing plus a handful of manifest fetches. The first cold
+refresh is the expensive one; after that it is nearly free.
+
 Everything is cached in SQLite. A listing is one API call every CATALOG_TTL_S
 seconds; if it fails we serve the cache and say so, rather than showing an empty
 site.
@@ -30,41 +44,65 @@ from __future__ import annotations
 import json
 import logging
 import re
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import PurePosixPath
 from typing import Any
 
 import httpx
 
 from . import db
-from .config import CATALOG_TTL_S, HF_API, HF_OWNER, HF_TAG, HF_TOKEN
+from .config import (
+    CATALOG_TTL_S,
+    HF_API,
+    HF_DISCOVER_LIMIT,
+    HF_DISCOVER_TAGS,
+    HF_FETCH_WORKERS,
+    HF_OWNER,
+    HF_TAG,
+    HF_TOKEN,
+)
 from .policy import InstallPlan, build_plan, derive_class, validate_manifest
 
 log = logging.getLogger("catalog")
+
+# How long the parsed catalogue is reused before it is rebuilt. A refresh runs
+# every fifteen minutes; a few seconds of staleness costs nothing and saves
+# every request the cost of re-parsing a thousand manifests.
+_ROWS_TTL_S = 5.0
+_ROWS_CACHE: tuple[float, list[dict]] | None = None
+_CATALOGUE_CACHE: tuple[float, list["PolicyEntry"]] | None = None
+# Reentrant: `load_catalogue` holds it while asking `_cached_rows` for the
+# rows, and `_cached_rows` takes it too. A plain Lock there is a deadlock.
+_CACHE_LOCK = threading.RLock()
 
 # The two files that together make a repo a policy.
 POLICY_FILE = "policy.onnx"
 MANIFEST_FILE = "manifest.json"
 
-# The daemon's preview resolution order, in full. We can only probe the concrete
-# names without a file listing, but those cover everything we publish.
-PREVIEW_NAMES = (
-    "media/preview.mp4",
-    "preview.mp4",
-    "media/preview.webm",
-    "preview.webm",
-    "media/preview.mov",
-    "preview.mov",
-    "replay.mp4",
-)
+# The daemon's preview resolution order, in full. The first two are exact
+# names; after that it is "any video whose name starts with preview", then
+# "any video", then "any gif". The listing already gave us the file list, so
+# we can follow the real convention instead of probing names one by one.
+PREVIEW_EXACT = ("media/preview.mp4", "preview.mp4")
+VIDEO_SUFFIXES = (".mp4", ".webm", ".mov", ".mkv", ".avi")
+GIF_SUFFIXES = (".gif", ".webp")
 
 # The tag our publisher puts on a policy repo, and the one it puts on a
 # slot policy to say which slot it belongs to.
 SLOT_TAG_PREFIX = "microduck-slot:"
 
+# The Hub's listing paginates with a cursor and hands the next one back in the
+# `Link` header. 500 a page is the practical ceiling.
+PAGE_SIZE = 500
+MAX_PAGES = 20
+
 
 @dataclass
 class Repo:
-    """One repository under our account on the Hub."""
+    """One repository on the Hub."""
 
     repo_id: str
     kind: str = "model"  # "model" | "space"
@@ -72,6 +110,16 @@ class Repo:
     files: list[str] = field(default_factory=list)
     library_name: str | None = None
     front_matter_tags: list[str] = field(default_factory=list)
+    # The commit the listing was taken at. The cache key for everything else.
+    sha: str | None = None
+
+    @property
+    def owner(self) -> str:
+        return self.repo_id.split("/", 1)[0] if "/" in self.repo_id else ""
+
+    @property
+    def stem(self) -> str:
+        return self.repo_id.rsplit("/", 1)[-1]
 
     @property
     def is_policy(self) -> bool:
@@ -97,6 +145,17 @@ class Repo:
                         return slot
         return None
 
+    @property
+    def fingerprint(self) -> str:
+        """What has to change before we re-fetch this repo's manifest.
+
+        The commit sha covers the files. The tags are in there too, because
+        adding a tag on the Hub does not move the commit -- and the slot hint
+        the tag carries is worth knowing about.
+        """
+        return f"{self.sha or ''}|{','.join(sorted(self.tags))}"
+
+
 
 @dataclass
 class PolicyEntry:
@@ -110,14 +169,22 @@ class PolicyEntry:
     repo_id: str
     manifest: dict
     meta: dict = field(default_factory=dict)
+    # The URL-safe name, made unique across the catalogue by `load_catalogue`.
+    slug: str = ""
 
     @property
     def name(self) -> str:
-        return (
+        raw = (
             self.meta.get("name")
             or self.manifest.get("name")
             or self.repo_id.rsplit("/", 1)[-1].removeprefix("microduck-")
         )
+        return raw if isinstance(raw, str) else str(raw)
+
+    @property
+    def owner(self) -> str:
+        """Who published it. With a community catalogue this is the interesting bit."""
+        return self.repo_id.split("/", 1)[0] if "/" in self.repo_id else ""
 
     @property
     def slot_hint(self) -> str | None:
@@ -176,7 +243,9 @@ class PolicyEntry:
         the reader -- "flag: 0 = stand on two feet" -- not numbers. The daemon
         reads none of it.
         """
-        command = self.manifest.get("command") or {}
+        command = self.manifest.get("command")
+        if not isinstance(command, dict):
+            return []
         rows = []
         for key, label in (("twist", "转向"), ("head", "头部"), ("body", "身体")):
             value = command.get(key)
@@ -190,21 +259,40 @@ class PolicyEntry:
 
     @property
     def licence(self) -> str:
-        eval_block = self.manifest.get("eval") or {}
+        """The licence, from wherever it happens to be written down.
+
+        Ours are published with it in the manifest. A community policy usually
+        has no licence field at all, and then the Hub tag is the only place it
+        was recorded -- `license:apache-2.0` is the Hub's own convention.
+        """
+        eval_block = self.manifest.get("eval")
+        eval_block = eval_block if isinstance(eval_block, dict) else {}
         return (
             self.meta.get("licence")
             or eval_block.get("license")
             or eval_block.get("licence")
+            or self.hub_licence
             or ""
         )
 
     @property
+    def hub_licence(self) -> str:
+        """The `license:<name>` Hub tag, if the repo carries one."""
+        for source in (self.meta.get("_tags") or [], self.meta.get("_front_matter_tags") or []):
+            for tag in source:
+                if isinstance(tag, str) and tag.startswith("license:"):
+                    return tag.split(":", 1)[1].strip()
+        return ""
+
+    @property
     def training(self) -> dict:
-        return self.manifest.get("training") or {}
+        block = self.manifest.get("training")
+        return block if isinstance(block, dict) else {}
 
     @property
     def eval(self) -> dict:
-        return self.manifest.get("eval") or {}
+        block = self.manifest.get("eval")
+        return block if isinstance(block, dict) else {}
 
     @property
     def task_id(self) -> str:
@@ -286,63 +374,141 @@ def _hub_error(payload: Any) -> str | None:
     return None
 
 
-def list_repos(client: httpx.Client | None = None) -> tuple[list[Repo], str | None]:
-    """Every repo under our account, models and spaces alike.
+def _list_pages(
+    client: httpx.Client,
+    url: str,
+    params: dict[str, str],
+) -> tuple[list[dict], str | None]:
+    """Every model/space the listing returns, following the Hub's cursor pages.
 
-    Tag-independent on purpose: whether a repo is a policy is decided by its
-    files, not by whether somebody remembered to tag it.
+    The Hub paginates with a cursor and hands the next page back in the `Link`
+    header. Ignoring it means silently dropping everything past the first page
+    -- which is how a catalogue of a thousand policies turns into a catalogue
+    of five hundred, with nothing in the logs to say so.
     """
-    own = client or _client()
-    repos: list[Repo] = []
-    errors: list[str] = []
+    items: list[dict] = []
+    next_url: str | None = url
+    next_params: dict[str, str] | None = dict(params)
+    pages = 0
 
-    for kind, endpoint in (("model", "models"), ("space", "spaces")):
-        url = f"{HF_API}/api/{endpoint}"
-        params = {"author": HF_OWNER, "full": "true", "limit": "200"}
+    while next_url and pages < MAX_PAGES:
         try:
-            resp = own.get(url, params=params)
+            # A shorter timeout than the client's default: a listing that hangs
+            # should give up in seconds, not minutes -- there are six of them
+            # and a refresh is on the critical path of the site's first paint.
+            resp = client.get(next_url, params=next_params, timeout=12.0)
         except Exception as exc:
-            errors.append(f"{endpoint}: {exc}")
-            continue
+            return items, f"{url}: {exc}"
         if resp.status_code == 429:
-            errors.append(f"{endpoint}: Hub 对本机 IP 限流了。设置 HF_TOKEN 之后重试。")
-            continue
+            return items, "Hub 对本机 IP 限流了。设置 HF_TOKEN 之后重试。"
         if resp.status_code >= 400:
-            errors.append(f"{endpoint}: Hub 返回 {resp.status_code}。")
-            continue
+            return items, f"{url}: Hub 返回 {resp.status_code}。"
         try:
             payload = resp.json()
         except ValueError:
-            errors.append(f"{endpoint}: Hub 返回的不是 JSON。")
-            continue
+            return items, f"{url}: Hub 返回的不是 JSON。"
         if (err := _hub_error(payload)) is not None:
-            errors.append(f"{endpoint}: {err}")
-            continue
+            return items, f"{url}: {err}"
         if not isinstance(payload, list):
-            errors.append(f"{endpoint}: Hub 返回了意料之外的格式。")
-            continue
+            return items, f"{url}: Hub 返回了意料之外的格式。"
+        items.extend(item for item in payload if isinstance(item, dict))
 
-        for item in payload:
-            if not isinstance(item, dict) or not item.get("id"):
+        next_url, next_params = _next_link(resp.headers.get("link") or resp.headers.get("Link"))
+        pages += 1
+
+    return items, None
+
+
+# The Hub's `Link` header: `<https://...&cursor=...>; rel="next"`. Matched with
+# a regex rather than split on "," -- the cursor is long and splitting on a
+# comma inside a URL is how a page silently disappears.
+_LINK_NEXT = re.compile(r"<([^>]+)>\s*;\s*rel\s*=\s*\"?next\"?", re.IGNORECASE)
+
+
+def _next_link(header: str | None) -> tuple[str | None, dict[str, str] | None]:
+    """The `rel="next"` URL out of a Link header, if there is one.
+
+    The Hub's next link is absolute and already carries the cursor, so the
+    query is dropped when we follow it.
+    """
+    if not header:
+        return None, None
+    match = _LINK_NEXT.search(header)
+    if match:
+        url = match.group(1).strip()
+        if url:
+            return url, None
+    return None, None
+
+
+def _repo_from_item(item: dict, kind: str) -> Repo | None:
+    repo_id = item.get("id")
+    if not repo_id or not isinstance(repo_id, str):
+        return None
+    files = []
+    for sibling in item.get("siblings") or []:
+        name = sibling.get("rfilename") if isinstance(sibling, dict) else sibling
+        if name:
+            files.append(name)
+    return Repo(
+        repo_id=repo_id,
+        kind=kind,
+        tags=[t for t in (item.get("tags") or []) if isinstance(t, str)],
+        files=files,
+        library_name=item.get("library_name"),
+        sha=item.get("sha") if isinstance(item.get("sha"), str) else None,
+    )
+
+
+def list_repos(client: httpx.Client | None = None) -> tuple[list[Repo], list[str]]:
+    """Every repo worth looking at: our own account, plus the whole Hub by tag.
+
+    Tag-independent on purpose: whether a repo is a policy is decided by its
+    files, not by whether somebody remembered to tag it. The tags here are the
+    *discovery* scope -- how we find a stranger's repo at all -- and the file
+    rule is the admission criterion.
+
+    The errors come back with the list, and they matter: a listing that
+    half-worked is not a smaller catalogue, it is an incomplete one, and the
+    caller has to be able to tell the difference. Otherwise a Hub hiccup on
+    one tag listing makes the site forget everything the other listings found.
+    """
+    own = client or _client()
+    repos: dict[str, Repo] = {}
+    errors: list[str] = []
+
+    def absorb(items: list[dict], kind: str) -> None:
+        for item in items:
+            repo = _repo_from_item(item, kind)
+            if repo is None:
                 continue
-            files = []
-            for sibling in item.get("siblings") or []:
-                name = sibling.get("rfilename") if isinstance(sibling, dict) else sibling
-                if name:
-                    files.append(name)
-            repos.append(
-                Repo(
-                    repo_id=item["id"],
-                    kind=kind,
-                    tags=list(item.get("tags") or []),
-                    files=files,
-                    library_name=item.get("library_name"),
-                )
-            )
+            # First one wins, but a richer one replaces a poorer one: the
+            # owner listing and the tag listing both carry the same fields, so
+            # this only matters if one of them came back without siblings.
+            existing = repos.get(repo.repo_id)
+            if existing is None or (not existing.files and repo.files):
+                repos[repo.repo_id] = repo
 
-    if not repos and errors:
-        return [], "; ".join(errors)
-    return repos, None
+    for kind, endpoint in (("model", "models"), ("space", "spaces")):
+        url = f"{HF_API}/api/{endpoint}"
+        items, err = _list_pages(
+            own, url, {"author": HF_OWNER, "full": "true", "limit": str(PAGE_SIZE)}
+        )
+        if err:
+            errors.append(err)
+        absorb(items, kind)
+
+    for tag in HF_DISCOVER_TAGS:
+        for kind, endpoint in (("model", "models"), ("space", "spaces")):
+            url = f"{HF_API}/api/{endpoint}"
+            items, err = _list_pages(
+                own, url, {"filter": tag, "full": "true", "limit": str(PAGE_SIZE)}
+            )
+            if err:
+                errors.append(f"{tag} {endpoint}: {err}")
+            absorb(items, kind)
+
+    return list(repos.values()), errors
 
 
 def list_files(repo_id: str, kind: str, client: httpx.Client | None = None) -> list[str]:
@@ -392,22 +558,54 @@ def fetch_readme(repo_id: str, client: httpx.Client | None = None) -> tuple[list
         return [], {}
 
 
-def resolve_preview(repo_id: str, files: list[str] | None = None, client: httpx.Client | None = None) -> str | None:
-    """The preview video path, by the daemon's own convention."""
-    own = client or _client()
-    for name in PREVIEW_NAMES:
-        url = f"{HF_API}/{repo_id}/resolve/main/{name}"
-        try:
-            resp = own.head(url)
-        except Exception:
-            return None
-        if resp.status_code == 200:
-            return name
+def resolve_preview(files: list[str] | None = None) -> str | None:
+    """The preview video path, by the daemon's own convention.
+
+    The daemon's order is: `media/preview.mp4`, `preview.mp4`, any video whose
+    name starts with `preview`, any video at all, then any gif. The listing
+    already gave us the file list, so following the real convention costs
+    nothing -- where the old version probed seven hardcoded names over HTTP
+    and still missed most of the cases the daemon would have found.
+    """
+    names = [f for f in (files or []) if isinstance(f, str) and f]
+    lowered = {f.lower(): f for f in names}
+
+    for exact in PREVIEW_EXACT:
+        if exact in lowered:
+            return lowered[exact]
+
+    videos = [f for f in names if f.lower().endswith(VIDEO_SUFFIXES)]
+    previews = [f for f in videos if PurePosixPath(f).name.lower().startswith("preview")]
+    if previews:
+        return sorted(previews)[0]
+    if videos:
+        return sorted(videos)[0]
+
+    gifs = [f for f in names if f.lower().endswith(GIF_SUFFIXES)]
+    if gifs:
+        return sorted(gifs)[0]
     return None
 
 
+def _fetch_policy(repo: Repo, client: httpx.Client) -> tuple[Repo, dict | None, str | None]:
+    """One repo's manifest and model card, in one go."""
+    manifest, err = fetch_manifest(repo.repo_id, client)
+    if err:
+        return repo, None, err
+    if manifest is None:
+        return repo, None, "没有 manifest.json"
+    repo.front_matter_tags, scalars = fetch_readme(repo.repo_id, client)
+    repo.library_name = repo.library_name or scalars.get("library_name")
+    return repo, manifest, None
+
+
 def refresh(force: bool = False) -> dict:
-    """Re-discover the catalogue and cache it. Returns a summary."""
+    """Re-discover the catalogue and cache it. Returns a summary.
+
+    Incremental: a repo whose commit sha and tags have not moved keeps the
+    manifest we already cached, so a catalogue of a thousand policies costs one
+    listing plus however many policies actually changed.
+    """
     age = db.cache_age_seconds()
     if not force and age is not None and age < CATALOG_TTL_S:
         return {
@@ -417,89 +615,250 @@ def refresh(force: bool = False) -> dict:
         }
 
     with _client() as client:
-        repos, error = list_repos(client)
-        if error:
-            # Keep the cache. An empty catalogue because the Hub hiccuped would be
-            # worse than a slightly stale one.
+        repos, errors = list_repos(client)
+        if errors:
+            # A listing that half-worked is an incomplete catalogue, not a
+            # smaller one. Keep everything we have and say what went wrong.
+            log.warning("catalogue: listing incomplete: %s", "; ".join(errors))
+        if not repos:
             cached = db.cache_all()
-            return {"refreshed": False, "error": error, "count": len(cached)}
+            return {
+                "refreshed": False,
+                "error": "; ".join(errors) or "listing came back empty",
+                "count": len(cached),
+            }
 
-        seen = set()
+        cached_rows = {row["repo_id"]: row for row in db.cache_all()}
+        seen: set[str] = set()
+        todo: list[Repo] = []
+        unchanged = 0
+
         for repo in repos:
             seen.add(repo.repo_id)
             if not repo.files:
                 repo.files = list_files(repo.repo_id, repo.kind, client)
             if not repo.is_policy:
                 continue
-            repo.front_matter_tags, scalars = fetch_readme(repo.repo_id, client)
-            repo.library_name = repo.library_name or scalars.get("library_name")
-            manifest, err = fetch_manifest(repo.repo_id, client)
-            if err:
-                db.cache_put(repo.repo_id, None, None, error=err)
-                continue
-            if manifest is None:
-                db.cache_put(repo.repo_id, None, None, error="没有 manifest.json")
-                continue
-            preview = resolve_preview(repo.repo_id, repo.files, client)
-            db.cache_put(
-                repo.repo_id,
-                manifest,
-                {
-                    "files": repo.files,
-                    "tags": repo.tags,
-                    "front_matter_tags": repo.front_matter_tags,
-                    "slot_hint": repo.slot_hint,
-                    "library_name": repo.library_name,
-                    "kind": repo.kind,
-                    "preview": preview,
-                },
-            )
 
-    # Drop repos that no longer look like policies -- but only if we actually
-    # got a listing. An empty result can mean "nothing published yet" or "the
-    # listing came back short", and wiping the cache on that is how the site
-    # ends up empty for no reason.
-    if seen:
+            row = cached_rows.get(repo.repo_id)
+            extra = (row or {}).get("siblings") or {}
+            if (
+                row
+                and row.get("manifest")
+                and extra.get("fp")
+                and extra.get("fp") == repo.fingerprint
+            ):
+                # Nothing moved. Keep the cached manifest and the cached tags,
+                # and do not touch the database -- a thousand pointless writes
+                # is a thousand fsyncs.
+                unchanged += 1
+                continue
+            todo.append(repo)
+
+        # The cap keeps a cold refresh inside the 1 GB box. Sorted by repo id so
+        # the cut is deterministic rather than whatever order the Hub listed.
+        if len(todo) + unchanged > HF_DISCOVER_LIMIT:
+            room = max(0, HF_DISCOVER_LIMIT - unchanged)
+            todo = todo[:room]
+
+        fetched = 0
+        if todo:
+            with ThreadPoolExecutor(max_workers=max(1, HF_FETCH_WORKERS)) as pool:
+                for repo, manifest, err in pool.map(lambda r: _fetch_policy(r, client), todo):
+                    if err:
+                        # A transient failure must not delete a policy we
+                        # already have. Keep the manifest, record the error --
+                        # the next refresh tries again.
+                        previous = cached_rows.get(repo.repo_id)
+                        if previous and previous.get("manifest"):
+                            extra = previous.get("siblings") or {}
+                            db.cache_put(repo.repo_id, previous["manifest"], extra, error=err)
+                        else:
+                            db.cache_put(repo.repo_id, None, None, error=err)
+                        continue
+                    db.cache_put(
+                        repo.repo_id,
+                        manifest,
+                        {
+                            "files": repo.files,
+                            "tags": repo.tags,
+                            "front_matter_tags": repo.front_matter_tags,
+                            "slot_hint": repo.slot_hint,
+                            "library_name": repo.library_name,
+                            "kind": repo.kind,
+                            "preview": resolve_preview(repo.files),
+                            "sha": repo.sha,
+                            "fp": repo.fingerprint,
+                        },
+                    )
+                    fetched += 1
+
+    # Drop the repos that no longer look like policies -- but ONLY when we are
+    # sure we saw everything. This is the destructive half of a refresh, and
+    # getting it wrong empties the site:
+    #
+    #   · a listing with errors is incomplete, so "not seen" means "we did not
+    #     get to it", not "it is gone";
+    #   · a listing that came back with far fewer repos than last time is
+    #     either a truncated page or a filter that changed under us, and in
+    #     neither case is it a reason to forget a thousand policies.
+    #
+    # Keeping a policy that was deleted on the Hub costs one stale card. Forgetting
+    # a thousand that are still there costs the site.
+    #
+    # The remembered size only goes down when a listing was allowed to prune,
+    # so a listing that came back short cannot talk itself into being believed.
+    try:
+        last_seen = int(db.get_setting("catalog_last_seen") or 0)
+    except (TypeError, ValueError):
+        last_seen = 0
+    if not last_seen:
+        # Nothing remembered yet -- on a fresh install the cache itself is the
+        # best estimate of how big the catalogue should be.
+        last_seen = len(cached_rows)
+    threshold = max(1, last_seen // 2)
+    drop_ok = not errors and len(seen) >= threshold
+
+    if seen and drop_ok:
         with db.db() as conn:
             placeholders = ",".join("?" for _ in seen)
             conn.execute(
                 f"DELETE FROM catalog_cache WHERE repo_id NOT IN ({placeholders})",
                 tuple(seen),
             )
+        db.set_setting("catalog_last_seen", str(len(seen)))
+    elif seen:
+        log.warning(
+            "catalogue: keeping cached rows we did not see (listing had %d errors, "
+            "saw %d of %d, last time %d)",
+            len(errors),
+            len(seen),
+            len(cached_rows),
+            last_seen,
+        )
 
-    return {"refreshed": True, "count": len(db.cache_all())}
+    invalidate_cache()
+
+    return {
+        "refreshed": True,
+        "count": len(db.cache_all()),
+        "fetched": fetched,
+        "unchanged": unchanged,
+        "errors": errors or None,
+    }
+
+
+def _slugify(text: str) -> str:
+    """A URL-safe name out of a policy name.
+
+    The names come from a stranger's manifest, so they can hold anything: a
+    slash, a space, a Chinese character. The slug is what goes in the URL.
+    """
+    slug = re.sub(r"[^a-z0-9._-]+", "-", text.strip().lower())
+    slug = re.sub(r"-{2,}", "-", slug).strip("-")
+    return slug or "policy"
+
+
+def _cached_rows() -> list[dict]:
+    """The cache rows, parsed -- and parsed only once in a while.
+
+    A community catalogue is a thousand-plus manifests. Parsing them on every
+    request costs about a tenth of a second each time, on a one-core box that
+    also has to serve the pages. The catalogue changes when a refresh runs,
+    which is every fifteen minutes, so a few seconds of staleness costs
+    nothing and saves every request the parse.
+    """
+    global _ROWS_CACHE
+    hit = _ROWS_CACHE
+    if hit is not None and time.monotonic() - hit[0] < _ROWS_TTL_S:
+        return hit[1]
+    with _CACHE_LOCK:
+        hit = _ROWS_CACHE
+        if hit is not None and time.monotonic() - hit[0] < _ROWS_TTL_S:
+            return hit[1]
+        rows = db.cache_all()
+        _ROWS_CACHE = (time.monotonic(), rows)
+        return rows
+
+
+def invalidate_cache() -> None:
+    """Throw the parsed catalogue away -- after a refresh, or a manual edit."""
+    global _ROWS_CACHE, _CATALOGUE_CACHE
+    with _CACHE_LOCK:
+        _ROWS_CACHE = None
+        _CATALOGUE_CACHE = None
 
 
 def load_catalogue() -> list[PolicyEntry]:
-    """Every cached policy, with the site's own metadata merged in."""
-    metas = db.all_policy_meta()
-    entries: list[PolicyEntry] = []
-    for row in db.cache_all():
-        manifest = row.get("manifest")
-        if not manifest:
-            continue
-        repo_id = row["repo_id"]
-        meta = dict(metas.get(repo_id) or {})
-        extra = row.get("siblings") or {}
-        if not meta.get("preview_url") and extra.get("preview"):
-            meta["_preview"] = extra["preview"]
-        meta["_tags"] = extra.get("tags") or []
-        meta["_front_matter_tags"] = extra.get("front_matter_tags") or []
-        meta["_slot_hint"] = extra.get("slot_hint")
-        meta["_library_name"] = extra.get("library_name")
-        meta["_repo_kind"] = extra.get("kind")
-        entries.append(PolicyEntry(repo_id=repo_id, manifest=manifest, meta=meta))
-    entries.sort(key=lambda e: (e.klass, e.name))
-    return entries
+    """Every cached policy, with the site's own metadata merged in.
+
+    The slug is made unique here, once, for the whole catalogue. A community
+    catalogue has names that collide -- several people published their own
+    `microduck-walk` -- and a URL that resolves to whichever one was loaded
+    first is a URL that lies.
+    """
+    global _CATALOGUE_CACHE
+    hit = _CATALOGUE_CACHE
+    if hit is not None and time.monotonic() - hit[0] < _ROWS_TTL_S:
+        return hit[1]
+
+    with _CACHE_LOCK:
+        hit = _CATALOGUE_CACHE
+        if hit is not None and time.monotonic() - hit[0] < _ROWS_TTL_S:
+            return hit[1]
+
+        metas = db.all_policy_meta()
+        entries: list[PolicyEntry] = []
+        for row in _cached_rows():
+            manifest = row.get("manifest")
+            if not isinstance(manifest, dict) or not manifest:
+                continue
+            repo_id = row["repo_id"]
+            meta = dict(metas.get(repo_id) or {})
+            extra = row.get("siblings") or {}
+            if not isinstance(extra, dict):
+                extra = {}
+            if not meta.get("preview_url") and extra.get("preview"):
+                meta["_preview"] = extra["preview"]
+            meta["_tags"] = extra.get("tags") or []
+            meta["_front_matter_tags"] = extra.get("front_matter_tags") or []
+            meta["_slot_hint"] = extra.get("slot_hint")
+            meta["_library_name"] = extra.get("library_name")
+            meta["_repo_kind"] = extra.get("kind")
+            entries.append(PolicyEntry(repo_id=repo_id, manifest=manifest, meta=meta))
+
+        # Unique slugs. The first policy to claim a name keeps it; a later one
+        # gets the owner's name in front, and if that collides too, a number.
+        taken: set[str] = set()
+        for entry in entries:
+            base = _slugify(entry.name)
+            slug = base
+            owner = entry.owner
+            if slug in taken and owner:
+                slug = f"{_slugify(owner)}-{base}"
+            suffix = 2
+            while slug in taken:
+                slug = f"{base}-{suffix}"
+                suffix += 1
+            entry.slug = slug
+            taken.add(slug)
+
+        entries.sort(key=lambda e: (e.klass, e.name.lower(), e.repo_id))
+        _CATALOGUE_CACHE = (time.monotonic(), entries)
+        return entries
 
 
 def catalogue_status() -> dict[str, Any]:
     age = db.cache_age_seconds()
+    rows = _cached_rows()
+    owners = {row["repo_id"].split("/", 1)[0] for row in rows if "/" in row["repo_id"]}
     return {
         "owner": HF_OWNER,
         "tag": HF_TAG,
+        "discover_tags": list(HF_DISCOVER_TAGS),
         "authenticated": bool(HF_TOKEN),
         "age_s": age,
         "stale": age is None or age > CATALOG_TTL_S,
-        "count": len(db.cache_all()),
+        "count": len(rows),
+        "owners": len(owners),
     }

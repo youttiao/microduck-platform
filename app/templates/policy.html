@@ -12,6 +12,10 @@
       {% if policy.meta.get('behaviour') %}
         <span class="badge badge--outline">{{ policy.meta.get('behaviour') }}</span>
       {% endif %}
+      {# With a community catalogue, who published it is part of the page. #}
+      {% if policy.owner and policy.owner != HF_OWNER %}
+        <span class="badge badge--outline">{{ policy.owner }} 发布的</span>
+      {% endif %}
       {% if not policy.tagged %}
         <span class="badge badge--outline">没打标签</span>
       {% endif %}

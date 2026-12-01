@@ -443,6 +443,16 @@ pre,
   margin-right: 0.45rem;
 }
 
+/* The count on a filter pill. With a community catalogue there are a thousand
+   policies, and "B · 步态" without a number says nothing about how much is
+   on the other side of the click. */
+.pill__n {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  opacity: 0.65;
+  margin-left: 0.35rem;
+}
+
 .filters__select {
   margin-left: auto;
   display: flex;
@@ -1009,6 +1019,166 @@ pre,
 .copy:hover {
   color: var(--yellow);
   border-color: var(--yellow);
+}
+
+/* ---------------------------------------------------------------- the prompts */
+
+/* 两段 prompt 是这个站最该被看见的东西，所以给它最像展板的样子：
+   硬边、硬阴影、贴纸一样的标签。 */
+.prompts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1.6rem;
+}
+
+.prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: var(--card);
+  border: 2px solid #14141c;
+  border-radius: 18px;
+  padding: 1.6rem 1.5rem 1.4rem;
+  box-shadow: 6px 6px 0 #14141c;
+}
+
+.prompt__who {
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #14141c;
+  background: var(--yellow);
+  border-radius: 999px;
+  padding: 0.24rem 0.7rem;
+}
+
+.prompt:nth-child(2) .prompt__who {
+  background: var(--cyan);
+}
+
+.prompt__head h3 {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 400;
+  line-height: 1.1;
+  margin: 0.2rem 0 0.5rem;
+}
+
+.prompt__head p {
+  margin: 0;
+  color: var(--on-surface-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.prompt__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.btn--copy {
+  border: 2px solid #14141c;
+  background: var(--yellow);
+  box-shadow: 4px 4px 0 #14141c;
+  font-size: 0.92rem;
+}
+
+.btn--copy:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #14141c;
+}
+
+.btn--copy.is-copied {
+  background: var(--cyan);
+}
+
+.prompt__link {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--on-surface-muted);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--rule);
+  padding-bottom: 1px;
+}
+
+.prompt__link:hover {
+  color: #14141c;
+  border-bottom-color: #14141c;
+}
+
+.prompt__more summary {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--on-surface-muted);
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.prompt__more summary::before {
+  content: "▸";
+  display: inline-block;
+  transition: transform 0.14s ease;
+}
+
+.prompt__more[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.prompt__more summary::-webkit-details-marker {
+  display: none;
+}
+
+.prompt__more .code {
+  margin-top: 0.85rem;
+  max-height: 26rem;
+  overflow: auto;
+  font-size: 0.78rem;
+  line-height: 1.65;
+}
+
+/* ---------------------------------------------------------------- the pager */
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 3rem;
+}
+
+.pager__link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2.6rem;
+  justify-content: center;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--on-surface-muted);
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.pager__link:hover {
+  border-color: var(--yellow);
+  color: var(--on-surface);
+}
+
+.pager__link--current {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: #14141c;
+  font-weight: 700;
 }
 
 /* ---------------------------------------------------------------- answer rows */

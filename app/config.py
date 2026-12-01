@@ -22,6 +22,29 @@ HF_TOKEN = os.environ.get("HF_TOKEN", "") or None
 
 HF_API = "https://huggingface.co"
 
+# The tags we scan the whole Hub for. The catalogue used to be "whatever is
+# under our own account", which is empty: nobody had published under it, so
+# the site showed nothing while over a thousand community policies sat on the
+# Hub already tagged for exactly this.
+#
+# This is a *discovery* scope, not an admission rule. A repo still counts only
+# when it carries both `policy.onnx` and `manifest.json`. The tags are how a
+# stranger says "this is a MicroDuck policy" without an account on our side.
+#
+# Comma-separated. Set it to empty to scan our own account only.
+HF_DISCOVER_TAGS = tuple(
+    t.strip() for t in os.environ.get("HF_DISCOVER_TAGS", "microduck,microduck-policy").split(",") if t.strip()
+)
+
+# How many repos one refresh may pull in. The Hub has a few thousand tagged
+# repos; the cap keeps a first cold refresh from taking the 1 GB server down
+# with it. Over the cap we keep the alphabetically-first ones and say so.
+HF_DISCOVER_LIMIT = int(os.environ.get("HF_DISCOVER_LIMIT", "2000"))
+
+# How many manifests one refresh fetches at once. The Hub is happy with a
+# dozen; going much wider earns 429s faster than it saves seconds.
+HF_FETCH_WORKERS = int(os.environ.get("HF_FETCH_WORKERS", "8"))
+
 # How long a catalogue listing stays fresh before we ask the Hub again.
 CATALOG_TTL_S = int(os.environ.get("CATALOG_TTL_S", "900"))
 

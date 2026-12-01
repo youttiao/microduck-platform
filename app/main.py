@@ -3,6 +3,17 @@
 Everything is server-rendered. The catalogue and a policy's install instructions
 are the core flows and they work with JavaScript switched off; JS is only used
 for niceties (filtering the card grid without a round trip, copying a command).
+
+The site is also meant to be used by an agent, not only by a person reading
+it. That is why three things are here:
+
+* every page has a JSON twin under `/api/`, with the install plan shaped for
+  execution rather than for display (argv arrays, preconditions, success
+  checks, what failure looks like);
+* the two prompts we hand out are served as plain markdown at stable URLs, so
+  an agent can fetch one instead of scraping a page;
+* `llms.txt` and `robots.txt` say what the site is and where the interesting
+  parts are.
 """
 
 from __future__ import annotations
@@ -16,6 +27,7 @@ import threading
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
@@ -23,7 +35,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import markupsafe
 
-from . import agent, catalog, db, sim, tasks
+from . import agent, catalog, db, prompts, sim, tasks
 from .config import (
     AGENT_POLL_HOLD_S,
     BASE_DIR,
@@ -90,14 +102,21 @@ app.mount("/assets", StaticFiles(directory=str(STATIC_DIR)), name="assets")
 @app.on_event("startup")
 def _startup() -> None:
     db.init_db()
-    # Warm the catalogue once, but never let a slow Hub hold up the boot.
+    # Warm the catalogue, but never let a slow Hub hold up the boot. The first
+    # cold refresh of a community catalogue is a thousand manifests; doing that
+    # inline would keep systemd's readiness check waiting and the site down.
+    # The thread fills the cache and the pages pick it up when it lands.
+    threading.Thread(target=_warm_catalogue, daemon=True, name="catalogue-warm").start()
+    if sim.enabled():
+        _start_live_rate_measurement()
+
+
+def _warm_catalogue() -> None:
     try:
         result = catalog.refresh()
         log.info("catalogue: %s", result)
     except Exception as exc:
         log.warning("catalogue refresh failed at startup: %s", exc)
-    if sim.enabled():
-        _start_live_rate_measurement()
 
 
 def _start_live_rate_measurement() -> None:
@@ -144,9 +163,33 @@ def _base_context(request: Request, **extra: Any) -> dict:
 
 
 def _find_policy(name: str) -> catalog.PolicyEntry | None:
-    for entry in catalog.load_catalogue():
-        if entry.name == name or entry.repo_id == name or entry.repo_id.rsplit("/", 1)[-1] == name:
+    """Find a policy by anything that names it.
+
+    The slug is the one that is guaranteed unique -- a community catalogue has
+    several policies called `microduck-walk`, and a URL that resolves to
+    whichever was loaded first is a URL that lies. The other forms are kept so
+    that a link somebody typed in, or a repo id from the Hub, still works.
+    """
+    if not name:
+        return None
+    wanted = name.strip()
+    entries = catalog.load_catalogue()
+    for entry in entries:
+        if entry.slug == wanted:
             return entry
+    for entry in entries:
+        if (
+            entry.name == wanted
+            or entry.repo_id == wanted
+            or entry.repo_id.rsplit("/", 1)[-1] == wanted
+        ):
+            return entry
+    # A repo id whose two halves were matched separately, e.g. "owner/repo".
+    if "/" in wanted:
+        owner, _, stem = wanted.partition("/")
+        for entry in entries:
+            if entry.owner == owner and entry.repo_id.rsplit("/", 1)[-1] == stem:
+                return entry
     return None
 
 
@@ -230,9 +273,54 @@ def _sim_context(entry: catalog.PolicyEntry) -> dict:
 # --------------------------------------------------------------------------- pages
 
 
+# How many cards one page holds. A community catalogue runs to a thousand
+# policies; rendering them all means a page that takes a minute to load and a
+# browser that has to keep a thousand video tags alive.
+PAGE_SIZE = 48
+
+
+def _query_string(filters: dict, page: int | None = None) -> str:
+    """The current filters as a query string, so links keep them."""
+    parts: list[str] = []
+    for key in ("class", "behaviour", "walks"):
+        value = filters.get(key)
+        if value:
+            parts.append(f"{key}={quote(str(value))}")
+    if filters.get("tagged"):
+        parts.append("tagged=1")
+    if page and page > 1:
+        parts.append(f"page={page}")
+    return ("?" + "&".join(parts)) if parts else ""
+
+
+def _pager(page: int, pages: int, filters: dict) -> list[dict]:
+    """The page links: previous, a window of numbers, next."""
+    if pages <= 1:
+        return []
+    window = 7
+    start = max(1, min(page - window // 2, pages - window + 1))
+    end = min(pages, start + window - 1)
+    start = max(1, end - window + 1)
+
+    out: list[dict] = []
+    if page > 1:
+        out.append({"label": "上一页", "url": _query_string(filters, page - 1), "current": False})
+    for number in range(start, end + 1):
+        out.append(
+            {
+                "label": str(number),
+                "url": _query_string(filters, number),
+                "current": number == page,
+            }
+        )
+    if page < pages:
+        out.append({"label": "下一页", "url": _query_string(filters, page + 1), "current": False})
+    return out
+
+
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request) -> HTMLResponse:
-    entries = catalog.load_catalogue()
+    everything = catalog.load_catalogue()
 
     # Filters are ordinary query parameters so the catalogue works without JS.
     klass = (request.query_params.get("class") or "").strip().upper()
@@ -240,6 +328,7 @@ def index(request: Request) -> HTMLResponse:
     walks = (request.query_params.get("walks") or "").strip()
     tagged_only = request.query_params.get("tagged") == "1"
 
+    entries = everything
     if klass:
         entries = [e for e in entries if e.klass == klass]
     if behaviour:
@@ -249,22 +338,42 @@ def index(request: Request) -> HTMLResponse:
     if tagged_only:
         entries = [e for e in entries if e.tagged]
 
+    filters = {
+        "klass": klass,
+        "behaviour": behaviour,
+        "walks": walks,
+        "tagged": tagged_only,
+    }
+
+    pages = max(1, (len(entries) + PAGE_SIZE - 1) // PAGE_SIZE)
+    try:
+        page = int(request.query_params.get("page") or 1)
+    except ValueError:
+        page = 1
+    page = max(1, min(page, pages))
+    start = (page - 1) * PAGE_SIZE
+    visible = entries[start : start + PAGE_SIZE]
+
     behaviours = sorted({e.meta.get("behaviour") for e in entries if e.meta.get("behaviour")})
+    class_counts: dict[str, int] = {}
+    for entry in everything:
+        class_counts[entry.klass] = class_counts.get(entry.klass, 0) + 1
     return templates.TemplateResponse(
         request,
         "index.html",
         _base_context(
             request,
             nav="catalogue",
-            policies=entries,
+            policies=visible,
             behaviours=behaviours,
-            filters={
-                "klass": klass,
-                "behaviour": behaviour,
-                "walks": walks,
-                "tagged": tagged_only,
-            },
-            total_policies=len(catalog.load_catalogue()),
+            filters=filters,
+            total_policies=len(everything),
+            matched_policies=len(entries),
+            class_counts=class_counts,
+            page=page,
+            pages=pages,
+            pager=_pager(page, pages, filters),
+            prompts=prompts.prompt_cards(),
         ),
     )
 
@@ -289,6 +398,21 @@ def _walks_class(entry: catalog.PolicyEntry) -> str:
 
 @app.get("/p/{name}", response_class=HTMLResponse)
 def policy_detail(request: Request, name: str) -> HTMLResponse:
+    return _policy_page(request, name)
+
+
+@app.get("/p/{owner}/{repo}", response_class=HTMLResponse)
+def policy_detail_by_repo(request: Request, owner: str, repo: str) -> HTMLResponse:
+    """The same page, addressed by repo id.
+
+    A repo id is what `robotctl policy add <name> <repo>` takes, so it is the
+    thing an agent has in hand -- and it stays correct after a rename, which a
+    slug does not.
+    """
+    return _policy_page(request, f"{owner}/{repo}")
+
+
+def _policy_page(request: Request, name: str) -> HTMLResponse:
     entry = _find_policy(name)
     if entry is None:
         return templates.TemplateResponse(
@@ -364,6 +488,120 @@ def installer_script() -> str:
     return (BASE_DIR / "app" / "static" / "i.sh").read_text(encoding="utf-8")
 
 
+# --------------------------------------------------------------------------- the prompts
+#
+# Two prompts, served as plain markdown at stable URLs. An agent fetches one of
+# these instead of scraping the homepage, and a person pastes one into their
+# own agent. The canonical text lives in app/prompts.py; these routes are the
+# addressable form of it.
+
+
+@app.get("/prompts/{key}.md", response_class=PlainTextResponse)
+def prompt_markdown(key: str) -> Response:
+    """One prompt, as markdown."""
+    text = prompts.prompt_text(key)
+    if text is None:
+        return Response("no such prompt\n", status_code=404, media_type="text/plain")
+    return Response(
+        text,
+        media_type="text/markdown; charset=utf-8",
+        headers={
+            # The text changes only when the app is redeployed, and the deploy
+            # replaces it in place -- so the URL can be cached hard.
+            "Cache-Control": "public, max-age=300",
+        },
+    )
+
+
+@app.get("/api/prompts")
+def api_prompts() -> dict:
+    """Both prompts, as JSON, for an agent that would rather not fetch markdown."""
+    return {
+        "site": SITE_ORIGIN,
+        "prompts": [
+            {
+                "key": card["key"],
+                "title": card["title"],
+                "who": card["who"],
+                "blurb": card["blurb"],
+                "url": f"{SITE_ORIGIN}{card['path']}",
+                "text": card["body"],
+            }
+            for card in prompts.prompt_cards()
+        ],
+    }
+
+
+@app.get("/llms.txt", response_class=PlainTextResponse)
+def llms_txt() -> str:
+    """A map of the site, for an agent that has landed on it and wants to know
+    what is here and where to fetch it.
+
+    The convention is young, but it costs nothing to publish and it is the
+    difference between an agent reading the site and an agent guessing at it.
+    """
+    status = catalog.catalogue_status()
+    lines = [
+        "# MicroDuck 策略库",
+        "",
+        "> 给 MicroDuck 小鸭（25 cm 双足机器人）装技能、训新策略的目录站。"
+        "策略是 ONNX 神经网络，装在真机上，50 Hz 控制。",
+        "",
+        "## 给 agent 的入口",
+        "",
+        f"- [装一个策略的 prompt]({SITE_ORIGIN}/prompts/install.md): "
+        "给鸭子主人的说明书，写清了四类策略怎么装、三条不能碰的硬规则。",
+        f"- [训一条策略的 prompt]({SITE_ORIGIN}/prompts/train.md): "
+        "给训练的人的说明书，从挑任务到发布上架。",
+        f"- [策略目录（JSON）]({SITE_ORIGIN}/api/catalogue): "
+        f"现在目录里有 {status['count']} 条策略。",
+        "- [安装计划（JSON）]({SITE_ORIGIN}/api/policy/<策略名>/install.json): "
+        "一条策略怎么装：argv 数组、前置条件、成功标志、失败长什么样。",
+        "- [训练任务板（JSON）]({SITE_ORIGIN}/api/tasks): "
+        "91 个训练任务，每个带一条能直接跑的命令。",
+        "",
+        "## 给人的页面",
+        "",
+        f"- [策略目录]({SITE_ORIGIN}/): 全部策略，可按类别筛。",
+        f"- [训练任务板]({SITE_ORIGIN}/tasks): 训什么、训到哪一步了。",
+        f"- [怎么装]({SITE_ORIGIN}/install): 给人读的安装步骤。",
+        "",
+        "## 契约（写给机器的）",
+        "",
+        "- 观测固定 61 维（48 本体感知 + 13 指令），动作固定 14 维，控制 50 Hz。",
+        "- 策略仓库里必须有 `policy.onnx` 和 `manifest.json`；manifest 是契约。",
+        "- 四类装法：A 一次性技巧（`policy add`）、B 步态（`policy load <slot>`）、"
+        "C 相位把戏（先设周期再 `policy load ground_pick`）、"
+        "S 官方槽位（`policy load sitstand`）。",
+        "- `policy add` 拒收 phase 和 posture_flag 驱动的策略。",
+        "- 相位周期只能取 manifest 里 `command.period_s` 那个数，"
+        "真机对它没有任何校验，写错就会踉跄或者摔倒。",
+        "",
+        f"生成于 {SITE_ORIGIN}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+@app.get("/robots.txt", response_class=PlainTextResponse)
+def robots_txt() -> str:
+    """Crawl rules.
+
+    The whole site is public and meant to be read -- by people and by agents.
+    Only the owner's pages are closed, and they are closed by token anyway.
+    """
+    return "\n".join(
+        [
+            "User-agent: *",
+            "Allow: /",
+            "Disallow: /owner/",
+            "",
+            f"# {SITE_ORIGIN}/llms.txt says what is here",
+            "",
+        ]
+    )
+
+
 # --------------------------------------------------------------------------- api
 
 
@@ -389,6 +627,11 @@ def api_policy_install(name: str) -> dict:
     argv arrays, every step carries its preconditions, its success check and
     what failure looks like, and the safety line is inside the plan rather than
     in the prose around it.
+
+    Declared before the repo-id route below, because both are two segments
+    long: `/api/policy/<slug>/install.json` has to be tried before
+    `/api/policy/<owner>/<repo>`, or the slug gets read as an owner and
+    `install.json` as a repo name.
     """
     entry = _find_policy(name)
     if entry is None:
@@ -412,6 +655,7 @@ def api_policy_install(name: str) -> dict:
             "end_phase": plan.end_phase,
             "trigger": plan.trigger,
             "bind": plan.bind,
+            "slug": entry.slug,
         },
         "steps": data["steps"],
         "verify": [
@@ -438,24 +682,77 @@ def api_policy_install(name: str) -> dict:
     }
 
 
+@app.get("/api/policy/{owner}/{repo}/install.json")
+def api_policy_install_by_repo(owner: str, repo: str) -> dict:
+    """The same plan, addressed by repo id."""
+    return api_policy_install(f"{owner}/{repo}")
+
+
+@app.get("/api/policy/{owner}/{repo}")
+def api_policy_by_repo(owner: str, repo: str) -> dict:
+    """The same plan, addressed by repo id.
+
+    A repo id is what `robotctl policy add <name> <repo>` takes, so it is the
+    thing an agent has in hand -- and it keeps working after a rename, which a
+    slug does not.
+
+    Declared last of the four, because it is the loosest: two segments where
+    either can be anything.
+    """
+    return api_policy(f"{owner}/{repo}")
+
+
 @app.get("/api/catalogue")
-def api_catalogue() -> dict:
+def api_catalogue(request: Request) -> dict:
+    """Every policy, as JSON.
+
+    `limit` and `offset` page it; without them the whole catalogue comes back,
+    which is what a small agent wants. Each entry carries the two URLs an
+    agent needs next: the page, and the install plan.
+    """
     entries = catalog.load_catalogue()
+    total = len(entries)
+
+    limit = _int_param(request.query_params.get("limit"), default=0, minimum=0)
+    offset = _int_param(request.query_params.get("offset"), default=0, minimum=0)
+    if limit:
+        entries = entries[offset : offset + limit]
+    elif offset:
+        entries = entries[offset:]
+
     return {
         "count": len(entries),
+        "total": total,
+        "offset": offset,
+        "limit": limit,
+        "site": SITE_ORIGIN,
         "policies": [
             {
                 "repo": e.repo_id,
                 "name": e.name,
+                "slug": e.slug,
+                "url": f"{SITE_ORIGIN}/p/{e.slug}",
+                "install_json": f"{SITE_ORIGIN}/api/policy/{e.slug}/install.json",
                 "class": e.klass,
                 "description": e.description,
                 "duration_s": e.manifest.get("duration_s"),
                 "slot": e.plan().slot,
                 "tagged": e.tagged,
+                "owner": e.owner,
+                "licence": e.licence,
+                "problems": e.problems,
             }
             for e in entries
         ],
     }
+
+
+def _int_param(raw: str | None, default: int, minimum: int = 0) -> int:
+    try:
+        value = int(raw) if raw is not None else default
+    except (TypeError, ValueError):
+        return default
+    return max(minimum, value)
 
 
 @app.get("/api/tasks")

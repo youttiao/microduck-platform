@@ -38,19 +38,33 @@ C 类还有一条容易被忽略的硬约束：相位是**真机**生成的，�
 两个都有，它就是一条策略 —— 不管它挂在 Hub 的 models 还是 spaces 下面，也不管它有没有打标签。
 `manifest.json` 就是契约，其余的字段全部从它推出来。
 
-- 列出仓库：`GET /api/models?author=<owner>` 和 `GET /api/spaces?author=<owner>`
-  （**要 `HF_TOKEN`**，Hub 的 API 会按 IP 限流，匿名调用很容易吃 429）
-- 取 manifest：`GET /<repo>/raw/main/manifest.json`（不需要 token）
-- 读 README 的 front matter：里面的 `tags:` 会被解析出来，页面上的标签就来自它
-- 预览视频：真机按路径约定找（`media/preview.mp4` → `preview.mp4` → 任意 `preview*` 视频
-  → 任意视频 → gif），manifest 里从不引用它
+**扫谁**：标签扫全站，加上我们自己名下的。
 
-标签是**可选的加分项**，不是准入条件：
+| 范围 | 怎么找 |
+|---|---|
+| 社区 | `GET /api/models?filter=microduck`（和 `microduck-policy`），spaces 同样 |
+| 我们自己 | `GET /api/models?author=<HF_OWNER>`，spaces 同样 |
+
+标签是**怎么找到**一个陌生人的仓库的手段，**不是**它是不是策略的判据 ——
+判据永远是那两个文件。所以一个忘了打标签的仓库会漏掉，
+一个打了标签但没有 `policy.onnx` 的仓库进不来。
 
 | 标签 | 干什么用的 |
 |---|---|
 | `microduck` | 目录页可以"只看打了标签的" |
 | `microduck-slot:<slot>` | 告诉站点这条步态属于哪个槽（`walk` / `stand` / …）。**只是提示** —— 类别还是从 manifest 推的，因为那才是真机读的东西 |
+
+- 列出仓库：**要 `HF_TOKEN`**，Hub 的 API 会按 IP 限流，匿名调用很容易吃 429。
+  Hub 用 cursor 分页，`Link` 头里带着下一页 —— 不跟着走就会静悄悄地少一半
+- 取 manifest：`GET /<repo>/raw/main/manifest.json`（不需要 token）
+- 读 README 的 front matter：里面的 `tags:` 会被解析出来，页面上的标签就来自它
+- 预览视频：真机按路径约定找（`media/preview.mp4` → `preview.mp4` → 任意 `preview*` 视频
+  → 任意视频 → gif），manifest 里从不引用它。文件列表列表的时候已经在手上了，
+  所以这一步不发一个请求
+
+**增量刷新**：列表接口会给每个仓库一个 commit `sha`。sha 没动过的仓库，
+manifest 就用缓存里的 —— 一千多条策略的目录，一次刷新就是一个列表请求加上真正变了的
+那几条。冷启动三十来秒，之后一秒以内。
 
 清单缓存在 SQLite，默认 15 分钟刷一次。**Hub 挂了就用缓存，站点不会变空。**
 （Hub 返回空列表的时候也不会清缓存 —— 只有列出了东西才谈得上"少了一条"。）
@@ -58,6 +72,10 @@ C 类还有一条容易被忽略的硬约束：相位是**真机**生成的，�
 站点自己写的那部分（中文说明、会不会走、会不会摔、许可）存在站点自己的 SQLite 里，
 按仓库 id 挂上去，**可以缺** —— 缺了就显示 manifest 里的 description 和一句诚实的"待补充"，
 不编。
+
+**名字会撞**：社区目录里有好几个仓库都叫 `microduck-walk`。所以每条策略有一个
+全站唯一的 slug（`/p/<slug>`），撞了就带上发布者（`remifabre-flamingo-cycle`），
+再撞就加数字。仓库 id 也能直接用：`/p/<owner>/<repo>`。
 
 ---
 
@@ -67,7 +85,10 @@ C 类还有一条容易被忽略的硬约束：相位是**真机**生成的，�
 
 | 变量 | 默认 | 干什么 |
 |---|---|---|
-| `HF_OWNER` | `youttiao` | 目录去谁的仓库里找 |
+| `HF_OWNER` | `youttiao` | 我们自己名下那些仓库，去哪儿找 |
+| `HF_DISCOVER_TAGS` | `microduck,microduck-policy` | 全站扫哪几个标签。**置空就只扫自己名下** |
+| `HF_DISCOVER_LIMIT` | `2000` | 一次刷新最多收多少条。冷启动时用来给 1 GB 的机器兜底 |
+| `HF_FETCH_WORKERS` | `8` | 一次刷新并发抓几个 manifest |
 | `HF_TOKEN` | 空 | 列出仓库需要。**没有它目录拉不到**（Hub 按 IP 限流） |
 | `HF_TAG` | `microduck` | 目录页"只看打了标签的"那个筛选用的标签名 |
 | `CATALOG_TTL_S` | `900` | 目录缓存多久刷一次 |
@@ -127,13 +148,21 @@ python3 -m venv .venv
 
 | 路径 | 是什么 |
 |---|---|
-| `/` | 目录。筛选条 + 卡片网格，每张卡带类别色标 |
-| `/p/<名字>` | 策略详情。视频、**会不会走·会不会摔·会不会原地转**、按类分流的安装命令、触发、绑键、安全提示、溯源、许可 |
+| `/` | 目录。筛选条 + 卡片网格，每张卡带类别色标。每页 48 张 |
+| `/p/<slug>` | 策略详情。视频、**会不会走·会不会摔·会不会原地转**、按类分流的安装命令、触发、绑键、安全提示、溯源、许可 |
+| `/p/<owner>/<repo>` | 同一个页面，用仓库 id 寻址 |
+| `/prompts/install.md` | **给鸭子主人的 prompt**，markdown。首页有一键复制 |
+| `/prompts/train.md` | **给训练的人的 prompt**，markdown。首页有一键复制 |
 | `/tasks` | 训练任务板。四列状态，每行给一条在训练机上能直接复制的一行命令 |
 | `/install` | 安装指引。一步一步来 —— 第一次装的人都会卡在第 0 步 |
 | `/i.sh` | 一键安装脚本 |
+| `/llms.txt` | 给 agent 的一张地图：这个站是什么，哪些地址有用 |
+| `/robots.txt` | 抓取规则 |
+| `/api/prompts` | 两段 prompt 的 JSON |
+| `/api/catalogue` | 整个目录的 JSON。每条带它自己的页面地址和安装计划地址；`?limit=&offset=` 翻页 |
 | `/api/policy/<名字>` | 给 `i.sh` 用的 JSON：这条策略怎么装 |
 | `/api/policy/<名字>/install.json` | **给 agent 用的** JSON。命令是 argv 数组，每一步带前置条件、成功标志、失败长什么样，安全提示在计划里面而不是在说明文字里 |
+| `/api/policy/<owner>/<repo>` | 同上，用仓库 id 寻址 |
 | `/api/agent/v1/*` | **鸭子端 agent 的那半边**：register / poll / result / heartbeat |
 | `/owner/ducks` | 车主页：你的鸭子、在线状态、健康、装了什么、收到过什么命令 |
 
