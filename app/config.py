@@ -51,6 +51,15 @@ SIM_URL = os.environ.get("SIM_URL", "").rstrip("/")
 # How long we wait for the simulator to answer before giving up on it.
 SIM_TIMEOUT_S = float(os.environ.get("SIM_TIMEOUT_S", "25"))
 
+# The simulator's address for OUR OWN fetches -- the render report, which the
+# server reads rather than the browser. It may be the loopback address, which
+# is what you want on the server: SIM_URL has to be the public one (the
+# browser fetches the video), so going out to Cloudflare and back to ask
+# ourselves for the report is a detour we do not need to make.
+#
+# Empty means "use SIM_URL".
+SIM_INTERNAL_URL = os.environ.get("SIM_INTERNAL_URL", "").rstrip("/")
+
 # The port the app binds. Loopback only; nginx fronts it.
 PORT = int(os.environ.get("PORT", "8790"))
 

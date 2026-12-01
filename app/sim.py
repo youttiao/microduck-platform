@@ -26,7 +26,7 @@ from urllib.parse import quote
 
 import httpx
 
-from .config import SIM_TIMEOUT_S, SIM_URL
+from .config import SIM_INTERNAL_URL, SIM_TIMEOUT_S, SIM_URL
 from .policy import format_number
 
 log = logging.getLogger("sim")
@@ -73,10 +73,16 @@ def meta_for(name: str, repo: str) -> dict | None:
 
     A missing simulator is not an error -- it just means there is nothing to
     show, and the page says so plainly.
+
+    This is the one simulator call the SERVER makes, so it uses the internal
+    address when there is one: SIM_URL has to be the public one (the browser
+    fetches the video), and going out to Cloudflare and back to ask ourselves
+    for the report is a detour we do not need to make.
     """
-    if not SIM_URL:
+    if not SIM_URL and not SIM_INTERNAL_URL:
         return None
-    url = f"{SIM_URL}/meta/{quote(policy_id(name, repo))}.json"
+    base = SIM_INTERNAL_URL or SIM_URL
+    url = f"{base}/meta/{quote(policy_id(name, repo))}.json"
     try:
         resp = httpx.get(url, timeout=SIM_TIMEOUT_S)
     except Exception as exc:

@@ -89,7 +89,13 @@ HF_TAG=microduck
 SITE_ORIGIN=https://microduck.20231114.xyz
 
 # 模拟器（另一个服务）。留空就整个站没有模拟器那一块。
-# SIM_URL=https://microduck-sim.internal
+#
+# SIM_URL 必须是**公网地址** —— 视频是访客的浏览器去取的，不是站点代取。
+#   SIM_URL=https://microduck.20231114.xyz/sim
+#
+# SIM_INTERNAL_URL 是站点自己去问模拟器时用的地址（渲染报告）。
+# 填回环地址就行，省得从公网绕一圈 Cloudflare 再回来。
+#   SIM_INTERNAL_URL=http://127.0.0.1:8791
 # SIM_ID_TEMPLATE={name}
 
 # 车主口令。留空 /owner/* 整个不存在（404），不会留一个半开的门。
