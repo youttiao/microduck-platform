@@ -20,8 +20,17 @@ HF_API = "https://huggingface.co"
 CATALOG_TTL_S = int(os.environ.get("CATALOG_TTL_S", "900"))
 
 # The site reads the training-task board from this file. It is produced by
-# tools/introspect_tasks.py in the parent workspace.
-TASKS_FILE = Path(os.environ.get("TASKS_FILE", BASE_DIR.parent / "TASKS.json"))
+# tools/introspect_tasks.py in the parent workspace. On the server it is
+# installed next to the app, so look there first and fall back to the
+# workspace layout.
+_TASKS_CANDIDATES = (
+    BASE_DIR / "TASKS.json",
+    BASE_DIR.parent / "TASKS.json",
+)
+TASKS_FILE = Path(
+    os.environ.get("TASKS_FILE")
+    or next((p for p in _TASKS_CANDIDATES if p.exists()), _TASKS_CANDIDATES[0])
+)
 
 DB_PATH = Path(os.environ.get("DB_PATH", BASE_DIR / "data" / "platform.db"))
 

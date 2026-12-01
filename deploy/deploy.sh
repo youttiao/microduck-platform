@@ -55,6 +55,23 @@ else
     cp -a "$REPO_DIR/app" "$APP_DIR/app"
 fi
 
+say "训练任务板的数据"
+# TASKS.json 是 91 个任务的清单（按安装类别分好，C 类还带算好的
+# ground_pick_period）。它现在跟应用代码是邻居，在 microduck_rl 那边的
+# tools/introspect_tasks.py 生成。跟着部署一份过去，站点才读得到。
+TASKS_SRC="${TASKS_SRC:-$APP_DIR/repo/TASKS.json}"
+if [ ! -f "$TASKS_SRC" ]; then
+    TASKS_SRC="$APP_DIR/repo/../TASKS.json"
+fi
+if [ -f "$TASKS_SRC" ]; then
+    install -m 644 "$TASKS_SRC" "$APP_DIR/TASKS.json"
+    chown root:www-data "$APP_DIR/TASKS.json"
+    echo "  用了 $TASKS_SRC"
+else
+    warn "没找到 TASKS.json —— 任务板会是空的。生成方法："
+    warn "  cd microduck_rl && .venv/bin/python ../tools/introspect_tasks.py"
+fi
+
 say "环境变量"
 if [ ! -f /etc/microduck-platform.env ]; then
     cat > /etc/microduck-platform.env <<'EOF'
