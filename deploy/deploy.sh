@@ -81,6 +81,10 @@ PY
         chmod 640 /etc/microduck-platform.env
         systemctl restart microduck-platform.service
         echo "  HF_TOKEN 已更新，服务已重启"'
+    # 有 token 才能把目录列出来（Hub 按 IP 限流，匿名调用很容易吃 429）。
+    # 顺手刷一次，不用等 15 分钟的缓存过期。
+    ssh_run "$HOST" "cd /opt/microduck-platform && sudo -u www-data \
+        .venv/bin/python -m app.cli refresh-catalog --force || true"
 fi
 
 say "冒烟检查"

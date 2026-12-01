@@ -35,6 +35,14 @@ chown -R www-data:www-data "$APP_DIR/data"
 
 say "Python 依赖"
 if [ ! -x "$APP_DIR/.venv/bin/python" ]; then
+    # ensurepip 在 Ubuntu 上是单独的包。没有它 python3 -m venv 会建出一个
+    # 没有 pip 的空壳，装依赖那一步就会莫名其妙地失败。
+    if ! python3 -c 'import ensurepip' >/dev/null 2>&1; then
+        say "装 python3-venv"
+        DEBIAN_FRONTEND=noninteractive apt-get install -y "python3.$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')-venv" \
+            || warn "python3-venv 装不上 —— venv 可能建不起来"
+    fi
+    rm -rf "$APP_DIR/.venv"
     python3 -m venv "$APP_DIR/.venv"
 fi
 "$APP_DIR/.venv/bin/pip" install --quiet --upgrade pip
