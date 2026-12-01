@@ -128,13 +128,33 @@ def _period_for(entry: catalog.PolicyEntry) -> float | None:
 
 
 def _sim_context(entry: catalog.PolicyEntry) -> dict:
-    """What the simulator can tell us about this policy, if anything."""
-    if not sim.enabled():
+    """What the render report says about this policy.
+
+    The report that shipped inside the manifest (`eval.render`) wins: it was
+    produced and looked at when the policy was published, and it is still
+    there when the simulator service is down. The live simulator is the
+    fallback -- and it is also what produces the video when the repo has no
+    preview clip of its own.
+    """
+    meta = entry.render
+    source = "manifest" if meta else None
+
+    if not meta and sim.enabled():
+        live = sim.meta_for(entry.name, entry.repo_id)
+        if live:
+            meta = live
+            source = "live"
+
+    if not meta and not source:
         return {}
-    meta = sim.meta_for(entry.name, entry.repo_id)
+
     return {
         "sim_meta": meta,
+        "sim_meta_source": source,
         "sim_verdict": sim.verdict(meta),
+        "sim_notes": sim.notes_of(meta),
+        "sim_phase": sim.phase_check(meta),
+        "sim_periods": sim.periods(meta),
         "sim_render_url": sim.render_url(entry.name, entry.repo_id),
         "sim_live_url": sim.live_url(entry.name, entry.repo_id),
     }
@@ -220,6 +240,9 @@ def policy_detail(request: Request, name: str) -> HTMLResponse:
         period=period,
         period_text=plan.period_text,
         period_from_manifest=manifest_period(entry.manifest) is not None,
+        problems=entry.problems,
+        class_mismatch=entry.class_mismatch,
+        command_prose=entry.command_prose,
         block=plan.block,
         **_sim_context(entry),
     )
@@ -326,6 +349,11 @@ def api_policy_install(name: str) -> dict:
             {"cmd": ["robotctl", "health"], "expect": "not degraded"},
         ],
         "warnings": data["warnings"],
+        # What the daemon would make of this manifest. Non-empty means the
+        # robot would read the whole thing as empty, so an agent should say so
+        # rather than install it silently.
+        "manifest_problems": entry.problems,
+        "class_mismatch": entry.class_mismatch,
         "safety": SAFETY_NOTE,
         "notes": data["notes"],
         "block": plan.block,

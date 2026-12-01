@@ -27,6 +27,7 @@ from urllib.parse import quote
 import httpx
 
 from .config import SIM_TIMEOUT_S, SIM_URL
+from .policy import format_number
 
 log = logging.getLogger("sim")
 
@@ -90,18 +91,105 @@ def meta_for(name: str, repo: str) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
-def verdict(meta: dict | None) -> str | None:
-    """One honest line about what the simulation actually showed.
+def notes_of(meta: dict | None) -> list[str]:
+    """The simulator's own notes, as a list.
 
-    Upstream's own rule: a sim metric passing does not mean the move is good --
-    "sim 指标过了但视频过不了人眼是常事". So the numbers go next to the video
-    even when they are unflattering.
+    It is a list, not a string: the renderer merges the spec's notes with the
+    run's own. The one that matters most -- 动作会被掐断 -- is in there, so it
+    has to survive the trip.
+    """
+    if not meta:
+        return []
+    notes = meta.get("notes")
+    if isinstance(notes, str):
+        notes = [notes]
+    if not isinstance(notes, list):
+        return []
+    return [str(note).strip() for note in notes if str(note).strip()]
+
+
+def verdict(meta: dict | None) -> str | None:
+    """The headline, when there is one thing to say.
+
+    A fall is the headline. The simulator's own notes are shown next to it as
+    a list, so they do not need repeating here.
     """
     if not meta:
         return None
     if meta.get("fell_over"):
         return "这个策略目前站不住 —— 模拟里它摔了。"
-    notes = meta.get("notes")
-    if isinstance(notes, str) and notes.strip():
-        return notes.strip()
     return None
+
+
+def phase_check(meta: dict | None) -> dict | None:
+    """Does the move finish before the robot takes the control back?
+
+    The daemon hands the policy back at phi = 0.7 -- always, there is no config
+    key for it. What the simulator reports is where the move *finishes*, as a
+    fraction of the phase, so:
+
+        above 0.7  the robot takes the control back while the move is still
+                   running -- the move gets cut off
+        below 0.7  the move finishes first -- it fits
+        exactly    it finishes right on the hand-back
+
+    A badge that points the wrong way is worse than no badge, so the direction
+    is the simulator's rule, not ours, and the end point is read out of the
+    report rather than assumed.
+    """
+    if not meta:
+        return None
+    completes = meta.get("motion_completes_at_phi")
+    if not isinstance(completes, (int, float)) or isinstance(completes, bool):
+        return None
+
+    end = meta.get("end_phase")
+    end = float(end) if isinstance(end, (int, float)) and not isinstance(end, bool) else 0.7
+
+    completes = float(completes)
+    if completes > end:
+        text = (
+            f"动作要到相位 {format_number(completes)} 才播完，"
+            f"而真机在 {format_number(end)} 就交还控制权 —— **动作会被掐断。**"
+        )
+        fits = False
+    elif completes < end:
+        text = (
+            f"动作在相位 {format_number(completes)} 就播完了，"
+            f"真机 {format_number(end)} 才交还控制权 —— 对得上。"
+        )
+        fits = True
+    else:
+        text = (
+            f"动作正好在相位 {format_number(completes)} 播完，"
+            "真机在这时候交还控制权 —— 正好卡在交还点上。"
+        )
+        fits = True
+
+    return {"completes": completes, "end_phase": end, "fits": fits, "text": text}
+
+
+def periods(meta: dict | None) -> dict | None:
+    """The two periods, when the simulator reports both.
+
+    They are different numbers and the difference is the point: the robot is
+    configured with one of them, the policy was trained at the other. When they
+    agree there is nothing to say.
+    """
+    if not meta:
+        return None
+    trained = meta.get("period_trained_s")
+    used = meta.get("period_used_s")
+    if not isinstance(trained, (int, float)) or isinstance(trained, bool):
+        return None
+    if not isinstance(used, (int, float)) or isinstance(used, bool):
+        return None
+    trained = float(trained)
+    used = float(used)
+    return {
+        "trained": trained,
+        "trained_text": format_number(trained),
+        "used": used,
+        "used_text": format_number(used),
+        "differs": trained != used,
+    }

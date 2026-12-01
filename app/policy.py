@@ -254,6 +254,10 @@ def derive_class(manifest: dict, slot_hint: str | None = None) -> str:
     rest. The `microduck-slot:` tag is only a hint -- it tells us which slot a
     gait belongs to, but the class comes from the manifest, which is the part
     the daemon actually reads.
+
+    One exception to the kind rule: a perpetual policy that carries an
+    `unwind_s` is a held pose. It runs, holds, and comes back, so it installs
+    as a one-shot rather than as a gait.
     """
     command = manifest.get("command") or {}
     encoding = (command.get("encoding") or "constant").strip().lower()
@@ -263,9 +267,68 @@ def derive_class(manifest: dict, slot_hint: str | None = None) -> str:
         return "C"
     if encoding == "posture_flag":
         return "S"
+    if manifest.get("unwind_s"):
+        return "A"
     if kind == "perpetual" or slot_hint:
         return "B"
     return "A"
+
+
+# The daemon's parser is `serde_json::from_slice(...).unwrap_or_default()`:
+# one field of the wrong type and the WHOLE manifest reads as empty -- the
+# policy still downloads and runs, every field is silently lost, and nothing is
+# logged. These are the rules the daemon enforces, checked here so a reader is
+# never told to install something the robot will read as blank.
+ENTRY_POSES = ("standing", "seated", "sitting")
+ENCODINGS = ("constant", "phase", "posture_flag")
+
+
+def validate_manifest(manifest: dict) -> list[str]:
+    """What the daemon would make of this manifest. Empty list = it survives.
+
+    Each problem is a sentence the reader can act on, not a code.
+    """
+    problems: list[str] = []
+
+    command = manifest.get("command") or {}
+    idle = command.get("idle")
+    if not (
+        isinstance(idle, list)
+        and len(idle) == 3
+        and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in idle)
+    ):
+        problems.append(
+            "`command.idle` 必须正好是三个数 —— 不是的话真机会把**整个** manifest 读成空的，"
+            "策略照跑，但每个字段都悄悄没了。"
+        )
+
+    pose = manifest.get("entry_pose")
+    if pose is not None and str(pose).strip().lower() not in ENTRY_POSES:
+        problems.append(
+            f"`entry_pose` 写的是 `{pose}` —— 真机只认 standing / seated。"
+        )
+
+    encoding = (command.get("encoding") or "constant").strip().lower()
+    if encoding not in ENCODINGS:
+        problems.append(
+            f"`command.encoding` 写的是 `{encoding}` —— 真机只认 constant / phase / posture_flag。"
+        )
+
+    slot = manifest.get("slot")
+    if slot is not None and str(slot).strip() not in SLOTS:
+        problems.append(f"`slot` 写的是 `{slot}` —— 真机没有这个槽。")
+
+    for key, want in (("obs_len", 61), ("action_len", 14), ("model_api", 1)):
+        value = manifest.get(key)
+        if value is not None and value != want:
+            problems.append(f"`{key}` 是 {value} —— 这只鸭子要的是 {want}。")
+
+    robot = manifest.get("robot") or {}
+    model = robot.get("model")
+    if model is not None and str(model) != "microduck":
+        problems.append(f"`robot.model` 是 `{model}` —— 不是这只鸭子。")
+
+    return problems
 
 
 def _slot_of(manifest: dict, slot_hint: str | None = None) -> str | None:
@@ -327,6 +390,7 @@ def build_plan(
     name: str | None = None,
     period_s: float | None = None,
     slot_hint: str | None = None,
+    klass: str | None = None,
 ) -> InstallPlan:
     """Turn a manifest into the exact sequence of commands that installs it.
 
@@ -335,6 +399,10 @@ def build_plan(
     against, and the only value that is safe to set. The daemon discards the
     manifest's copy and reads the robot's config instead, which is exactly why
     this step has to exist.
+
+    `klass` overrides the derived class, for the case where the publisher
+    recorded a different one in `eval.install_class` (or a human corrected it
+    on the site).
     """
     command = manifest.get("command") or {}
     encoding = (command.get("encoding") or "constant").strip().lower()
@@ -342,7 +410,8 @@ def build_plan(
 
     policy_name = name or manifest.get("name") or repo.rsplit("/", 1)[-1]
     policy_name = policy_name.removeprefix("microduck-")
-    klass = derive_class(manifest, slot_hint)
+    derived = derive_class(manifest, slot_hint)
+    klass = klass if klass in ("A", "B", "C", "S") else derived
 
     duration = manifest.get("duration_s")
     duration = float(duration) if isinstance(duration, (int, float)) else None

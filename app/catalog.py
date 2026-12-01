@@ -37,7 +37,7 @@ import httpx
 
 from . import db
 from .config import CATALOG_TTL_S, HF_API, HF_OWNER, HF_TAG, HF_TOKEN
-from .policy import InstallPlan, build_plan, derive_class
+from .policy import InstallPlan, build_plan, derive_class, validate_manifest
 
 log = logging.getLogger("catalog")
 
@@ -126,10 +126,63 @@ class PolicyEntry:
 
     @property
     def klass(self) -> str:
+        """Which install path this policy takes.
+
+        The publisher writes the class into the manifest's `eval` block, having
+        read the training config as well as the manifest -- so that is the
+        authority. We derive the same answer from the manifest alone as a
+        fallback, and a disagreement between the two is itself worth showing,
+        because it means the manifest says one thing and the run says another.
+        """
+        published = (self.eval.get("install_class") or "").strip().upper()
+        derived = derive_class(self.manifest, self.slot_hint)
         override = (self.meta.get("install_class") or "").strip().upper()
         if override in ("A", "B", "C", "S"):
+            # A human corrected it on this site. That beats everything else.
             return override
-        return derive_class(self.manifest, self.slot_hint)
+        if published in ("A", "B", "C", "S"):
+            return published
+        return derived
+
+    @property
+    def class_mismatch(self) -> bool:
+        """The published class and the one the manifest implies disagree."""
+        published = (self.eval.get("install_class") or "").strip().upper()
+        if published not in ("A", "B", "C", "S"):
+            return False
+        return published != derive_class(self.manifest, self.slot_hint)
+
+    @property
+    def problems(self) -> list[str]:
+        """What the daemon would make of this manifest. Empty list = it survives."""
+        return validate_manifest(self.manifest)
+
+    @property
+    def render(self) -> dict:
+        """The render report the publisher shipped inside the manifest.
+
+        This is the evidence: it was produced when the policy was published and
+        reviewed then. It is also the only version of it that still exists
+        when the simulator service is down.
+        """
+        report = self.eval.get("render")
+        return report if isinstance(report, dict) else {}
+
+    @property
+    def command_prose(self) -> list[tuple[str, str]]:
+        """The command channel, described for a human.
+
+        `command.twist` / `head` / `body` are prose the publisher writes for
+        the reader -- "flag: 0 = stand on two feet" -- not numbers. The daemon
+        reads none of it.
+        """
+        command = self.manifest.get("command") or {}
+        rows = []
+        for key, label in (("twist", "转向"), ("head", "头部"), ("body", "身体")):
+            value = command.get(key)
+            if isinstance(value, str) and value.strip():
+                rows.append((label, value.strip()))
+        return rows
 
     @property
     def description(self) -> str:
@@ -177,6 +230,7 @@ class PolicyEntry:
             name=self.name,
             period_s=period_s,
             slot_hint=self.slot_hint,
+            klass=self.klass,
         )
 
 

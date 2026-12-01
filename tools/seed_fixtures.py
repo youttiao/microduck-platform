@@ -54,7 +54,7 @@ FIXTURES = [
                 "checkpoint": 3000,
                 "exported": "2026-09-02T14:05:00Z",
             },
-            "eval": {"license": "CC0-1.0"},
+            "eval": {"license": "CC0-1.0", "install_class": "a"},
         },
         "meta": {
             "zh": "鞠一个躬，然后自己站回来。",
@@ -95,7 +95,7 @@ FIXTURES = [
                 "checkpoint": 2500,
                 "exported": "2026-11-20T10:00:00Z",
             },
-            "eval": {"license": "Apache-2.0"},
+            "eval": {"license": "Apache-2.0", "install_class": "b"},
         },
         "slot_hint": "walk",
         "meta": {
@@ -140,7 +140,38 @@ FIXTURES = [
                 "checkpoint": 1000,
                 "exported": "2026-12-01T00:00:00Z",
             },
-            "eval": {"license": "CMU Graphics Lab mocap — free for all uses"},
+            "eval": {
+                "license": "CMU Graphics Lab mocap — free for all uses",
+                "install_class": "c",
+                # The render report the publisher ships inside the manifest.
+                # This is the real signature of a mistrained phase policy: the
+                # move needs the whole phase, and the robot hands the control
+                # back at 70% of it.
+                "render": {
+                    "install_class": "c",
+                    "duration_s": 9.42,
+                    "fell_over": False,
+                    "fell_at_frame": None,
+                    "handed_back": True,
+                    "handed_back_at_phi": 0.6985,
+                    "period_used_s": 13.457143,
+                    "period_trained_s": 9.42,
+                    "motion_completes_at_phi": 1.0,
+                    "end_phase": 0.7,
+                    "frames": 165,
+                    "fps": 20,
+                    "realtime_factor": 1.31,
+                    "min_trunk_z": 0.0407,
+                    "final_trunk_z": 0.0411,
+                    "notes": [
+                        "这条策略训练时的周期是 9.420s，动作要到相位 1.00 才播完，"
+                        "而真机在 0.70 就交还控制权 —— 动作会被掐断。"
+                        "用周期 13.457143s 重新训练才能装。",
+                        "预览按周期 13.457143s 播放（也就是安装时要填进 robotd.toml 的那个数），"
+                        "但策略是按 9.420000s 训练的。",
+                    ],
+                },
+            },
         },
         "meta": {
             "zh": "从一段人类动捕重定向过来的走路，9.4 秒。",
@@ -181,7 +212,7 @@ FIXTURES = [
                 "checkpoint": 2250,
                 "exported": "2026-10-01T00:00:00Z",
             },
-            "eval": {"license": "Apache-2.0"},
+            "eval": {"license": "Apache-2.0", "install_class": "s"},
         },
         "meta": {
             "zh": "坐下，再站起来。坐下之后头还能转。",

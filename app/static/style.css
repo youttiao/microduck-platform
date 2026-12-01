@@ -1193,6 +1193,11 @@ pre,
   border-left-color: var(--red);
 }
 
+.callout--bad {
+  border-left-color: var(--red);
+  border-color: var(--red);
+}
+
 .callout--good {
   border-left-color: var(--cyan);
 }
@@ -1339,6 +1344,37 @@ pre,
   font-size: 0.85rem;
   color: var(--muted);
   line-height: 1.7;
+}
+
+/* The phase verdict -- whether the move finishes before the robot takes the
+   control back. This is the one number that decides whether the policy is
+   actually usable on the robot, so it gets its own line, not a table row. */
+
+.simmeta__phase {
+  margin: 0 0 0.85rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 8px;
+  border-left: 3px solid var(--cyan);
+  background: var(--card);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--on-surface);
+}
+
+.simmeta__phase--bad {
+  border-left-color: var(--red);
+}
+
+.simmeta__notes {
+  margin: 0.9rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.86rem;
+  line-height: 1.7;
+  color: var(--on-surface-muted);
+}
+
+.simmeta__notes li + li {
+  margin-top: 0.3rem;
 }
 
 .simlive {

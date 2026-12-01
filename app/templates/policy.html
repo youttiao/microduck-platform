@@ -17,6 +17,37 @@
       {% endif %}
     </div>
     <p class="lede">{{ policy.description or '这条策略还没有人写说明。' }}</p>
+
+    {% if problems %}
+      {# The daemon's parser is `unwrap_or_default()`: one field of the wrong
+         type and the whole manifest reads as empty -- the policy still runs,
+         every field is silently lost, nothing is logged. So the site checks it
+         rather than letting a reader find that out on the robot. #}
+      <div class="callout callout--bad" style="margin-top: 1.5rem">
+        <div class="callout__title">这个 manifest 真机会读丢</div>
+        <p style="margin: 0.4rem 0 0">
+          下面这几处不符合真机解码器的规则。真机读它的时候会把**整个 manifest 当成空的** ——
+          策略照跑，但每个字段都悄悄没了，而且没有任何日志。
+        </p>
+        <ul style="margin: 0.8rem 0 0; padding-left: 1.2rem; line-height: 1.8">
+          {% for problem in problems %}<li>{{ problem|markup }}</li>{% endfor %}
+        </ul>
+        <p style="margin: 0.9rem 0 0">
+          在这修好之前，装上去的可能是另一个东西 —— 建议先别装。
+        </p>
+      </div>
+    {% endif %}
+
+    {% if class_mismatch %}
+      <div class="callout callout--warn" style="margin-top: 1.5rem">
+        <div class="callout__title">安装类别对不上</div>
+        <p style="margin: 0.4rem 0 0">
+          manifest 的 <code>eval.install_class</code> 和 <code>command.encoding</code> 推出来的
+          类别不一样。下面的步骤按 <code>eval.install_class</code> 走 —— 发布它的人看过训练配置，
+          他比 manifest 准。但这说明 manifest 内部是不自洽的，值得问一句。
+        </p>
+      </div>
+    {% endif %}
   </div>
 </section>
 
@@ -49,9 +80,16 @@
         {% if sim_meta %}
           <div class="simmeta">
             <div class="simmeta__head">
-              模拟器说的
+              {{ '渲染报告（发布的时候附带的）' if sim_meta_source == 'manifest' else '模拟器说的' }}
               {% if sim_verdict %}<span class="simmeta__verdict">{{ sim_verdict }}</span>{% endif %}
             </div>
+
+            {% if sim_phase %}
+              <p class="simmeta__phase {{ 'simmeta__phase--bad' if not sim_phase.fits }}">
+                {{ sim_phase.text|markup }}
+              </p>
+            {% endif %}
+
             <dl class="simmeta__grid">
               {% if sim_meta.get('duration_s') is not none %}
                 <dt>时长</dt><dd>{{ sim_meta.get('duration_s') }} 秒</dd>
@@ -71,7 +109,20 @@
               {% if sim_meta.get('final_trunk_z') is not none %}
                 <dt>最后躯干高度</dt><dd>{{ sim_meta.get('final_trunk_z') }} m</dd>
               {% endif %}
+              {% if sim_periods and sim_periods.differs %}
+                <dt>训练时的周期</dt><dd>{{ sim_periods.trained_text }} 秒</dd>
+                <dt>真机会用的周期</dt><dd>{{ sim_periods.used_text }} 秒</dd>
+              {% elif sim_periods %}
+                <dt>周期</dt><dd>{{ sim_periods.used_text }} 秒</dd>
+              {% endif %}
             </dl>
+
+            {% if sim_notes %}
+              <ul class="simmeta__notes">
+                {% for note in sim_notes %}<li>{{ note }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+
             <p class="simmeta__caveat">
               实时倍率只说明物理跑得比真实时间快，<strong>跟动作好不好没有关系</strong>。
               模拟里的指标过了，不代表这个动作在人眼里成立 —— 该看视频，看视频。
@@ -255,6 +306,14 @@ allow_community = true</code></pre>
         <th>仓库</th>
         <td><a href="https://huggingface.co/{{ policy.repo_id }}" rel="noopener">{{ policy.repo_id }}</a></td>
       </tr>
+      {% if command_prose %}
+        {% for label, text in command_prose %}
+          <tr>
+            <th>{{ label }}通道</th>
+            <td>{{ text }}</td>
+          </tr>
+        {% endfor %}
+      {% endif %}
       {% if period %}
         <tr>
           <th>相位周期</th>
