@@ -40,6 +40,7 @@ from .config import (
     AGENT_POLL_HOLD_S,
     HF_OWNER,
 )
+from .policy import PHASE_SLOT, POSTURE_SLOT, SLOTS
 
 # The ops the agent knows, and the tier each one is in.
 #
@@ -197,6 +198,18 @@ def check_args(op: str, args: dict) -> dict:
         clean["repo"] = repo
         clean["class"] = klass
 
+        # The slot, when there is one. The agent decides the same thing on
+        # its own side, but the site is what fills this in, and a command
+        # that names a slot the robot does not have is a command that ends
+        # up on somebody's robot's command line.
+        slot = args.get("slot")
+        if slot is not None:
+            if not isinstance(slot, str) or not slot.strip():
+                raise ProtocolError("bad_args", "slot 不对。")
+            slot = slot.strip()
+            if slot not in SLOTS:
+                raise ProtocolError("bad_args", f"真机没有这个槽：{slot!r}")
+
         if klass == "c":
             period = as_float(args.get("period_s"))
             if period is None:
@@ -210,10 +223,27 @@ def check_args(op: str, args: dict) -> dict:
                     f"period_s 超出范围（{PERIOD_MIN_S}–{PERIOD_MAX_S} 秒）：{period}",
                 )
             clean["period_s"] = period
-            slot = args.get("slot", "ground_pick")
-            if not isinstance(slot, str) or not slot.strip():
-                raise ProtocolError("bad_args", "slot 不对。")
-            clean["slot"] = slot.strip()
+            if slot is not None and slot != PHASE_SLOT:
+                raise ProtocolError(
+                    "bad_args",
+                    f"相位策略只能装进 {PHASE_SLOT} 槽，不能装进 {slot} 槽 —— "
+                    "真机只给那一个槽发相位。",
+                )
+            clean["slot"] = slot or PHASE_SLOT
+        elif klass == "s":
+            # The posture policy lives in the one slot the daemon owns.
+            if slot is not None and slot != POSTURE_SLOT:
+                raise ProtocolError(
+                    "bad_args",
+                    f"姿势策略只能装进 {POSTURE_SLOT} 槽，不能装进 {slot} 槽。",
+                )
+            clean["slot"] = slot or POSTURE_SLOT
+        elif klass == "b":
+            # A gait's slot is a real choice -- walk, stand, a kick, a roll.
+            # The agent's own fallback is "walk", so saying nothing here
+            # would quietly put a non-walking gait into the walk slot.
+            if slot:
+                clean["slot"] = slot
         return clean
 
     if op == "policy.remove":

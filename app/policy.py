@@ -58,6 +58,9 @@ SLOTS = (
 # The only slot the daemon drives a phase through.
 PHASE_SLOT = "ground_pick"
 
+# The slot the daemon owns for posture policies: `robot do sitstand` plays it.
+POSTURE_SLOT = "sitstand"
+
 # The phase window. Hardcoded in the daemon; there is no config key for it.
 END_PHASE = 0.7
 
@@ -517,7 +520,7 @@ def build_plan(
         plan.warnings = list(CONFIG_WARNINGS)
 
     else:  # class S
-        plan.slot = "sitstand"
+        plan.slot = POSTURE_SLOT
         plan.steps = [
             Step(
                 n=1,

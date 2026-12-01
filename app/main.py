@@ -604,7 +604,11 @@ async def agent_poll(request: Request) -> dict:
     deadline = time.monotonic() + AGENT_POLL_HOLD_S
     commands: list[dict] = []
     while True:
-        commands = db.command_take(robot_id)
+        # One command per poll, and only ONE: a command marked `sent` is
+        # never handed out again, so taking four and delivering one would
+        # drop three on the floor -- silently, with the owner's page still
+        # saying they went out.
+        commands = db.command_take(robot_id, limit=1)
         if commands:
             break
         if time.monotonic() >= deadline:
@@ -849,7 +853,13 @@ async def owner_install(request: Request) -> Response:
         if not plan.period_text:
             return Response(status_code=303, headers={"Location": back})
         args["period_s"] = plan.period_text
-        args["slot"] = plan.slot or "ground_pick"
+
+    # The slot, for every class that has one. A gait's slot is a real
+    # choice -- walk, stand, a kick, a roll -- and the agent's own fallback
+    # is "walk", so leaving it out would quietly put a non-walking gait
+    # into the walk slot. Class A has no slot and does not want one.
+    if plan.slot:
+        args["slot"] = plan.slot
 
     try:
         command = agent.queue_command(robot_id, "policy.install", args)
