@@ -49,18 +49,23 @@ ssh_run() {
 
 say "推代码到 $HOST:$REMOTE_REPO"
 # 先解到临时目录再整体换过去，免得删掉的文件还留在服务器上。
+#
+# 临时目录带远程 shell 自己的 pid：CI 和手动部署撞在一起时，两个部署
+# 会互相删掉对方的暂存目录，把 repo/ 搞成 repo/repo.tmp 那种形状。
+# （这里的 $$ 要转义 —— 外层是双引号，不转义就被本机 shell 展开了。）
 tar czf - \
     --exclude='.git' --exclude='.venv' --exclude='__pycache__' \
     --exclude='*.pyc' --exclude='data' --exclude='.DS_Store' \
     -C "$ROOT" . 2>/dev/null | ssh_run "$HOST" \
     "set -e
-     rm -rf $REMOTE_REPO.tmp
-     mkdir -p $REMOTE_REPO.tmp
-     tar xzf - -C $REMOTE_REPO.tmp
-     rm -rf $REMOTE_REPO.old
-     if [ -d $REMOTE_REPO ]; then mv $REMOTE_REPO $REMOTE_REPO.old; fi
-     mv $REMOTE_REPO.tmp $REMOTE_REPO
-     rm -rf $REMOTE_REPO.old
+     T=$REMOTE_REPO.tmp.\$\$
+     O=$REMOTE_REPO.old.\$\$
+     rm -rf \$T \$O
+     mkdir -p \$T
+     tar xzf - -C \$T
+     if [ -d $REMOTE_REPO ]; then mv $REMOTE_REPO \$O; fi
+     mv \$T $REMOTE_REPO
+     rm -rf \$O
      find $REMOTE_REPO -name '._*' -delete
      echo '  代码到位'"
 

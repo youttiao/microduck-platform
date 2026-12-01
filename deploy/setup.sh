@@ -33,6 +33,18 @@ id -u www-data >/dev/null 2>&1 || useradd --system --no-create-home www-data
 mkdir -p "$APP_DIR/data" "$REPO_DIR" "$WWW"
 chown -R www-data:www-data "$APP_DIR/data"
 
+# 一次只跑一个安装。CI 和手动部署撞在一起的时候，两个 setup.sh 会互相
+# 踩对方的暂存目录 —— 2026-12-01 就这么把 app/ 搞成了 app/app.new，
+# 服务起不来（"Could not import module app.main"）。
+# 拿不到锁就等，最多等 5 分钟。
+LOCK=/var/lock/microduck-platform-deploy.lock
+mkdir -p "$(dirname "$LOCK")"
+exec 9>"$LOCK"
+if ! flock -w 300 9; then
+    warn "等不到部署锁（$LOCK）—— 前面那次部署还没结束。"
+    exit 1
+fi
+
 say "Python 依赖"
 if [ ! -x "$APP_DIR/.venv/bin/python" ]; then
     # ensurepip 在 Ubuntu 上是单独的包。没有它 python3 -m venv 会建出一个
@@ -52,15 +64,22 @@ say "应用文件"
 # 跑的是 $APP_DIR 下的副本，这样 systemd 的 ProtectSystem=strict
 # 和 ReadWritePaths 才干净。旧目录留着，等新的换上去再删 ——
 # 免得服务在拷贝的半秒里找不到模块。
-rm -rf "$APP_DIR/app.new"
-cp -a "$REPO_DIR/app" "$APP_DIR/app.new"
-find "$APP_DIR/app.new" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
-rm -rf "$APP_DIR/app.old"
+#
+# 暂存目录带自己的 pid：万一两个部署真的撞上了（锁没拿到、或有人绕过
+# 脚本手动改），各自解到各自的目录，谁也踩不到谁。固定名字的
+# app.new/app.old 会互相删掉对方的暂存目录 —— 2026-12-01 就这么把
+# app/ 搞成了 app/app.new，服务直接起不来。
+STAGE="$APP_DIR/app.new.$$"
+OLD="$APP_DIR/app.old.$$"
+trap 'rm -rf "$STAGE" "$OLD"' EXIT
+rm -rf "$STAGE" "$OLD"
+cp -a "$REPO_DIR/app" "$STAGE"
+find "$STAGE" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
 if [ -d "$APP_DIR/app" ]; then
-    mv "$APP_DIR/app" "$APP_DIR/app.old"
+    mv "$APP_DIR/app" "$OLD"
 fi
-mv "$APP_DIR/app.new" "$APP_DIR/app"
-rm -rf "$APP_DIR/app.old"
+mv "$STAGE" "$APP_DIR/app"
+rm -rf "$OLD"
 find "$APP_DIR/app" -type d -exec chmod 755 {} \;
 find "$APP_DIR/app" -type f -exec chmod 644 {} \;
 
