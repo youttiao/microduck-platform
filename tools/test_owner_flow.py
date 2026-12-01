@@ -57,6 +57,8 @@ def main() -> int:
     print("1. 登录页在")
     # 一个 client 走完整个流程 —— httpx.post() 是一次性的，每次调用都开新的
     # cookie jar，登录拿到的会话 cookie 会在下一次调用时丢掉（那就白测了）。
+    # 所以下面 2–6 步全都用**同一个** client：没有会话 cookie 的话，
+    # /owner/ducks 会（正确地）弹回登录页，测的就不是车主那一页了。
     with httpx.Client(follow_redirects=False) as c:
         r = c.get(f"{BASE}/owner/login", timeout=20)
         show("/owner/login -> 200", r.status_code == 200, f"got {r.status_code}")
@@ -83,23 +85,21 @@ def main() -> int:
             show("页面里有鸭子的名字", "验收" in r.text or "鸭子" in r.text)
             show("页面写了遥控还没做", "规划中" in r.text)
 
-    print("5. 鸭子报策略：协议说的形状（对象）")
-    hb = {
-        "agent_id": AGENT_ID,
-        "health": {"state": "ok", "degraded": False},
-        "policies": [{"name": "cmu43-walk", "repo": "youttiao/microduck-cmu43-walk", "class": "a"}],
-        "armed_until": 0,
-    }
-    with httpx.Client() as c:
+        print("5. 鸭子报策略：协议说的形状（对象）")
+        hb = {
+            "agent_id": AGENT_ID,
+            "health": {"state": "ok", "degraded": False},
+            "policies": [{"name": "cmu43-walk", "repo": "youttiao/microduck-cmu43-walk", "class": "a"}],
+            "armed_until": 0,
+        }
         r = c.post(f"{BASE}/api/agent/v1/heartbeat", headers=H, json=hb, timeout=20)
         show("heartbeat -> 200", r.status_code == 200, f"got {r.status_code}")
         r = c.get(f"{BASE}/owner/ducks", timeout=20)
         show("车主页还是 200", r.status_code == 200, f"got {r.status_code}")
         show("页面显示了策略名", "cmu43-walk" in r.text)
 
-    print("6. 鸭子报了别的形状：也不能把站长的页面打成 500")
-    hb["policies"] = ["walk", "stand"]   # 不是协议说的形状
-    with httpx.Client() as c:
+        print("6. 鸭子报了别的形状：也不能把站长的页面打成 500")
+        hb["policies"] = ["walk", "stand"]   # 不是协议说的形状
         r = c.post(f"{BASE}/api/agent/v1/heartbeat", headers=H, json=hb, timeout=20)
         show("heartbeat -> 200", r.status_code == 200, f"got {r.status_code}")
         r = c.get(f"{BASE}/owner/ducks", timeout=20)

@@ -84,6 +84,12 @@
               {% if sim_verdict %}<span class="simmeta__verdict">{{ sim_verdict }}</span>{% endif %}
             </div>
 
+            {% if sim_fresh and sim_fresh.state != 'current' %}
+              <p class="simmeta__stale simmeta__phase--bad">
+                {{ sim_fresh.text|markup }}
+              </p>
+            {% endif %}
+
             {% if sim_phase %}
               <p class="simmeta__phase {{ 'simmeta__phase--bad' if not sim_phase.fits }}">
                 {{ sim_phase.text|markup }}
@@ -132,8 +138,8 @@
 
         {% if sim_live_url %}
           <p class="simlive">
-            <a href="{{ sim_live_url }}" target="_blank" rel="noopener">实时模拟（不是真机）</a>
-            —— 物理预览，别当成真机。
+            <a href="{{ sim_live_url }}" target="_blank" rel="noopener">慢动作预览（不是真机）</a>
+            —— {{ sim_live_rate }}{% if policy.preview_url or sim_render_url %} 上面那段视频是快的。{% endif %}
           </p>
         {% endif %}
       </div>

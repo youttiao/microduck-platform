@@ -15,13 +15,15 @@ Its API, as documented by the other session:
     GET /live/<policy_id>.mjpg     live multipart/x-mixed-replace stream
     GET /meta/<policy_id>.json     {duration_s, frames, fps, realtime_factor,
                                     fell_over, final_trunk_z, notes}
-    GET /healthz
+    GET /healthz                   {renderer_version, renderer_commit, ...}
 """
 
 from __future__ import annotations
 
 import logging
 import os
+import threading
+import time
 from urllib.parse import quote
 
 import httpx
@@ -209,3 +211,195 @@ def periods(meta: dict | None) -> dict | None:
         "used_text": format_number(used),
         "differs": trained != used,
     }
+
+
+# --------------------------------------------------------------------------- the renderer version
+#
+# A report in the manifest is a SNAPSHOT: it was written when the policy was
+# published, and it does not refresh itself when the renderer is fixed. The
+# renderer says which version it is (`renderer_version` in its /healthz), so the
+# site can say whether the snapshot on the page came from the renderer that is
+# running now.
+#
+# Three answers, and the middle one matters:
+#
+#   same     the snapshot is from the current renderer -- say nothing
+#   different  it is an old snapshot -- say so
+#   unknown  the snapshot has no version in it (it predates the key) -- that is
+#            NOT the same as "fresh", and it must not be shown as fresh
+
+_health_cache: dict = {"at": 0.0, "data": None}
+_health_lock = threading.Lock()
+HEALTH_TTL_S = 60.0
+
+
+def health(force: bool = False) -> dict | None:
+    """The simulator's own health: which renderer version it is running.
+
+    Cached, because it is one network call and the answer changes only when
+    the simulator is redeployed.
+    """
+    base = SIM_INTERNAL_URL or SIM_URL
+    if not base:
+        return None
+    now = time.monotonic()
+    with _health_lock:
+        if not force and _health_cache["data"] is not None and now - _health_cache["at"] < HEALTH_TTL_S:
+            return _health_cache["data"]
+    try:
+        resp = httpx.get(f"{base}/healthz", timeout=SIM_TIMEOUT_S)
+        data = resp.json() if resp.status_code < 400 else None
+    except Exception as exc:
+        log.info("simulator health did not answer: %s", exc)
+        data = None
+    if not isinstance(data, dict):
+        return None
+    with _health_lock:
+        _health_cache["at"] = now
+        _health_cache["data"] = data
+    return data
+
+
+def renderer_version() -> str | None:
+    """The version of the renderer that is running right now."""
+    data = health()
+    if not data:
+        return None
+    value = data.get("renderer_version")
+    return str(value) if value not in (None, "") else None
+
+
+def freshness(report: dict | None) -> dict | None:
+    """Is this report from the renderer that is running now?
+
+    `report` is the render report (the manifest's `eval.render`, or the
+    simulator's own answer). Returns None when there is nothing to say -- the
+    report is current, or there is no simulator to compare against.
+    """
+    if not report:
+        return None
+    current = renderer_version()
+    if current is None:
+        return None
+
+    stamped = report.get("renderer_version")
+    if stamped in (None, ""):
+        # No version in the snapshot. That is UNKNOWN, not fresh: a report
+        # published before the renderer was versioned says nothing about which
+        # renderer wrote it.
+        return {
+            "state": "unknown",
+            "text": (
+                "这份报告里没有标渲染器版本（早于这个键发布的），"
+                "所以不知道它是不是现在这版渲染器出的。"
+            ),
+        }
+
+    stamped = str(stamped)
+    if stamped == current:
+        return {"state": "current", "text": "", "current": current, "stamped": stamped}
+
+    return {
+        "state": "stale",
+        "current": current,
+        "stamped": stamped,
+        "text": (
+            f"这份预览是旧版渲染器出的（报告里写的是 {stamped}，"
+            f"现在跑的是 {current}）—— 重渲一遍会不一样。"
+        ),
+    }
+
+
+def policy_ids() -> list[str]:
+    """The policies the simulator has, by its own ids.
+
+    Used to pick something to measure the live stream against -- the site's own
+    catalogue may be empty while the simulator already has policies on disk.
+    """
+    base = SIM_INTERNAL_URL or SIM_URL
+    if not base:
+        return []
+    try:
+        resp = httpx.get(f"{base}/policies.json", timeout=SIM_TIMEOUT_S)
+        data = resp.json() if resp.status_code < 400 else None
+    except Exception:
+        return []
+    if not isinstance(data, list):
+        return []
+    ids = []
+    for item in data:
+        if isinstance(item, dict) and item.get("policy_id"):
+            ids.append(str(item["policy_id"]))
+    return ids
+
+
+# --------------------------------------------------------------------------- the live stream
+#
+# The live MJPEG stream is rendered as it is sent, so how fast it moves depends
+# entirely on the machine. On a server with one core and no GPU it is a
+# slow-motion view, not a live one -- and calling that "实时" would be a lie.
+#
+# So the site measures it instead of guessing: count the JPEG frames that
+# actually arrive in a short window. The measurement runs off the request path
+# (a background thread), because a page render must not wait five seconds to
+# learn how slow the server is.
+
+_live_rate_cache: dict = {"at": 0.0, "fps": None}
+_live_lock = threading.Lock()
+LIVE_RATE_TTL_S = 600.0
+
+
+def live_rate() -> float | None:
+    """How many frames a second the live stream is really delivering."""
+    with _live_lock:
+        return _live_rate_cache["fps"]
+
+
+def measure_live_rate(policy_id_value: str, window_s: float = 12.0) -> float | None:
+    """Count the frames the live stream delivers in a window, and remember it.
+
+    Returns the rate in frames per second, or None if the stream did not
+    answer. The first frame can take a while (the simulator has to start
+    rendering), so the window is generous and the count is what it is.
+    """
+    base = SIM_INTERNAL_URL or SIM_URL
+    if not base or not policy_id_value:
+        return None
+    url = f"{base}/live/{quote(policy_id_value)}.mjpg"
+    started = time.monotonic()
+    frames = 0
+    try:
+        with httpx.stream("GET", url, timeout=window_s + 10.0) as response:
+            if response.status_code >= 400:
+                return None
+            buffer = b""
+            for chunk in response.iter_bytes():
+                buffer += chunk
+                # Each part of a multipart/x-mixed-replace stream is a whole
+                # JPEG; every one starts with the SOI marker.
+                frames = buffer.count(b"\xff\xd8\xff")
+                if time.monotonic() - started >= window_s:
+                    break
+    except Exception as exc:
+        log.info("could not measure the live stream: %s", exc)
+        return None
+
+    elapsed = time.monotonic() - started
+    if frames <= 0 or elapsed <= 0:
+        rate = None
+    else:
+        rate = frames / elapsed
+    with _live_lock:
+        _live_rate_cache["at"] = time.monotonic()
+        _live_rate_cache["fps"] = rate
+    return rate
+
+
+def live_rate_text() -> str:
+    """A sentence about how fast the live stream is, for the page."""
+    rate = live_rate()
+    if rate is None:
+        return "这台服务器是软件渲染的，实时流很慢。"
+    if rate >= 1.0:
+        return f"这台服务器是软件渲染的，实时流大约每秒 {rate:.1f} 帧。"
+    return f"这台服务器只有一个核、还是软件渲染，实时流大约每秒 {rate:.2f} 帧。"

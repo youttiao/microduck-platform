@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import json
 import logging
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -95,6 +96,30 @@ def _startup() -> None:
         log.info("catalogue: %s", result)
     except Exception as exc:
         log.warning("catalogue refresh failed at startup: %s", exc)
+    if sim.enabled():
+        _start_live_rate_measurement()
+
+
+def _start_live_rate_measurement() -> None:
+    """Keep an eye on how fast the live stream really is.
+
+    Off the request path on purpose: a page render must not wait five seconds
+    to learn how slow the server is. The thread sleeps most of its life.
+    """
+
+    def loop() -> None:
+        while True:
+            try:
+                ids = sim.policy_ids()
+                if ids:
+                    rate = sim.measure_live_rate(ids[0])
+                    if rate is not None:
+                        log.info("live stream: %.2f frames/s", rate)
+            except Exception as exc:
+                log.info("live rate measurement failed: %s", exc)
+            time.sleep(sim.LIVE_RATE_TTL_S)
+
+    threading.Thread(target=loop, daemon=True, name="sim-live-rate").start()
 
 
 # --------------------------------------------------------------------------- helpers
@@ -166,6 +191,9 @@ def _sim_context(entry: catalog.PolicyEntry) -> dict:
         "sim_notes": sim.notes_of(meta),
         "sim_phase": sim.phase_check(meta),
         "sim_periods": sim.periods(meta),
+        # Whether this report came from the renderer that is running now.
+        "sim_fresh": sim.freshness(meta),
+        "sim_live_rate": sim.live_rate_text(),
         "sim_render_url": sim.render_url(entry.name, entry.repo_id),
         "sim_live_url": sim.live_url(entry.name, entry.repo_id),
     }
