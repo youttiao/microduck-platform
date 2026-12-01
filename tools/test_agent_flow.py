@@ -105,6 +105,37 @@ def main() -> int:
     r = post("/poll", token, {"agent_id": agent_id, "seq": 3})
     check("the same command is never handed over twice", r.json().get("commands") == [], r.text)
 
+    # Two commands queued at once. The poll hands over one -- and the other
+    # must still be QUEUED, waiting for its own poll. It used to be taken four
+    # at a time and then only one was sent, so the rest were marked sent and
+    # never delivered: queue two commands and the second vanished with no
+    # trace, and the owner's page showed it as sent with no result.
+    print("two commands at once")
+    extra = []
+    for n in ("cmu43-walk-b", "cmu43-walk-c"):
+        cmd = agent.queue_command(
+            robot_id,
+            "policy.install",
+            {"name": n, "repo": "youttiao/microduck-cmu43-walk", "class": "c", "period_s": 13.457143},
+        )
+        db.command_insert(cmd)
+        extra.append(cmd)
+
+    r = post("/poll", token, {"agent_id": agent_id, "seq": 4})
+    handed = r.json().get("commands", [])
+    check("a poll hands over one command", len(handed) == 1, r.text)
+
+    rows = [db.command_get(c["command_id"]) for c in extra]
+    statuses = sorted(row["status"] for row in rows if row is not None)
+    check("the command that was not handed over is still queued",
+          statuses == ["queued", "sent"], str(statuses))
+
+    # tidy up: the one still queued would otherwise be handed over by a
+    # later poll in this same run
+    for row in rows:
+        if row is not None and row["status"] == "queued":
+            db.command_set_result(row["command_id"], "ok", {}, None)
+
     print("result")
     r = post("/result", token, {
         "agent_id": agent_id,

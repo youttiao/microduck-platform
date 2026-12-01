@@ -392,11 +392,21 @@ def command_get(command_id: str) -> dict | None:
     return dict(row) if row else None
 
 
-def command_take(robot_id: str, limit: int = 4) -> list[dict]:
+def command_take(robot_id: str, limit: int = 1) -> list[dict]:
     """The queued commands for a robot, marked as sent.
 
     One transaction, so two polls at once cannot hand out the same command
     twice -- the command envelope is one-shot.
+
+    **Take exactly as many as you are going to hand over.** A command marked
+    `sent` is never offered again -- not on the next poll, not ever. The poll
+    handler hands over one command per poll, so this takes one.
+
+    It used to take four. That was a silent loss: the handler marked all four
+    `sent` and then sent only the first, so the other three sat in `sent`
+    forever -- never delivered, never retried, and the owner's page showed
+    them as sent with no result. Queue two commands and the second one
+    vanished without a trace.
     """
     stamp = time.time()
     with db() as conn:
