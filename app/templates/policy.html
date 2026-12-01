@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}{{ policy.name }} —— MicroDuck 策略库{% endblock %}
+
+{% block content %}
+<section class="theme-dark detail__head">
+  <div class="wrap">
+    <div class="detail__title">
+      <h1 style="font-size: clamp(2.2rem, 6vw, 4rem)">{{ policy.name }}</h1>
+      <span class="badge badge--{{ policy.klass|lower }}">
+        {{ policy.klass }} · {{ CLASS_INFO[policy.klass].label }}
+      </span>
+      {% if policy.meta.get('behaviour') %}
+        <span class="badge badge--outline">{{ policy.meta.get('behaviour') }}</span>
+      {% endif %}
+    </div>
+    <p class="lede">{{ policy.description or '这条策略还没有人写说明。' }}</p>
+  </div>
+</section>
+
+<section class="section theme-dark" style="padding-top: 0">
+  <div class="wrap">
+    <div class="detail__grid">
+      <div>
+        {% if policy.preview_url %}
+          <video class="video" src="https://huggingface.co/{{ policy.repo_id }}/resolve/main/{{ policy.preview_url }}"
+                 muted loop autoplay playsinline controls preload="metadata"></video>
+        {% else %}
+          <div class="video video--empty">
+            <div>
+              <p style="margin: 0 0 0.4rem">还没有预览视频。</p>
+              <p style="margin: 0; font-size: 0.9rem" class="muted">训练的时候录一段回放就会出现在这儿。</p>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <h3>怎么装</h3>
+        <p class="muted" style="font-size: 0.95rem">
+          {{ CLASS_INFO[policy.klass].short }} —— {{ CLASS_INFO[policy.klass].form }}
+        </p>
+
+        {% if policy.klass == 'C' %}
+          <div class="phase">
+            <div class="phase__bar" role="img"
+                 aria-label="相位窗口：真机只把相位推到 0.7 就交还控制权">
+              <span class="phase__fill" style="width: 70%"></span>
+              <span class="phase__dead" style="width: 30%"></span>
+              <span class="phase__mark" style="left: 70%"></span>
+            </div>
+            <div class="phase__legend">
+              <span>φ 0</span>
+              <span>真机在这里交还控制权 φ=0.7</span>
+              <span>φ 1</span>
+            </div>
+          </div>
+          <p class="muted" style="font-size: 0.9rem; margin-top: 1rem">
+            相位是真机自己生成的，周期得在机器人的配置里设 —— 策略自己的 manifest
+            里写了也不算数，真机的解码器把那个字段丢掉了。所以这个动作必须设计成在相位的
+            70% 处就收尾站好。
+          </p>
+        {% elif policy.klass == 'B' %}
+          <p class="muted" style="font-size: 0.9rem">
+            槽位里的策略拿的是手柄的实时转向指令，装上去之后走路的脾气就变了。
+            这个选择写在机器人的配置里，重启和升级都还在。
+          </p>
+        {% else %}
+          <p class="muted" style="font-size: 0.9rem">
+            装成一个 skill，和官方动作并存，不会覆盖走路策略。
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section theme-light">
+  <div class="wrap">
+    <div class="section__head">
+      <h2>它会做什么</h2>
+    </div>
+
+    <div class="answers">
+      {% for q, key, fallback in [
+        ('会走动吗', 'walks', '这一条还没写'),
+        ('会摔吗', 'falls', '这一条还没写'),
+        ('会原地转吗', 'spins', '这一条还没写')
+      ] %}
+        <div class="answer">
+          <div class="answer__q">{{ q }}</div>
+          <div class="answer__a {% if not policy.meta.get(key) %}answer__a--unknown{% endif %}">
+            {{ policy.meta.get(key) or fallback }}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if policy.meta.get('notes') %}
+      <p class="muted" style="margin-top: 1.5rem">{{ policy.meta.get('notes') }}</p>
+    {% endif %}
+
+    <div class="section__head" style="margin-top: 5rem">
+      <h2>装上去</h2>
+    </div>
+
+    {# Step 0 is the same for every policy and is where most first installs die. #}
+    <div class="guide__step">
+      <h3>第 0 步 · 让真机愿意装别人发布的策略（每台机器只做一次）</h3>
+      <p>
+        真机默认只认 Pollen Robotics 自己发布的仓库。改一个配置项就行 ——
+        <strong>不要手改 <code>/var/lib/robot/robotd.toml</code></strong>，
+        它的每次保存都要过真机自己的校验器，手改会绕过去。
+      </p>
+      <div class="code__label">运行</div>
+      <pre class="code"><code>sudo robotctl configure</code></pre>
+      <div class="code__label">找到 policy 段，把这一行改成 true</div>
+      <pre class="code code--toml"><code>[policy]
+allow_community = true</code></pre>
+    </div>
+
+    {% for step in install_block %}
+      <div class="guide__step">
+        <h3>{{ step.title }}</h3>
+        <p>{{ step.body }}</p>
+        {% if step.toml %}
+          <div class="code__label">要设的那一行</div>
+          <pre class="code code--toml"><code>{{ step.toml }}</code></pre>
+        {% endif %}
+        <div class="code__label">复制这一行</div>
+        <pre class="code"><code>{{ step.command }}</code></pre>
+      </div>
+    {% endfor %}
+
+    <div class="guide__step">
+      <h3>然后呢</h3>
+      <p>{{ plan.trigger }}</p>
+      {% if plan.bind %}
+        <p>绑到手柄上（X 键出厂是空的）：</p>
+        <pre class="code"><code>{{ plan.bind }}</code></pre>
+        <p class="muted" style="font-size: 0.9rem">{{ plan.bind_note }}</p>
+      {% endif %}
+      <p class="muted" style="font-size: 0.9rem">
+        技能要真机在动的时候才会跑 —— 先在手柄上按一下 Start。
+      </p>
+    </div>
+
+    <div class="safety" style="margin-top: 2.5rem">
+      <strong>第一次请把鸭子放支架上。</strong>
+      <p style="margin: 0.6rem 0 0">{{ SAFETY_NOTE }}</p>
+    </div>
+
+    <div class="section__head" style="margin-top: 5rem">
+      <h2>它是怎么来的</h2>
+    </div>
+
+    <table class="prov">
+      <tr>
+        <th>训练任务</th>
+        <td>{{ policy.training.get('task_id', '—') }}</td>
+      </tr>
+      <tr>
+        <th>checkpoint</th>
+        <td>{{ policy.training.get('checkpoint', '—') }}</td>
+      </tr>
+      <tr>
+        <th>代码</th>
+        <td>{{ policy.training.get('repo', '—') }}{% if policy.training.get('commit') %} @ {{ policy.training.get('commit') }}{% endif %}{% if policy.training.get('branch') %} ({{ policy.training.get('branch') }}){% endif %}</td>
+      </tr>
+      <tr>
+        <th>训练 run</th>
+        <td>{{ policy.training.get('run', '—') }}</td>
+      </tr>
+      <tr>
+        <th>导出时间</th>
+        <td>{{ policy.training.get('exported', '—') }}</td>
+      </tr>
+      <tr>
+        <th>仓库</th>
+        <td><a href="https://huggingface.co/{{ policy.repo_id }}" rel="noopener">{{ policy.repo_id }}</a></td>
+      </tr>
+      {% if period %}
+        <tr>
+          <th>相位周期</th>
+          <td>{{ period }} 秒 <span class="muted">（要在机器人配置里设）</span></td>
+        </tr>
+      {% endif %}
+      <tr>
+        <th>许可</th>
+        <td>{{ policy.licence or '还没标' }}</td>
+      </tr>
+    </table>
+
+    <div style="margin-top: 3rem">
+      <h3 style="font-family: var(--font-body); font-weight: 700; margin-bottom: 0.75rem">
+        这个策略的几句实话
+      </h3>
+      <ul style="color: var(--on-surface-muted); padding-left: 1.2rem; line-height: 1.8">
+        {% for note in plan.notes %}<li>{{ note }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}

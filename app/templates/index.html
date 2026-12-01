@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}MicroDuck 策略库 —— 给小鸭换新动作{% endblock %}
+
+{% block content %}
+<section class="hero theme-dark">
+  <div class="wrap">
+    <div class="hero__grid">
+      <div>
+        <p class="eyebrow">25 cm · 14 个舵机 · 50 Hz · 强化学习</p>
+        <h1>
+          给你的鸭子<br />
+          换一副新腿
+        </h1>
+        <p class="lede">
+          这里每一条策略都是 MuJoCo 里用 PPO 训出来的，装机用的是真机自带的
+          <code>robotctl</code> —— 一行命令，不用写安装器。
+        </p>
+        <div class="hero__actions">
+          <a class="btn" href="#catalogue">浏览策略</a>
+          <a class="btn btn--ghost" href="/tasks">看训练任务板</a>
+        </div>
+      </div>
+      <div class="hero__art" aria-hidden="true">
+        {% include "_duck_big.html" %}
+      </div>
+    </div>
+
+    {# The hero is the data: this bar is the composition of the whole training
+       corpus, one segment per install class. #}
+    <div class="corpus">
+      <div class="corpus__bar" role="img" aria-label="训练任务构成：{{ counts.total }} 个任务">
+        {% for key, cls in [('A','a'), ('B','b'), ('C','c'), ('S','s')] %}
+          {% if counts[key] %}
+            <span
+              class="corpus__seg corpus__seg--{{ cls }}"
+              style="flex: {{ counts[key] }}"
+              title="{{ cls }} · {{ counts[key] }} 个任务"
+            ></span>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="corpus__key">
+        <span><span class="corpus__swatch" style="background: var(--yellow)"></span><b>{{ counts.A }}</b>一次性技巧</span>
+        <span><span class="corpus__swatch" style="background: var(--cyan)"></span><b>{{ counts.B }}</b>步态</span>
+        <span><span class="corpus__swatch" style="background: var(--pink)"></span><b>{{ counts.C }}</b>相位把戏</span>
+        <span><span class="corpus__swatch" style="background: var(--lavender)"></span><b>{{ counts.S }}</b>官方槽位</span>
+        <span class="muted">共 {{ counts.total }} 个可训练任务</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if not catalogue_status.authenticated and catalogue_status.count == 0 %}
+  <div class="wrap" style="padding-top: 2rem">
+    <div class="notice">
+      目录还没连上 Hugging Face。设置 <code>HF_TOKEN</code> 之后跑一次
+      <code>python -m app.cli refresh-catalog</code> 就能看到已经发布的策略。
+    </div>
+  </div>
+{% endif %}
+
+<div class="filters" id="catalogue">
+  <div class="wrap filters__inner">
+    <a class="pill" href="/" {% if not filters.klass %}aria-current="true"{% endif %}>全部</a>
+    {% for key, cls in [('A','a'), ('B','b'), ('C','c'), ('S','s')] %}
+      <a
+        class="pill"
+        href="/?class={{ key }}"
+        {% if filters.klass == key %}aria-current="true"{% endif %}
+      >
+        <span class="pill__dot" style="background: var(--{{ cls }})"></span>{{ key }} · {{ CLASS_INFO[key].label }}
+      </a>
+    {% endfor %}
+
+    <div class="filters__select">
+      <label for="f-behaviour">行为</label>
+      <select id="f-behaviour" data-filter="behaviour">
+        <option value="">全部</option>
+        {% for b in behaviours %}
+          <option value="{{ b }}" {% if filters.behaviour == b %}selected{% endif %}>{{ b }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="f-walks">走动</label>
+      <select id="f-walks" data-filter="walks">
+        <option value="">全部</option>
+        {% for value, label in [('yes','会走动'), ('inplace','原地不动'), ('no','不走')] %}
+          <option value="{{ value }}" {% if filters.walks == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+</div>
+
+<section class="section theme-dark">
+  <div class="wrap">
+    <div class="section__head">
+      <h2>策略目录</h2>
+      <p class="muted" style="margin: 0">
+        {% if policies %}{{ policies|length }} 条{% else %}还没有上架的策略{% endif %}
+      </p>
+    </div>
+
+    {% if policies %}
+      <div class="grid">
+        {% for p in policies %}
+          <a class="card" href="/p/{{ p.name }}">
+            <div class="card__media {% if not p.preview_url %}card__media--empty{% endif %}">
+              {% if p.preview_url %}
+                <video src="https://huggingface.co/{{ p.repo_id }}/resolve/main/{{ p.preview_url }}"
+                       muted loop autoplay playsinline preload="metadata"></video>
+              {% else %}
+                <span class="card__sticker">{% include "_duck.html" %}</span>
+              {% endif %}
+              <span class="card__class card__class--{{ p.klass|lower }}">{{ p.klass }}</span>
+            </div>
+            <div class="card__body">
+              <h3 class="card__title">{{ p.name }}</h3>
+              <p class="card__desc">{{ p.description or '还没写说明。' }}</p>
+              <div class="card__meta">
+                {% if p.meta.get('behaviour') %}<span>{{ p.meta.get('behaviour') }}</span>{% endif %}
+                {% if p.manifest.get('duration_s') %}<span>{{ p.manifest.get('duration_s') }} 秒</span>{% endif %}
+                {% if p.plan().slot %}<span>槽位 {{ p.plan().slot }}</span>{% endif %}
+              </div>
+              <div class="card__foot">
+                <span class="card__go">{{ CLASS_INFO[p.klass].short }}</span>
+              </div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <h3>目录还是空的</h3>
+        <p>
+          策略训完之后会自动出现在这儿 —— 站点是从 Hugging Face 上带
+          <code>microduck</code> 标签的仓库里读的，不需要人工上架。
+        </p>
+        <p>
+          想知道接下来会有什么，先看
+          <a href="/tasks" style="color: var(--yellow)">训练任务板</a>。
+        </p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section theme-light">
+  <div class="wrap">
+    <div class="section__head">
+      <h2>装一个策略，只要三步</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step__n">01</div>
+        <h3>开一个开关</h3>
+        <p>
+          真机默认只认官方仓库。改一个配置项，让它愿意装别人发布的策略。
+          这一步每台机器只做一次。
+        </p>
+      </div>
+      <div class="step">
+        <div class="step__n">02</div>
+        <h3>复制一行命令</h3>
+        <p>
+          一次性技巧是一条 <code>policy add</code>，步态是一条
+          <code>policy load</code>。相位把戏要多设一个周期 —— 下面每个策略页都写清楚了。
+        </p>
+      </div>
+      <div class="step">
+        <div class="step__n">03</div>
+        <h3>按一下</h3>
+        <p>
+          X 键出厂是空的，绑上就行。第一次请把鸭子放支架上。
+        </p>
+      </div>
+    </div>
+
+    <div style="margin-top: 4rem" class="safety">
+      <strong>为什么可以试试陌生人发布的策略？</strong>
+      <p style="margin: 0.6rem 0 0">
+        不是因为这段说明，而是因为真机自己会拒：观测宽度必须是 61 维、动作必须是 14 维、
+        不是 microduck 的模型直接拒收。装上之后还有关节限位和摔倒反射兜底。
+        <code style="color: var(--yellow)">policy load</code> 失败的话，原来在跑的那个不会被顶掉。
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

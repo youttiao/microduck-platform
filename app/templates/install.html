@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}怎么装 —— MicroDuck 策略库{% endblock %}
+
+{% block content %}
+<section class="hero theme-dark" style="padding-bottom: 2.5rem">
+  <div class="wrap">
+    <p class="eyebrow">第一次装的人都会卡在这里</p>
+    <h1 style="font-size: clamp(2.4rem, 6vw, 4rem)">怎么装</h1>
+    <p class="lede">
+      装机的活全是真机自己干的，我们不写安装器。这里的每条命令都来自
+      <code>robotctl</code> 自带的手册。
+    </p>
+  </div>
+</section>
+
+<section class="section theme-dark" style="padding-top: 2rem">
+  <div class="wrap">
+    <div class="guide">
+      <div>
+        <div class="guide__step">
+          <h3>第 0 步 · 打开社区策略开关</h3>
+          <p>
+            真机默认只认 <code>pollen-robotics</code> 发布的仓库，别人的一律拒。
+            这是每个新用户第一次装都会卡住的地方。
+          </p>
+          <pre class="code"><code>sudo robotctl configure</code></pre>
+          <p style="margin-top: 1rem">
+            找到 <code>[policy]</code> 段，把这一行改成 <code>true</code>：
+          </p>
+          <pre class="code code--toml"><code>[policy]
+allow_community = true</code></pre>
+          <p style="margin-top: 1rem">
+            <strong>别手改 <code>/var/lib/robot/robotd.toml</code>。</strong>
+            它的每次保存都要过真机自己的校验器，手改会绕过去。改完存盘会提示
+            reload —— 电机不断电。
+          </p>
+          <p>
+            改完可以这样确认：
+          </p>
+          <pre class="code"><code>robotctl configure --list --json</code></pre>
+          <p class="muted" style="font-size: 0.9rem">
+            注意 <code>--json</code> 必须配 <code>--list</code>，单独写 <code>--json</code> 是个用法错误。
+          </p>
+        </div>
+
+        <div class="guide__step">
+          <h3>第 1 步 · 按策略的类型装</h3>
+          <p>
+            策略分四类，装法不一样。策略页上写清楚了它属于哪一类。
+          </p>
+
+          <div class="callout" style="margin-top: 1.25rem">
+            <div class="callout__title">A · 一次性技巧</div>
+            <p>装成一个 skill，和官方动作并存。按名字触发。</p>
+            <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl policy add &lt;名字&gt; &lt;仓库&gt;
+robotctl robot do &lt;名字&gt;</code></pre>
+          </div>
+
+          <div class="callout callout--good" style="margin-top: 1rem">
+            <div class="callout__title">B · 步态</div>
+            <p>装进一个槽位。装上去之后走路的脾气就变了，实时转向还是手柄给的。</p>
+            <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl policy load walk &lt;仓库&gt;</code></pre>
+          </div>
+
+          <div class="callout" style="margin-top: 1rem">
+            <div class="callout__title">C · 相位把戏</div>
+            <p>
+              相位是真机自己生成的，周期得在机器人配置里设。
+              <strong>策略的 manifest 里写了不算数</strong> —— 真机的解码器把那个字段丢掉了。
+            </p>
+            <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl configure
+#   [policy] ground_pick_period = &lt;秒&gt;
+sudo robotctl policy load ground_pick &lt;仓库&gt;</code></pre>
+            <p style="margin-top: 0.75rem">
+              同一个槽只能装一个相位把戏，装新的会盖掉旧的。
+            </p>
+          </div>
+
+          <div class="callout callout--warn" style="margin-top: 1rem">
+            <div class="callout__title">S · 官方槽位</div>
+            <p>坐下/站起由真机翻标志位驱动，只能占官方的 sitstand 槽。</p>
+            <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl policy load sitstand &lt;仓库&gt;</code></pre>
+          </div>
+        </div>
+
+        <div class="guide__step">
+          <h3>第 2 步 · 触发</h3>
+          <p>技能要真机在动的时候才会跑 —— 先在手柄上按一下 Start。</p>
+          <pre class="code"><code>robotctl robot do &lt;名字&gt;</code></pre>
+          <p style="margin-top: 1rem">
+            绑到一个空键上（X 键出厂是空的）：
+          </p>
+          <pre class="code"><code>sudo robotctl pad bind x &lt;名字&gt;</code></pre>
+          <p>
+            出厂绑定是：<code>a</code> 坐下站起 · <code>b</code> 拾取 ·
+            <code>x</code> 空 · <code>y</code> 情绪 · <code>lb</code>/<code>rb</code> 是/否。
+          </p>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel">
+          <h3>或者，用一键脚本</h3>
+          <p class="muted" style="font-size: 0.95rem">
+            脚本会先确认你确实在真机上，再检查社区开关，然后按正确的类别装。
+            开关没开的话，它只告诉你该改哪一行，不会替你改文件。
+          </p>
+          <div class="code__label" style="margin-top: 1rem">复制这一行</div>
+          <pre class="code"><code>curl -fsSL {{ SITE_ORIGIN }}/i.sh | sh -s -- &lt;策略名&gt;</code></pre>
+          <p class="muted" style="font-size: 0.9rem; margin-top: 1rem">
+            想绑到手柄上的键：
+          </p>
+          <pre class="code"><code>curl -fsSL {{ SITE_ORIGIN }}/i.sh | sh -s -- &lt;策略名&gt; --bind x</code></pre>
+          <p class="muted" style="font-size: 0.9rem; margin-top: 1rem">
+            先看看会发生什么，不真的装：
+          </p>
+          <pre class="code"><code>curl -fsSL {{ SITE_ORIGIN }}/i.sh | sh -s -- &lt;策略名&gt; --dry-run</code></pre>
+        </div>
+
+        <div class="panel" style="margin-top: 1.5rem">
+          <h3>装错了怎么办</h3>
+          <p class="muted" style="font-size: 0.95rem">
+            装失败不会顶掉原来在跑的那个 —— 加载失败的话旧策略还在。
+            想恢复官方的那一套：
+          </p>
+          <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl policy reset walk</code></pre>
+          <p class="muted" style="font-size: 0.9rem; margin-top: 0.75rem">
+            不带槽位名就是全部七个一起复位。
+          </p>
+        </div>
+
+        <div class="safety" style="margin-top: 1.5rem">
+          <strong>第一次请把鸭子放支架上。</strong>
+          <p style="margin: 0.6rem 0 0">
+            陌生人发布的东西没有任何人验证过。真正让它敢试的是关节限位、摔倒反射和形状检查 ——
+            不是这段说明。
+          </p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

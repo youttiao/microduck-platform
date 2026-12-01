@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}MicroDuck 策略库{% endblock %}</title>
+    <meta
+      name="description"
+      content="给 MicroDuck 小鸭换新动作：强化学习训出来的策略，按一行命令装到真机上。"
+    />
+    <link rel="icon" href="{{ asset('duck.svg') }}" type="image/svg+xml" />
+    <link rel="preload" href="/assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="{{ asset('style.css') }}" />
+    {% block head %}{% endblock %}
+  </head>
+  <body class="theme-dark">
+    <nav class="nav">
+      <div class="wrap nav__inner">
+        <a class="nav__brand" href="/">
+          {% include "_duck.html" %}
+          <span>MicroDuck 策略库</span>
+        </a>
+        <div class="nav__links">
+          <a href="/" {% if nav == 'catalogue' %}aria-current="page"{% endif %}>目录</a>
+          <a href="/tasks" {% if nav == 'tasks' %}aria-current="page"{% endif %}>训练任务板</a>
+          <a href="/install" {% if nav == 'install' %}aria-current="page"{% endif %}>怎么装</a>
+        </div>
+      </div>
+    </nav>
+
+    <main>
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+      <div class="wrap">
+        <div class="footer__grid">
+          <div>
+            <strong style="color: var(--cream)">MicroDuck 策略库</strong>
+            <div style="margin-top: 0.6rem">给 25 cm 的开源双足小鸭换新动作。</div>
+          </div>
+          <div class="footer__links">
+            <a href="/tasks">训练任务板</a>
+            <a href="/install">怎么装</a>
+            <a href="https://github.com/pollen-robotics/microduck" rel="noopener">真机运行时</a>
+            <a href="https://github.com/pollen-robotics/microduck_rl" rel="noopener">训练栈</a>
+            <a href="https://huggingface.co/pollen-robotics/microduck-policies" rel="noopener">官方策略</a>
+          </div>
+        </div>
+        <p class="footer__note">
+          这个站是社区的，不是 Pollen Robotics 官方的。策略由强化学习训出来，装机用的是真机自带的
+          <code>robotctl</code>。第一次请把鸭子放支架上 —— 陌生人发布的东西没有任何人验证过，
+          真正让它敢试的是关节限位、摔倒反射和形状检查，不是这段说明。
+        </p>
+      </div>
+    </footer>
+
+    <script src="{{ asset('app.js') }}" defer></script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

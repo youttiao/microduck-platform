@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}训练任务板 —— MicroDuck 策略库{% endblock %}
+
+{% block content %}
+<section class="hero theme-dark" style="padding-bottom: 2rem">
+  <div class="wrap">
+    <p class="eyebrow">接下来会发生什么</p>
+    <h1 style="font-size: clamp(2.4rem, 6vw, 4rem)">训练任务板</h1>
+    <p class="lede">
+      每一个任务都是一条可以直接跑的命令。训完的策略会被发布成一个 Hugging Face 仓库，
+      站点从那儿读，目录里自动就多了一条 —— 不用人工上架。
+    </p>
+    <div class="corpus">
+      <div class="corpus__bar" role="img" aria-label="任务构成">
+        {% for key, cls in [('A','a'), ('B','b'), ('C','c'), ('S','s')] %}
+          {% if counts[key] %}
+            <span class="corpus__seg corpus__seg--{{ cls }}" style="flex: {{ counts[key] }}"
+                  title="{{ key }} · {{ counts[key] }} 个"></span>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="corpus__key">
+        <span><span class="corpus__swatch" style="background: var(--yellow)"></span><b>{{ counts.A }}</b>一次性技巧</span>
+        <span><span class="corpus__swatch" style="background: var(--cyan)"></span><b>{{ counts.B }}</b>步态</span>
+        <span><span class="corpus__swatch" style="background: var(--pink)"></span><b>{{ counts.C }}</b>相位把戏</span>
+        <span><span class="corpus__swatch" style="background: var(--lavender)"></span><b>{{ counts.S }}</b>官方槽位</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section theme-dark" style="padding-top: 2.5rem">
+  <div class="wrap">
+    <div class="board">
+      {% for status in statuses %}
+        {% set items = board.get(status, []) %}
+        <div class="column">
+          <div class="column__head">
+            <h3>{{ status }}</h3>
+            <span class="column__count">{{ items|length }}</span>
+          </div>
+          <div class="column__body">
+            {% for t in items %}
+              {% set href = links.get(t.task_id) %}
+              {% if href %}
+                <a class="task task--published" href="{{ href }}">
+              {% else %}
+                <div class="task">
+              {% endif %}
+                <div class="task__id">{{ t.task_id }}</div>
+                <div class="task__meta">
+                  <span class="task__class task__class--{{ t.klass|lower }}">{{ t.klass }}</span>
+                  <span>{{ t.behaviour }}</span>
+                  <span>约 {{ t.est_hours }}</span>
+                  {% if href %}<span class="task__live">已上架</span>{% endif %}
+                </div>
+                {% if t.klass == 'C' and t.ground_pick_period_s %}
+                  <div class="task__meta">
+                    <span>相位周期 {{ t.ground_pick_period_s }} 秒</span>
+                  </div>
+                {% endif %}
+                <div class="task__cmd">{{ t.train_command }}</div>
+              {% if href %}
+                </a>
+              {% else %}
+                </div>
+              {% endif %}
+            {% else %}
+              <div class="column__empty">
+                {% if status == '待训' %}
+                  训完一个挪过来。
+                {% elif status == '训练中' %}
+                  正在跑的任务会出现在这儿。
+                {% else %}
+                  还没到这一步。
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section theme-light">
+  <div class="wrap">
+    <div class="section__head">
+      <h2>怎么跑一条</h2>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step__n">01</div>
+        <h3>先冒烟</h3>
+        <p>
+          五轮迭代、64 个环境，几十秒就跑完。约 95% 的配置错误在这一步就露出来了。
+          别跳过。
+        </p>
+        <pre class="code" style="margin-top: 1rem"><code>.\train.ps1 smoke Mjlab-Expressive-Cmu43T01Walk-MicroDuck</code></pre>
+      </div>
+      <div class="step">
+        <div class="step__n">02</div>
+        <h3>再正式训</h3>
+        <p>
+          4096 个并行环境，1000 轮迭代。步态和带课程学习的任务要 4000 轮。
+          产物在 <code>logs\rsl_rl\</code> 下面。
+        </p>
+        <pre class="code" style="margin-top: 1rem"><code>.\train.ps1 train Mjlab-Expressive-Cmu43T01Walk-MicroDuck 4096 1000</code></pre>
+      </div>
+      <div class="step">
+        <div class="step__n">03</div>
+        <h3>发布</h3>
+        <p>
+          从 run 目录导出 ONNX（归一化必须烤进图），生成 schema 2 的 manifest，
+          推成一个 Hugging Face 仓库。
+        </p>
+        <pre class="code" style="margin-top: 1rem"><code>uv run publish --from-run-dir logs\rsl_rl\&lt;run&gt; \
+  --repo youttiao/microduck-&lt;name&gt;</code></pre>
+      </div>
+    </div>
+
+    <div class="callout callout--warn" style="margin-top: 3rem">
+      <div class="callout__title">看日志的时候，盯住这一条</div>
+      <p>
+        每轮的 <code>Episode_Reward/&lt;惩罚项&gt;</code> 必须都 ≤ 0。
+        搞反了符号，策略会去刷分 —— 训得越久越废。
+        总 reward 涨了不算数，主任务项本身在涨才算数。
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

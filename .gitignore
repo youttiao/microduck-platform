@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# The site's own database: policy metadata, task board state, catalogue cache.
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Secrets. HF_TOKEN belongs in the environment, never in a file.
+.env
+*.env
+!deploy/*.env.example
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp

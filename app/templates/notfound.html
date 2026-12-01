@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ what }} —— MicroDuck 策略库{% endblock %}
+
+{% block content %}
+<section class="section theme-dark" style="padding-top: 6rem">
+  <div class="wrap">
+    <div class="empty">
+      <h3>{{ code }} · {{ what }}</h3>
+      {% if name %}
+        <p>没有叫 <code>{{ name }}</code> 的策略。也许它还没发布，或者名字不一样。</p>
+      {% else %}
+        <p>这一页不存在。</p>
+      {% endif %}
+      <p>
+        <a class="btn" href="/">回目录</a>
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}
