@@ -32,20 +32,51 @@ C 类还有一条容易被忽略的硬约束：相位是**真机**生成的，�
 
 ## 目录从哪来
 
-不是手工维护的。站点从 Hugging Face 上带 `microduck` 标签的仓库里读，
-每个仓库的 `manifest.json` 就是契约，其余的字段全部从它推出来。
+不是手工维护的，也不是靠标签认的。
 
-- 列出仓库：`GET /api/models?author=<owner>&filter=tag:microduck`（**要 `HF_TOKEN`**，
-  Hub 的 API 会按 IP 限流，匿名调用很容易吃 429）
+**一个仓库是不是策略，看的是它有没有那两个文件**：`policy.onnx` 和 `manifest.json`。
+两个都有，它就是一条策略 —— 不管它挂在 Hub 的 models 还是 spaces 下面，也不管它有没有打标签。
+`manifest.json` 就是契约，其余的字段全部从它推出来。
+
+- 列出仓库：`GET /api/models?author=<owner>` 和 `GET /api/spaces?author=<owner>`
+  （**要 `HF_TOKEN`**，Hub 的 API 会按 IP 限流，匿名调用很容易吃 429）
 - 取 manifest：`GET /<repo>/raw/main/manifest.json`（不需要 token）
+- 读 README 的 front matter：里面的 `tags:` 会被解析出来，页面上的标签就来自它
 - 预览视频：真机按路径约定找（`media/preview.mp4` → `preview.mp4` → 任意 `preview*` 视频
   → 任意视频 → gif），manifest 里从不引用它
 
+标签是**可选的加分项**，不是准入条件：
+
+| 标签 | 干什么用的 |
+|---|---|
+| `microduck` | 目录页可以"只看打了标签的" |
+| `microduck-slot:<slot>` | 告诉站点这条步态属于哪个槽（`walk` / `stand` / …）。**只是提示** —— 类别还是从 manifest 推的，因为那才是真机读的东西 |
+
 清单缓存在 SQLite，默认 15 分钟刷一次。**Hub 挂了就用缓存，站点不会变空。**
+（Hub 返回空列表的时候也不会清缓存 —— 只有列出了东西才谈得上"少了一条"。）
 
 站点自己写的那部分（中文说明、会不会走、会不会摔、许可）存在站点自己的 SQLite 里，
 按仓库 id 挂上去，**可以缺** —— 缺了就显示 manifest 里的 description 和一句诚实的"待补充"，
 不编。
+
+---
+
+## 环境变量
+
+全在 `app/config.py` 里，都有默认值。
+
+| 变量 | 默认 | 干什么 |
+|---|---|---|
+| `HF_OWNER` | `youttiao` | 目录去谁的仓库里找 |
+| `HF_TOKEN` | 空 | 列出仓库需要。**没有它目录拉不到**（Hub 按 IP 限流） |
+| `HF_TAG` | `microduck` | 目录页"只看打了标签的"那个筛选用的标签名 |
+| `CATALOG_TTL_S` | `900` | 目录缓存多久刷一次 |
+| `SIM_URL` | 空 | 模拟器的地址。**空着整个站就没有模拟器这一块** |
+| `SIM_ID_TEMPLATE` | `{name}` | 怎么把策略名变成模拟器里的 id |
+| `SITE_ORIGIN` | `https://microduck.20231114.xyz` | 印在安装指令里的站点地址 |
+| `TASKS_FILE` | 自动找 | 训练任务表（`TASKS.json`）的位置 |
+
+HF token 只从环境读，**永远不进仓库**。
 
 ---
 
@@ -96,9 +127,32 @@ python3 -m venv .venv
 | `/install` | 安装指引。一步一步来 —— 第一次装的人都会卡在第 0 步 |
 | `/i.sh` | 一键安装脚本 |
 | `/api/policy/<名字>` | 给 `i.sh` 用的 JSON：这条策略怎么装 |
+| `/api/policy/<名字>/install.json` | **给 agent 用的** JSON。命令是 argv 数组，每一步带前置条件、成功标志、失败长什么样，安全提示在计划里面而不是在说明文字里 |
 
 关掉 JavaScript 目录、详情、任务板、安装指引都能用。JS 只负责筛选不整页刷新、
 代码块一键复制、卡片视频悬停才播。
+
+### 那个 JSON 长什么样
+
+`/api/policy/<名字>/install.json` 是给人看的那一版的机器版。人读的是一段带注释的
+可复制块，agent 读的是这个：
+
+```json
+{
+  "policy": { "name": "...", "repo": "owner/microduck-...", "install_class": "C",
+              "slot": "ground_pick", "period_s": 13.457143, "period_text": "13.457143" },
+  "steps": [ { "n": 1, "title": "设相位周期", "cmd": ["sudo", "robotctl", "configure"],
+               "needs": ["policy.ground_pick_period = 13.457143"],
+               "check": "...", "on_fail": "...", "manual": [...] } ],
+  "verify": [ { "cmd": [...], "expect": "policy.ground_pick_period",
+                "expect_value": "13.457143" } ],
+  "warnings": [...], "safety": "...", "block": "..."
+}
+```
+
+`period_s` 是浮点数，`period_text` 是**原样的那串数字**。给机器人配置写周期要用
+`period_text`，不要从 `period_s` 重新算 —— 算了就会四舍五入（`13.457143` → `13.4571`），
+而这个数在真机上**完全没有校验**：偏了就是策略跑在错的相位速度上。
 
 ---
 
@@ -113,13 +167,45 @@ curl -fsSL https://microduck.20231114.xyz/i.sh | sh -s -- <策略名> --dry-run
 纯 POSIX shell。它会：
 
 1. 确认你确实在真机上（`robotctl policy list`）—— 不在就退出并说清楚
-2. 查 `robotctl configure --list --json` 里的 `policy.allow_community` ——
-   **没开就打印该改哪一行，不替你改文件**（`/var/lib/robot/robotd.toml` 的每次保存
-   都要过真机自己的校验器，手改会绕过去）
-3. C 类的话先核对 `ground_pick_period` 对不对，不对就停下来告诉你要设成多少
-4. 按类别跑正确的 `policy add` / `policy load`
-5. 可选绑键
-6. 打印触发方式和安全提示
+2. 查 `robotctl configure --list --json` 里的 `policy.allow_community`
+3. 需要改配置的话，**自己写用户层 `/var/lib/robot/robotd.toml`**：
+   临时文件 + `rename` 原子替换，只动 `[policy]` 段，别的段一个字节都不碰
+4. 写完用 `/run/robotd.sock` 上的 JSON-RPC 触发一次 `robot.reloadPolicies`
+   —— **不是 `systemctl restart robotd`**，那个会断电机控制
+5. 读回来核对；对不上就停下来
+6. `robotctl health` 报 degraded 就停（配置层被整层丢掉了）
+7. 按类别跑正确的 `policy add` / `policy load`
+8. 可选绑键
+9. 打印触发方式和安全提示
+
+**写不了的时候，它不会假装写成了。** `robotctl configure` 是个 TUI，没有 `--set`，
+非交互地跑它会直接报错退出 —— 所以脚本自己写。万一还是不行（比如用户层是只读的，
+或者 python3 不在），脚本会把**手动步骤**原样打出来，然后以非零码退出，**不会**接着去
+`policy load`。半个装好的策略比没装更糟。
+
+周期那个数**只从 manifest 的 `command.period_s` 来**，脚本不猜也不改。
+
+> `/var/lib/robot/robotd.toml` 是一个**层**：里面任何一项写错，**整个层都会被丢掉**，
+> 机器人悄悄退回 `/etc/robot/robotd.toml`，健康状态变成 degraded。
+> `/etc/robot/robotd.toml` 是底层 —— 那里写错值是**致命的**。脚本只碰前者。
+
+---
+
+## 模拟器
+
+模拟器是**另一个服务**（`microduck-sim`），这个站只跟它说两句话：给我一张渲染好的图，
+和一份这次模拟的元数据。**耦合全在 `app/sim.py` 一个文件里**，站上的其它地方不知道
+模拟器存在。
+
+`SIM_URL` 没配的话，整个站就没有模拟器这一块 —— 不是坏了，是根本没有。
+
+- **上传的预览视频是权威的。** 仓库里 `media/preview.mp4` 优先，没有才用模拟器渲染的。
+- 实时的 MJPEG **只是链过去**，页面上明写"不是真机"。
+- 元数据（摔没摔、实时倍率、最后躯干高度）**照实说**。实时倍率只说明物理跑得比真实时间快，
+  **跟动作好不好没有关系** —— 页面上就是这么写的。模拟里摔了就写"这个策略目前站不住"，
+  不粉饰。
+- 渲染出来的东西里带着 MicroDuck 的 3D 模型文件，那个是 **CC BY-NC-SA 4.0（非商用）**，
+  所以模拟预览也受它约束。页脚把这件事说清楚了。
 
 ---
 
@@ -128,16 +214,36 @@ curl -fsSL https://microduck.20231114.xyz/i.sh | sh -s -- <策略名> --dry-run
 目标机器只有 1 vCPU / 1 GB 内存：一个 uvicorn worker，SQLite，静态资源交给 nginx。
 
 ```bash
-ssh dedirock18 'bash -s' < deploy/deploy.sh
+./deploy/deploy.sh
 ```
 
-部署脚本会拉代码、建 venv、装依赖、装 systemd unit、配 nginx、签证书（certbot webroot，
-和 20231114.xyz 共用一套）、刷新一次目录。
+推 `main` 也会自动部署 —— `.github/workflows/deploy.yml` 跑的就是同一个脚本。
+
+部署脚本分两半：
+
+| 脚本 | 跑在哪 | 干什么 |
+|---|---|---|
+| `deploy/deploy.sh` | 你的机器 / CI | 把代码用 tar-over-ssh 推到 `/opt/microduck-platform/repo`，再叫服务器侧装 |
+| `deploy/setup.sh` | 服务器 | 建 venv、装依赖、换应用文件、装 systemd unit、换 nginx 配置、刷新目录 |
+
+代码**不走 `git clone`**：那台机器上没装 git，仓库又是私有的，
+让服务器自己去拉就得给它 GitHub 凭据。推过去更省事。
+
+nginx 的站点配置以 `deploy/nginx/microduck.20231114.xyz.conf` 为准 ——
+**别在服务器上直接改站点配置**，下次部署会把它覆盖掉。
 
 Cloudflare 那边要建一条 `microduck` 的 A 记录指到源站，开橙云。
 
 **记得配 `HF_TOKEN`**（放在 `/etc/microduck-platform.env`）—— 没有它，Hub 的 API 会按 IP
 限流，目录一直拉不到。公开仓库本身不需要 token，但列出仓库需要。
+仓库里配了同名 secret 的话，CI 每次部署会把它同步到服务器上（只改这一行，别的设置不动）。
+
+训练任务板的 `TASKS.json` 跟代码一起进仓库（部署时装到应用旁边）。
+它是在 `microduck_rl` 那边生成的 —— 重新生成之后拷回来再提交：
+
+```bash
+cp ../TASKS.json TASKS.json
+```
 
 ---
 
@@ -154,4 +260,14 @@ Cloudflare 那边要建一条 `microduck` 的 A 记录指到源站，开橙云�
 ## 不是官方的
 
 这是社区的站，不是 Pollen Robotics 官方的。鸭子图形是本站自己画的，
-没有搬官方 Space 的素材。上游的 Apache-2.0 代码和 CC BY-NC-SA 的模型文件各归各位。
+没有搬官方 Space 的素材。
+
+**许可不是一个东西，是好几个：**
+
+- 上游的**代码**（训练栈 `microduck_rl`、真机运行时 `microduck`）是 **Apache-2.0**。
+- MicroDuck 的 **3D 模型文件**（`src/mjlab_microduck/robot/microduck/assets/*.stl`）是
+  **CC BY-NC-SA 4.0** —— **非商用**，相同方式共享。模拟器渲染的画面里就带着它，
+  所以站上的模拟预览同样受它约束。
+- **每条策略自己的许可不一样**，逐条标在策略页上：CMU 动捕是 free for all uses，
+  自研动作可以商用；AMASS / LAFAN1 派生的不能上架。
+- 本站自己的代码另算。
