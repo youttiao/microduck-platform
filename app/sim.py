@@ -76,6 +76,22 @@ def live_url(name: str, repo: str) -> str | None:
     return f"{SIM_URL}/live/{quote(policy_id(name, repo))}.mjpg"
 
 
+def slow_url(name: str, repo: str) -> str | None:
+    """The published clip, re-encoded so the motion is readable.
+
+    The live stream is rendered as it is sent: on a one-core software
+    renderer that is a sixth of a frame per second, and a visitor watching
+    it costs ten minutes of CPU. This is the same published clip at a third
+    of the speed -- nothing is rendered, it is only re-encoded, and then it
+    is cached on disk.
+
+    Like every other address the BROWSER fetches, this is the public one.
+    """
+    if not SIM_URL:
+        return None
+    return f"{SIM_URL}/slow/{quote(policy_id(name, repo))}.mp4"
+
+
 def task_url(task_id: str) -> str | None:
     """A render for a training task that has no published policy yet.
 
@@ -549,3 +565,60 @@ def live_rate_text() -> str:
     if rate >= 1.0:
         return f"这台服务器是软件渲染的，实时流大约每秒 {rate:.1f} 帧。"
     return f"这台服务器只有一个核、还是软件渲染，实时流大约每秒 {rate:.2f} 帧。"
+
+
+# --------------------------------------------------------------------------- the slow clip
+#
+# The live stream is rendered on the fly, so on a one-core machine it is a
+# slow-motion crawl that burns CPU for every visitor. The slow clip is the
+# published preview re-encoded to 8 fps -- a third of the speed, so the
+# motion is readable, and it costs the server nothing to serve.
+#
+# It still has to be checked rather than assumed: a simulator that does not
+# have the endpoint answers 404, and a link to a 404 is worse than no link.
+
+_slow_cache: dict = {"at": 0.0, "state": "unknown"}
+_slow_lock = threading.Lock()
+SLOW_PROBE_TIMEOUT_S = float(os.environ.get("SIM_SLOW_PROBE_TIMEOUT_S", "30"))
+
+
+def slow_state() -> str:
+    """Whether the slow clip can be served: "unknown", "ok" or "unavailable"."""
+    with _slow_lock:
+        return _slow_cache["state"]
+
+
+def slow_available() -> bool:
+    return slow_state() == "ok"
+
+
+def _set_slow_state(state: str) -> None:
+    with _slow_lock:
+        _slow_cache["at"] = time.monotonic()
+        _slow_cache["state"] = state
+
+
+def probe_slow(policy_id_value: str) -> bool:
+    """Is there a /slow/<id>.mp4 the browser can actually play?
+
+    The simulator's server does not answer HEAD, so this is a GET that stops
+    at the first chunk -- enough to know the answer without pulling the
+    whole file down.
+    """
+    base = SIM_INTERNAL_URL or SIM_URL
+    if not base or not policy_id_value:
+        return False
+    url = f"{base}/slow/{quote(policy_id_value)}.mp4"
+    try:
+        with httpx.stream("GET", url, timeout=SLOW_PROBE_TIMEOUT_S) as response:
+            if response.status_code >= 400:
+                _set_slow_state("unavailable")
+                return False
+            for _ in response.iter_bytes():
+                break
+    except Exception as exc:
+        log.info("could not probe the slow clip: %s", exc)
+        _set_slow_state("unknown")
+        return False
+    _set_slow_state("ok")
+    return True

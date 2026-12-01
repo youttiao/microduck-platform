@@ -115,6 +115,12 @@ def _start_live_rate_measurement() -> None:
                     rate = sim.measure_live_rate(ids[0])
                     if rate is not None:
                         log.info("live stream: %.2f frames/s", rate)
+                    # Whether the slow clip can be served is a fact about the
+                    # simulator, not about one policy: if any policy has a
+                    # published clip to slow down, the endpoint is there.
+                    for pid in ids[:3]:
+                        if sim.probe_slow(pid):
+                            break
             except Exception as exc:
                 log.info("live rate measurement failed: %s", exc)
             time.sleep(sim.LIVE_RATE_TTL_S)
@@ -209,6 +215,14 @@ def _sim_context(entry: catalog.PolicyEntry) -> dict:
         # The live view only when the simulator will actually serve it.
         "sim_live_url": (
             sim.live_url(entry.name, entry.repo_id) if sim.live_available() else None
+        ),
+        # The slow clip: the published preview at a third of the speed, so
+        # the motion is readable. It needs a published clip to slow down and
+        # an endpoint that will serve it.
+        "sim_slow_url": (
+            sim.slow_url(entry.name, entry.repo_id)
+            if preview["available"] and sim.slow_available()
+            else None
         ),
     }
 
@@ -464,11 +478,20 @@ def api_tasks() -> dict:
 
 @app.get("/healthz")
 def healthz() -> dict:
+    ducks = db.robots()
     return {
         "ok": True,
         "catalogue": catalog.catalogue_status(),
         "simulator": {"enabled": sim.enabled()},
-        "agent": {"enabled": bool(OWNER_TOKEN), "robots": len(db.robots())},
+        "agent": {
+            "enabled": bool(OWNER_TOKEN),
+            # Every duck that was ever minted, and how many of them can
+            # still be used. A revoked token is dead -- counting it as a
+            # duck would be a lie, and this is the number someone reads
+            # when they wonder whether anything is connected.
+            "robots": len(ducks),
+            "robots_active": sum(1 for d in ducks if not d.get("revoked")),
+        },
     }
 
 

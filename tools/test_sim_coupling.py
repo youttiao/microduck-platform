@@ -129,12 +129,27 @@ def test_phase_direction() -> None:
     show("动作在交还点之前播完 -> 装得下", under["fits"] is True, under["text"])
 
 
+def test_slow_url() -> None:
+    print("6. 慢动作片段的地址")
+    sim.SIM_URL = "https://microduck.20231114.xyz/sim"
+    sim.SIM_INTERNAL_URL = "http://127.0.0.1:8791"
+    url = sim.slow_url("cmu43-walk", "youttiao/microduck-cmu43-walk")
+    show("给访客的是公网地址", (url or "").startswith("https://microduck.20231114.xyz/sim/"), str(url))
+    show("绝不是内网地址", "127.0.0.1" not in (url or ""), str(url))
+    show("路径是 /slow/", "/slow/" in (url or ""), str(url))
+
+    sim.SIM_URL = ""
+    show("没配模拟器就没有地址", sim.slow_url("x", "y") is None)
+    sim.SIM_URL = "https://microduck.20231114.xyz/sim"
+
+
 def main() -> int:
     test_preview_state()
     test_truncated()
     test_freshness()
     test_live_state()
     test_phase_direction()
+    test_slow_url()
     print()
     print("失败", failed, "项" if failed else "项 —— 全过")
     return 1 if failed else 0

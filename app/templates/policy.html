@@ -164,10 +164,17 @@
           </div>
         {% endif %}
 
-        {% if sim_live_url %}
+        {% if sim_slow_url or sim_live_url %}
           <p class="simlive">
-            <a href="{{ sim_live_url }}" target="_blank" rel="noopener">慢动作预览（不是真机）</a>
-            —— {{ sim_live_rate }}{% if policy.preview_url or sim_render_url %} 上面那段视频是快的。{% endif %}
+            {% if sim_slow_url %}
+              <a href="{{ sim_slow_url }}" target="_blank" rel="noopener">慢动作预览（不是真机）</a>
+              —— 同一段预览放成三分之一速度，看得清脚怎么落。
+            {% endif %}
+            {% if sim_live_url %}
+              {% if sim_slow_url %}<br />{% endif %}
+              <a href="{{ sim_live_url }}" target="_blank" rel="noopener">实时模拟（不是真机）</a>
+              —— {{ sim_live_rate }}
+            {% endif %}
           </p>
         {% endif %}
       </div>
