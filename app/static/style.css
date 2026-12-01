@@ -641,6 +641,58 @@ pre,
   border-radius: 5px;
 }
 
+/* The rich empty state -- what carries the site before anything is published. */
+.empty--rich {
+  text-align: left;
+  padding: 2.5rem;
+}
+
+.empty--rich h3 {
+  text-align: center;
+  font-size: 1.6rem;
+  margin-bottom: 1rem;
+}
+
+.empty__lead {
+  max-width: 44rem;
+  margin: 0 auto 2rem;
+  text-align: center;
+  color: var(--on-surface-muted);
+}
+
+.empty__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 2.5rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 2rem;
+}
+
+.empty__grid h4 {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin: 0 0 0.75rem;
+  color: var(--on-surface);
+}
+
+.empty__grid .code {
+  font-size: 0.78rem;
+  padding: 0.85rem 1rem;
+}
+
+.empty__note {
+  font-size: 0.88rem;
+  color: var(--on-surface-muted);
+  line-height: 1.7;
+}
+
+.empty__note code {
+  background: var(--surface-1);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+
 /* ---------------------------------------------------------------- detail */
 
 .detail__head {
@@ -1152,6 +1204,151 @@ pre,
 .callout__title {
   font-weight: 700;
   margin-bottom: 0.4rem;
+}
+
+/* ---------------------------------------------------------------- step checks */
+
+.step__needs {
+  font-size: 0.9rem;
+  color: var(--on-surface-muted);
+}
+
+.step__needs code {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.85em;
+}
+
+.theme-dark .step__needs code {
+  background: var(--surface-1);
+}
+
+.step__ok,
+.step__bad {
+  font-size: 0.92rem;
+  margin: 0.6rem 0 0;
+  padding-left: 1.1rem;
+  position: relative;
+}
+
+.step__ok::before,
+.step__bad::before {
+  position: absolute;
+  left: 0;
+  font-weight: 700;
+}
+
+.step__ok {
+  color: var(--on-surface-muted);
+}
+
+.step__ok::before {
+  content: "✓";
+  color: #1c8a6a;
+}
+
+.theme-dark .step__ok::before {
+  color: var(--cyan);
+}
+
+.step__bad {
+  color: var(--on-surface-muted);
+}
+
+.step__bad::before {
+  content: "✕";
+  color: var(--red);
+}
+
+.step__manual {
+  font-size: 0.88rem;
+  color: var(--on-surface-muted);
+  background: var(--card);
+  border: 1px dashed var(--rule);
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  line-height: 1.75;
+}
+
+.step__manual .manual-line {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--on-surface);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ---------------------------------------------------------------- simulator */
+
+.video__note {
+  margin: 0.6rem 0 0;
+  font-size: 0.85rem;
+  color: var(--on-surface-muted);
+}
+
+.simmeta {
+  margin-top: 1.25rem;
+  background: var(--surface-1);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 1rem 1.15rem;
+}
+
+.simmeta__head {
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.75rem;
+}
+
+.simmeta__verdict {
+  display: block;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.95rem;
+  color: var(--orange);
+  margin-top: 0.35rem;
+}
+
+.simmeta__grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.simmeta__grid dt {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.simmeta__grid dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.simmeta__caveat {
+  margin: 0.9rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.simlive {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.simlive a {
+  color: var(--cyan);
 }
 
 /* ---------------------------------------------------------------- footer */

@@ -73,6 +73,15 @@
     {% endfor %}
 
     <div class="filters__select">
+      {% if filters.tagged %}
+        <a class="pill" href="/?class={{ filters.klass }}&behaviour={{ filters.behaviour }}&walks={{ filters.walks }}"
+           aria-current="true">只看打了标签的</a>
+      {% else %}
+        <a class="pill" href="/?class={{ filters.klass }}&behaviour={{ filters.behaviour }}&walks={{ filters.walks }}&tagged=1">
+          只看打了标签的
+        </a>
+      {% endif %}
+
       <label for="f-behaviour">行为</label>
       <select id="f-behaviour" data-filter="behaviour">
         <option value="">全部</option>
@@ -130,16 +139,48 @@
         {% endfor %}
       </div>
     {% else %}
-      <div class="empty">
-        <h3>目录还是空的</h3>
-        <p>
-          策略训完之后会自动出现在这儿 —— 站点是从 Hugging Face 上带
-          <code>microduck</code> 标签的仓库里读的，不需要人工上架。
+      {# The catalogue starts empty: the account has no models yet. This state has
+         to be worth looking at, because the task board is what carries the site
+         on day one. #}
+      <div class="empty empty--rich">
+        <h3>策略目录现在还是空的</h3>
+        <p class="empty__lead">
+          这个目录不是手工维护的 —— 站点会扫 {{ HF_OWNER }} 名下带
+          <code>policy.onnx</code> 和 <code>manifest.json</code> 的仓库，
+          读它的 manifest，然后自己推出来该怎么装。
+          <strong>策略一发布就自己出现在这儿，不需要人工上架。</strong>
         </p>
-        <p>
-          想知道接下来会有什么，先看
-          <a href="/tasks" style="color: var(--yellow)">训练任务板</a>。
-        </p>
+
+        <div class="empty__grid">
+          <div>
+            <h4>仓库该长什么样</h4>
+            <pre class="code"><code>{{ HF_OWNER }}/microduck-&lt;名字&gt;/
+├── policy.onnx
+├── manifest.json
+├── media/preview.mp4
+└── README.md</code></pre>
+            <p class="empty__note">
+              卡片上带 <code>{{ HF_TAG }}</code>、<code>robotics</code>、
+              <code>reinforcement-learning</code>、<code>onnx</code> 这几个标签；
+              装槽位策略的话再加一个 <code>microduck-slot:&lt;槽位&gt;</code>。
+            </p>
+          </div>
+          <div>
+            <h4>接下来会发生什么</h4>
+            <p class="empty__note">
+              训练任务板上有 {{ counts.total }} 个可训的任务。训完一个，发布一个，
+              这儿就多一条。
+            </p>
+            <p>
+              <a class="btn" href="/tasks">去看训练任务板</a>
+            </p>
+            <p class="empty__note">
+              没有机器人也能先看：上游有个
+              <a href="https://huggingface.co/spaces/pollen-robotics/microduck-simulator" rel="noopener">官方模拟器</a>，
+              挑一个把戏，看鸭子做给你看。
+            </p>
+          </div>
+        </div>
       </div>
     {% endif %}
   </div>

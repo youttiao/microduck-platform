@@ -1,7 +1,7 @@
-"""The install-class model.
+"""The install-class model and the plan for getting a policy onto a robot.
 
 This is the part of the site that has to be exactly right, because it is what
-tells a stranger how to put a policy on a real robot.
+tells a stranger -- or a stranger's agent -- how to put a policy on a real robot.
 
 The robot runtime (`robotctl`) has one rule that decides everything: a policy
 whose manifest says `command.encoding` is `phase` or `posture_flag` is driven
@@ -13,25 +13,36 @@ that slot and it then receives the caller's live twist.
 So there are four classes, and each one installs differently:
 
     A  constant-command one-shot   policy add <name> <repo>
-    B  perpetual gait               policy load <slot> <repo>
-    C  phase-driven trick           configure (period) + policy load ground_pick <repo>
-    S  posture-flag policy          policy load sitstand <repo>
+    B  perpetual gait              policy load <slot> <repo>
+    C  phase-driven trick          set the period, then policy load ground_pick <repo>
+    S  posture-flag policy         policy load sitstand <repo>
 
-Class C carries one extra, non-obvious constraint. The daemon drives the phase
-itself, and it only ever does that for the `ground_pick` slot. The window is
-hardcoded to [0, 0.7) -- `robotd-params` has `DEFAULT_GROUND_PICK_END_PHASE = 0.7`,
-and upstream's own rehearsal script stops at `new_phase >= 0.7`. The period the
-daemon uses comes from the robot's own config (`[policy] ground_pick_period`),
-*not* from the policy's manifest, because the community manifest decoder
-parses `period_s` and then discards it. So a class C policy needs a config step
-before it can be loaded, and the site has to know that number per policy.
+Class C carries the constraint that is easiest to get wrong. The daemon drives
+the phase itself, and it only ever does that for the `ground_pick` slot. The
+window is hardcoded to [0, 0.7) -- `robotd-params` has
+`DEFAULT_GROUND_PICK_END_PHASE = 0.7`, and upstream's own rehearsal script stops
+at `new_phase >= 0.7`. The period the daemon uses comes from the robot's own
+config (`[policy] ground_pick_period`), *not* from the policy's manifest,
+because the community manifest decoder parses `period_s` and then discards it.
 
-Source of truth for all of this: PLAN.md sections 1.2 and 1.3.
+That is why the number this site prints is the manifest's `command.period_s`:
+it is the period the policy was trained against, and it is the only value that
+is safe to put in the config. The daemon will not read it out of the manifest,
+so a human (or an agent) has to copy it across -- and it must never be
+adjusted, because `ground_pick_period` has no validation at all. Zero aborts
+the phase after one tick. Negative never reaches the hand-back, so the move
+never ends and the robot stays locked in the pose. Too large feeds the network
+phase samples it never saw.
+
+Source of truth for all of this: PLAN.md sections 1.2 and 1.3, and the upstream
+sources named above.
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
+from html import escape
 
 # The robot's policy slots, exactly as `Slot::as_str()` spells them.
 SLOTS = (
@@ -49,6 +60,39 @@ PHASE_SLOT = "ground_pick"
 
 # The phase window. Hardcoded in the daemon; there is no config key for it.
 END_PHASE = 0.7
+
+# Where the robot's config layers live. The user layer is what `configure`
+# writes and what we may safely edit; the base layer is fatal if it is wrong.
+USER_CONFIG = "/var/lib/robot/robotd.toml"
+BASE_CONFIG = "/etc/robot/robotd.toml"
+
+_BOLD = re.compile(r"\*\*(.+?)\*\*")
+_CODE = re.compile(r"`([^`]+)`")
+_MARKUP_NOISE = re.compile(r"\*\*|`")
+
+
+def plain(text: str) -> str:
+    """The same text without the inline markers, for a copy-paste block.
+
+    The block is a script. A person or an agent runs it, and `**bold**` in a
+    shell comment is just noise -- worse, it reads as if the asterisks mean
+    something.
+    """
+    return _MARKUP_NOISE.sub("", str(text))
+
+
+def render_markup(text: str) -> str:
+    """Render the two inline markers these strings use: `**bold**` and `` `code` ``.
+
+    Everything else is escaped. The strings in this module carry those markers
+    because they were written to be read as prose -- they land in a Jinja
+    template, and a template renders text, not asterisks and backticks.
+    """
+    rendered = escape(str(text))
+    rendered = _CODE.sub(r"<code>\1</code>", rendered)
+    rendered = _BOLD.sub(r"<strong>\1</strong>", rendered)
+    return rendered
+
 
 CLASS_INFO: dict[str, dict[str, str]] = {
     "A": {
@@ -77,26 +121,64 @@ CLASS_INFO: dict[str, dict[str, str]] = {
     },
 }
 
-# Commands that need root on the robot.
-SUDO_COMMANDS = frozenset(
-    {
-        "policy load",
-        "policy add",
-        "policy remove",
-        "policy update",
-        "pad bind",
-        "pad reset",
-        "pad pair",
-        "account login",
-        "account logout",
-        "configure",
-    }
-)
-
 SAFETY_NOTE = (
     "第一次请把鸭子放支架上。"
     "陌生人发布的东西没有任何人验证过；真正让它敢试的是关节限位、摔倒反射和形状检查，不是这段说明。"
 )
+
+# The three ways the config can bite, in the daemon's own terms. Class C only,
+# because class C is the only class that touches the config at all.
+CONFIG_WARNINGS = (
+    f"`{USER_CONFIG}` 是一个**层**。里面任何一项写错（类型不对、值越界），"
+    f"**整个层都会被丢掉**，机器人悄悄退回 `{BASE_CONFIG}`，健康状态变成 degraded。"
+    f"一个写错的键会把你设过的其它键一起扔掉。写不认识的键只是被忽略并给个警告 —— 那是安全的错法。",
+    f"`{BASE_CONFIG}` 是底层。那里写错值是**致命的**：robotd 起不来，systemd 会反复拉它。"
+    f"**永远不要往那里写。**",
+    "`ground_pick_period` **完全没有校验**。0 会让相位一格就停，动作等于没发生；"
+    "负数让 φ 永远到不了交还控制权的那一刻，**动作不会结束，鸭子会一直卡在那个姿势里**；"
+    "比训练时大很多，策略会收到它没见过的相位样本，表现为踉跄、跛行或者摔倒。",
+)
+
+# How the daemon resolves the period, in order. Worth saying out loud: on a
+# robot where nobody has set it, the official set's period applies to our trick
+# too, and our trick will be fed the wrong phase rate.
+PERIOD_RESOLUTION = (
+    "真机按这个顺序找周期：机器人自己的配置 → **已安装的官方集合**的 manifest → "
+    "4.0 秒（走路模式）或 3.0 秒（轮滑模式）。"
+    "所以在一台谁都没设过周期的机器上，官方的周期会套到我们的把戏上 —— "
+    "策略会收到跟训练时不一样的相位速度。"
+)
+
+# The manual procedure for the one thing `i.sh` cannot always do for you.
+MANUAL_CONFIGURE = [
+    "sudo robotctl configure",
+    "  ctrl+f → 输入 ground_pick_period → Enter → 输入秒数 → Enter",
+    "  ctrl+f → 输入 allow_community → 空格 → y / Enter 存盘",
+    "  改周期时编辑器会提示需要一次 robotd reload（电机不断电），它会替你做；",
+    "  改 allow_community 时它说 updaterd 一秒内就生效，不用重启任何东西。",
+    "  改完用 robotctl configure --list 确认。",
+]
+
+
+@dataclass
+class Step:
+    """One step of an install, with what it needs, how to check it, and how it fails."""
+
+    n: int
+    title: str
+    cmd: list[str] = field(default_factory=list)
+    needs: list[str] = field(default_factory=list)
+    check: str = ""
+    on_fail: str = ""
+    manual: list[str] = field(default_factory=list)
+    kind: str = "run"
+
+    @property
+    def shell(self) -> str:
+        """The copy-pasteable line."""
+        if not self.cmd:
+            return ""
+        return " ".join(self.cmd)
 
 
 @dataclass
@@ -109,13 +191,17 @@ class InstallPlan:
     slot: str | None = None
     duration_s: float | None = None
     period_s: float | None = None
+    # The period as it must be *written*: the manifest's own digits, never
+    # re-formatted. `period_s` is the float for the API; this is the string a
+    # human or an agent puts into the robot's config.
+    period_text: str | None = None
     end_phase: float = END_PHASE
-    hold_s: float | None = None
     trigger: str = ""
     bind: str = ""
     bind_note: str = ""
-    steps: list[str] = field(default_factory=list)
+    steps: list[Step] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
     @property
     def info(self) -> dict[str, str]:
@@ -129,12 +215,45 @@ class InstallPlan:
     def label(self) -> str:
         return self.info["label"]
 
+    @property
+    def block(self) -> str:
+        """The whole thing as one block, in order, for the agent to execute.
 
-def derive_class(manifest: dict) -> str:
+        This is what an agent copies. It is complete: every path and every
+        number is already substituted, and the safety line is inside it, because
+        an agent may only carry this block.
+        """
+        lines: list[str] = []
+        for step in self.steps:
+            lines.append(f"# {step.n}. {step.title}")
+            for need in step.needs:
+                lines.append(f"#   需要：{need}")
+            if step.cmd:
+                lines.append(step.shell)
+            if step.manual:
+                lines.append("#   （做不到的时候走这个：）")
+                for manual_line in step.manual:
+                    lines.append(f"#     {manual_line}")
+            lines.append(f"#   成功标志：{plain(step.check)}")
+            lines.append(f"#   失败长这样：{plain(step.on_fail)}")
+            lines.append("")
+        lines.append(f"# 触发：{self.trigger}")
+        if self.bind:
+            lines.append(f"# 绑键：{self.bind}")
+        lines.append("#")
+        lines.append("# 安全：第一次请把鸭子放支架上。")
+        lines.append(f"# 不要改 {BASE_CONFIG} —— 那里写错值是致命的。")
+        return "\n".join(lines)
+
+
+def derive_class(manifest: dict, slot_hint: str | None = None) -> str:
     """The install class of a manifest: A, B, C or S.
 
     Mirrors the daemon's own reading of the manifest. `command.encoding` decides
-    first, because it is what `policy add` refuses on; the kind decides the rest.
+    first, because it is what `policy add` refuses on; the kind decides the
+    rest. The `microduck-slot:` tag is only a hint -- it tells us which slot a
+    gait belongs to, but the class comes from the manifest, which is the part
+    the daemon actually reads.
     """
     command = manifest.get("command") or {}
     encoding = (command.get("encoding") or "constant").strip().lower()
@@ -144,29 +263,78 @@ def derive_class(manifest: dict) -> str:
         return "C"
     if encoding == "posture_flag":
         return "S"
-    if kind == "perpetual":
+    if kind == "perpetual" or slot_hint:
         return "B"
     return "A"
 
 
-def _slot_of(manifest: dict) -> str | None:
+def _slot_of(manifest: dict, slot_hint: str | None = None) -> str | None:
     """The slot a gait belongs to.
 
-    `slot` is display-only -- the daemon never reads it, `policy load <slot>`
-    picks the slot. But we write the manifests, so we can rely on it being there.
+    `slot` in the manifest is display-only -- the daemon never reads it, the
+    `policy load <slot>` argument picks the slot. But we write the manifests, so
+    it is usually there; the `microduck-slot:<slot>` tag is the Hub's own
+    convention for the same thing and is used as the fallback.
     """
-    slot = manifest.get("slot")
-    if isinstance(slot, str) and slot.strip() in SLOTS:
-        return slot.strip()
+    for candidate in (slot_hint, manifest.get("slot")):
+        if isinstance(candidate, str) and candidate.strip() in SLOTS:
+            return candidate.strip()
     return None
 
 
-def build_plan(manifest: dict, repo: str, *, name: str | None = None, period_s: float | None = None) -> InstallPlan:
+def manifest_period(manifest: dict) -> float | None:
+    """The period the policy was trained against, from the manifest.
+
+    This is the number that goes into the robot's config. Not an estimate, not
+    something we worked out -- the value the publisher wrote.
+    """
+    command = manifest.get("command") or {}
+    value = command.get("period_s")
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        return float(value)
+    return None
+
+
+def format_number(value) -> str:
+    """A number written out exactly as it was, without rounding.
+
+    The phase period is the one number on this site that must not be
+    re-formatted: it goes into the robot's config verbatim, and `ground_pick_period`
+    has no validation at all, so a rounded value is a policy that runs at the
+    wrong phase rate. `f"{x:g}"` would turn 13.457143 into 13.4571; Python's own
+    repr is the shortest string that reads back as the same float.
+    """
+    if isinstance(value, bool):
+        return str(value)
+    if isinstance(value, int):
+        return str(value)
+    return repr(float(value))
+
+
+def manifest_period_text(manifest: dict) -> str | None:
+    """The period as the exact string it should be written as."""
+    command = manifest.get("command") or {}
+    value = command.get("period_s")
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        return format_number(value)
+    return None
+
+
+def build_plan(
+    manifest: dict,
+    repo: str,
+    *,
+    name: str | None = None,
+    period_s: float | None = None,
+    slot_hint: str | None = None,
+) -> InstallPlan:
     """Turn a manifest into the exact sequence of commands that installs it.
 
-    `period_s` is the ground_pick period in seconds. It is NOT read from the
-    manifest (the daemon discards that field) -- it comes from the site's own
-    metadata, which the training task board already carries per task.
+    `period_s` is the ground_pick period in seconds. It comes from the
+    manifest's own `command.period_s` -- the value the policy was trained
+    against, and the only value that is safe to set. The daemon discards the
+    manifest's copy and reads the robot's config instead, which is exactly why
+    this step has to exist.
     """
     command = manifest.get("command") or {}
     encoding = (command.get("encoding") or "constant").strip().lower()
@@ -174,33 +342,55 @@ def build_plan(manifest: dict, repo: str, *, name: str | None = None, period_s: 
 
     policy_name = name or manifest.get("name") or repo.rsplit("/", 1)[-1]
     policy_name = policy_name.removeprefix("microduck-")
-    klass = derive_class(manifest)
+    klass = derive_class(manifest, slot_hint)
 
     duration = manifest.get("duration_s")
     duration = float(duration) if isinstance(duration, (int, float)) else None
+
+    period = manifest_period(manifest) or period_s
+    # The manifest's digits win. `format_number` gives the shortest string that
+    # reads back as the same float, which is what an estimate needs too.
+    period_text = manifest_period_text(manifest) or (format_number(period) if period else None)
 
     plan = InstallPlan(
         klass=klass,
         name=policy_name,
         repo=repo,
         duration_s=duration,
-        period_s=period_s,
+        period_s=period,
+        period_text=period_text,
     )
 
     if klass == "A":
         plan.steps = [
-            f"sudo robotctl policy add {policy_name} {repo}",
-            f"robotctl robot do {policy_name}",
+            Step(
+                n=1,
+                title="装成一个 skill",
+                cmd=["sudo", "robotctl", "policy", "add", policy_name, repo],
+                needs=["policy.allow_community = true"],
+                check="robotctl policy list 的技能表里出现这个名字",
+                on_fail="如果它说 encoding 不是 constant，那说明这个策略不是一次性的 —— "
+                "真机会拒收标志位/相位驱动的策略。",
+            )
         ]
         plan.notes.append("装成一个 skill，和官方动作并存，不会覆盖走路策略。")
         plan.notes.append("X 键出厂是空的，可以直接绑上去。")
         if duration:
-            plan.notes.append(f"动作时长约 {duration:g} 秒，跑完自己回站姿。")
+            plan.notes.append(f"动作时长约 {format_number(duration)} 秒，跑完自己回站姿。")
 
     elif klass == "B":
-        slot = _slot_of(manifest) or "walk"
+        slot = _slot_of(manifest, slot_hint) or "walk"
         plan.slot = slot
-        plan.steps = [f"sudo robotctl policy load {slot} {repo}"]
+        plan.steps = [
+            Step(
+                n=1,
+                title=f"装进 {slot} 槽",
+                cmd=["sudo", "robotctl", "policy", "load", slot, repo],
+                needs=["policy.allow_community = true"],
+                check=f"robotctl policy list 的 {slot} 槽指向这个仓库",
+                on_fail="装失败的话原来在跑的那个不会被顶掉 —— 加载失败时旧策略还在。",
+            )
+        ]
         plan.notes.append(f"装进 {slot} 槽之后，鸭子走路这件事就换成了这个策略。")
         plan.notes.append("槽位里的策略拿的是手柄的实时转向指令 —— 这是它和一次性技巧最大的区别。")
         plan.notes.append("这个选择写在 robotd.toml 里，重启和升级都还在。")
@@ -209,33 +399,68 @@ def build_plan(manifest: dict, repo: str, *, name: str | None = None, period_s: 
 
     elif klass == "C":
         plan.slot = PHASE_SLOT
-        if period_s:
-            plan.steps = [
-                "sudo robotctl configure",
-                f"#   [policy] ground_pick_period = {period_s:g}",
-                f"sudo robotctl policy load {PHASE_SLOT} {repo}",
-            ]
-        else:
-            plan.steps = [
-                "sudo robotctl configure",
-                "#   [policy] ground_pick_period = <这个动作的周期，秒>",
-                f"sudo robotctl policy load {PHASE_SLOT} {repo}",
-            ]
+        needs_period = (
+            f"policy.ground_pick_period = {period_text}"
+            if period_text
+            else "policy.ground_pick_period"
+        )
+        period_label = f"{period_text} 秒" if period_text else "<动作的周期，秒>"
+        plan.steps = [
+            Step(
+                n=1,
+                title="设相位周期",
+                cmd=["sudo", "robotctl", "configure"],
+                needs=[needs_period],
+                check=f"sudo robotctl configure --list --json 里 policy.ground_pick_period 是 {period_label}",
+                on_fail="周期没设对的话，动作会收到跟训练时不一样的相位速度："
+                "踉跄、跛行，或者摔倒。**一个看着能动但动得不对的鸭子，是失败，不是成功。**",
+                manual=MANUAL_CONFIGURE,
+            ),
+            Step(
+                n=2,
+                title="装进 ground_pick 槽",
+                cmd=["sudo", "robotctl", "policy", "load", PHASE_SLOT, repo],
+                needs=[
+                    needs_period,
+                    "policy.allow_community = true",
+                ],
+                check="robotctl policy list 的 ground_pick 槽指向这个仓库",
+                on_fail="槽还是官方的那个，说明这一步没成 —— 先别按触发键。",
+            ),
+            Step(
+                n=3,
+                title="确认机器人没进 degraded",
+                cmd=["robotctl", "health"],
+                needs=[],
+                check="health 不报 degraded",
+                on_fail="报 degraded 说明配置层被整层丢掉了 —— 看第 1 步的警告。",
+            ),
+        ]
         plan.notes.append(
-            "相位由真机自己生成，周期得在 robotd.toml 里设 —— 策略的 manifest 里写了也不算数，"
+            "相位由真机自己生成，周期得在机器人的配置里设 —— 策略的 manifest 里写了也不算数，"
             "真机的解码器把那个字段丢掉了。"
         )
         plan.notes.append(
-            "同一时间只能装一个相位把戏：ground_pick 槽只有一个，装新的会盖掉旧的。"
+            "**周期只能填策略 manifest 里 command.period_s 那一个数，不要自己编也不要改。**"
         )
-        plan.notes.append(
-            "真机只把相位推到 0.7 就交还控制权，所以动作必须在相位的 70% 处收尾站好。"
-        )
+        plan.notes.append("同一时间只能装一个相位把戏：ground_pick 槽只有一个，装新的会盖掉旧的。")
+        plan.notes.append("真机只把相位推到 0.7 就交还控制权，所以动作必须在相位的 70% 处收尾站好。")
+        plan.warnings = list(CONFIG_WARNINGS)
 
     else:  # class S
         plan.slot = "sitstand"
-        plan.steps = [f"sudo robotctl policy load sitstand {repo}"]
+        plan.steps = [
+            Step(
+                n=1,
+                title="装进 sitstand 槽",
+                cmd=["sudo", "robotctl", "policy", "load", "sitstand", repo],
+                needs=["policy.allow_community = true"],
+                check="robotctl policy list 的 sitstand 槽指向这个仓库",
+                on_fail="装失败的话原来在跑的那个不会被顶掉。",
+            )
+        ]
         plan.notes.append("坐下/站起由真机翻标志位驱动，只能占官方的 sitstand 槽。")
+        plan.notes.append("它不能当一次性技巧装 —— policy add 会拒收标志位驱动的策略。")
 
     # How the thing gets triggered once it is installed. A skill runs when you
     # ask for it by name; a slot policy runs when the robot plays that slot,
@@ -274,9 +499,25 @@ def as_dict(plan: InstallPlan) -> dict:
         "slot": plan.slot,
         "duration_s": plan.duration_s,
         "period_s": plan.period_s,
+        "period_text": plan.period_text,
         "end_phase": plan.end_phase,
         "trigger": plan.trigger,
         "bind": plan.bind,
-        "steps": plan.steps,
+        "steps": [
+            {
+                "n": s.n,
+                "title": s.title,
+                "cmd": s.cmd,
+                "shell": s.shell,
+                "needs": s.needs,
+                "check": s.check,
+                "on_fail": s.on_fail,
+                "manual": s.manual,
+                "kind": s.kind,
+            }
+            for s in plan.steps
+        ],
         "notes": plan.notes,
+        "warnings": plan.warnings,
+        "safety": SAFETY_NOTE,
     }

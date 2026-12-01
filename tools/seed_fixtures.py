@@ -97,6 +97,7 @@ FIXTURES = [
             },
             "eval": {"license": "Apache-2.0"},
         },
+        "slot_hint": "walk",
         "meta": {
             "zh": "每一步都往一边倒，像在赌气。装上之后走路就是这个脾气。",
             "behaviour": "走路",
@@ -122,6 +123,8 @@ FIXTURES = [
             "description": "A retargeted human walk, 9.4 seconds.",
             "command": {
                 "encoding": "phase",
+                "period_s": 13.457143,
+                "end_phase": 0.7,
                 "idle": [0.0, 0.0, 0.0],
                 "twist": "相位跑在 twist.vx / twist.vy",
                 "head": "unused (zeros)",
@@ -208,7 +211,23 @@ def main() -> int:
 
     for fixture in FIXTURES:
         repo_id = fixture["repo_id"]
-        db.cache_put(repo_id, fixture["manifest"], [])
+        tags = ["microduck", "robotics", "reinforcement-learning", "onnx"]
+        slot_hint = fixture.get("slot_hint")
+        if slot_hint:
+            tags.append(f"microduck-slot:{slot_hint}")
+        db.cache_put(
+            repo_id,
+            fixture["manifest"],
+            {
+                "files": ["policy.onnx", "manifest.json", "README.md"],
+                "tags": tags,
+                "front_matter_tags": tags,
+                "slot_hint": slot_hint,
+                "library_name": "microduck",
+                "kind": "model",
+                "preview": None,
+            },
+        )
         db.set_policy_meta(repo_id, **fixture["meta"])
 
     print(f"写了 {len(FIXTURES)} 条测试策略：")

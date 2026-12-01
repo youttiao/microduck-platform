@@ -52,7 +52,7 @@
                   <span class="task__class task__class--{{ t.klass|lower }}">{{ t.klass }}</span>
                   <span>{{ t.behaviour }}</span>
                   <span>约 {{ t.est_hours }}</span>
-                  {% if href %}<span class="task__live">已上架</span>{% endif %}
+                  {% if href %}<a class="task__live" href="{{ href }}">已上架</a>{% endif %}
                 </div>
                 {% if t.klass == 'C' and t.ground_pick_period_s %}
                   <div class="task__meta">
@@ -60,6 +60,17 @@
                   </div>
                 {% endif %}
                 <div class="task__cmd">{{ t.train_command }}</div>
+                <div class="task__meta">
+                  {% if href %}
+                    <a class="task__live" href="{{ href }}">已上架</a>
+                  {% elif sim_enabled %}
+                    <a class="task__live" href="{{ sim_task_url(t.task_id) }}" target="_blank" rel="noopener">
+                      先看看模拟
+                    </a>
+                  {% else %}
+                    <span class="task__none">尚无预览</span>
+                  {% endif %}
+                </div>
               {% if href %}
                 </a>
               {% else %}
@@ -116,7 +127,7 @@
           推成一个 Hugging Face 仓库。
         </p>
         <pre class="code" style="margin-top: 1rem"><code>uv run publish --from-run-dir logs\rsl_rl\&lt;run&gt; \
-  --repo youttiao/microduck-&lt;name&gt;</code></pre>
+  --repo {{ HF_OWNER }}/microduck-&lt;name&gt;</code></pre>
       </div>
     </div>
 

@@ -16,10 +16,20 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+import markupsafe
 
-from . import catalog, db, tasks
-from .config import BASE_DIR, SITE_ORIGIN
-from .policy import CLASS_INFO, SLOTS, SAFETY_NOTE
+from . import catalog, db, sim, tasks
+from .config import BASE_DIR, HF_OWNER, HF_TAG, SITE_ORIGIN
+from .policy import (
+    CLASS_INFO,
+    END_PHASE,
+    PERIOD_RESOLUTION,
+    SAFETY_NOTE,
+    SLOTS,
+    as_dict,
+    manifest_period,
+    render_markup,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("platform")
@@ -48,6 +58,19 @@ templates.env.globals["SITE_ORIGIN"] = SITE_ORIGIN
 templates.env.globals["CLASS_INFO"] = CLASS_INFO
 templates.env.globals["SLOTS"] = SLOTS
 templates.env.globals["SAFETY_NOTE"] = SAFETY_NOTE
+templates.env.globals["HF_OWNER"] = HF_OWNER
+templates.env.globals["HF_TAG"] = HF_TAG
+templates.env.globals["PERIOD_RESOLUTION"] = PERIOD_RESOLUTION
+templates.env.globals["END_PHASE"] = END_PHASE
+templates.env.globals["sim_task_url"] = sim.task_url
+
+# `**bold**` and `` `code` `` in the prose that comes from app/policy.py. The
+# filter escapes everything else, so it is safe on any string.
+def _markup_filter(text: str) -> markupsafe.Markup:
+    return markupsafe.Markup(render_markup(text))
+
+
+templates.env.filters["markup"] = _markup_filter
 
 app.mount("/assets", StaticFiles(directory=str(STATIC_DIR)), name="assets")
 
@@ -72,6 +95,7 @@ def _base_context(request: Request, **extra: Any) -> dict:
         "nav": "catalogue",
         "counts": tasks.counts(),
         "catalogue_status": catalog.catalogue_status(),
+        "sim_enabled": sim.enabled(),
     }
     context.update(extra)
     return context
@@ -85,15 +109,35 @@ def _find_policy(name: str) -> catalog.PolicyEntry | None:
 
 
 def _period_for(entry: catalog.PolicyEntry) -> float | None:
-    """The ground_pick_period a phase policy needs.
+    """The ground_pick_period this policy needs.
 
-    The robot reads it from its own config, not from the manifest -- the robot's
-    manifest decoder parses `period_s` and then throws it away. We know the
-    number because the training task board carries it per task.
+    The manifest's own `command.period_s` first: that is the period the policy
+    was trained against, and the only value that is safe to set. The daemon
+    discards the manifest's copy and reads the robot's config instead, which is
+    exactly why this number has to travel from the manifest to the config.
+
+    The task board's figure is the fallback, for a task with no published
+    policy yet.
     """
+    from_manifest = manifest_period(entry.manifest)
+    if from_manifest:
+        return from_manifest
     if entry.meta.get("period_s"):
         return float(entry.meta["period_s"])
     return tasks.period_for(entry.task_id)
+
+
+def _sim_context(entry: catalog.PolicyEntry) -> dict:
+    """What the simulator can tell us about this policy, if anything."""
+    if not sim.enabled():
+        return {}
+    meta = sim.meta_for(entry.name, entry.repo_id)
+    return {
+        "sim_meta": meta,
+        "sim_verdict": sim.verdict(meta),
+        "sim_render_url": sim.render_url(entry.name, entry.repo_id),
+        "sim_live_url": sim.live_url(entry.name, entry.repo_id),
+    }
 
 
 # --------------------------------------------------------------------------- pages
@@ -107,6 +151,7 @@ def index(request: Request) -> HTMLResponse:
     klass = (request.query_params.get("class") or "").strip().upper()
     behaviour = (request.query_params.get("behaviour") or "").strip()
     walks = (request.query_params.get("walks") or "").strip()
+    tagged_only = request.query_params.get("tagged") == "1"
 
     if klass:
         entries = [e for e in entries if e.klass == klass]
@@ -114,6 +159,8 @@ def index(request: Request) -> HTMLResponse:
         entries = [e for e in entries if (e.meta.get("behaviour") or "") == behaviour]
     if walks:
         entries = [e for e in entries if _walks_class(e) == walks]
+    if tagged_only:
+        entries = [e for e in entries if e.tagged]
 
     behaviours = sorted({e.meta.get("behaviour") for e in entries if e.meta.get("behaviour")})
     return templates.TemplateResponse(
@@ -124,7 +171,13 @@ def index(request: Request) -> HTMLResponse:
             nav="catalogue",
             policies=entries,
             behaviours=behaviours,
-            filters={"klass": klass, "behaviour": behaviour, "walks": walks},
+            filters={
+                "klass": klass,
+                "behaviour": behaviour,
+                "walks": walks,
+                "tagged": tagged_only,
+            },
+            total_policies=len(catalog.load_catalogue()),
         ),
     )
 
@@ -159,18 +212,18 @@ def policy_detail(request: Request, name: str) -> HTMLResponse:
         )
     period = _period_for(entry)
     plan = entry.plan(period_s=period)
-    return templates.TemplateResponse(
+    context = _base_context(
         request,
-        "policy.html",
-        _base_context(
-            request,
-            nav="catalogue",
-            policy=entry,
-            plan=plan,
-            period=period,
-            install_block=_install_block(plan, period),
-        ),
+        nav="catalogue",
+        policy=entry,
+        plan=plan,
+        period=period,
+        period_text=plan.period_text,
+        period_from_manifest=manifest_period(entry.manifest) is not None,
+        block=plan.block,
+        **_sim_context(entry),
     )
+    return templates.TemplateResponse(request, "policy.html", context)
 
 
 @app.get("/tasks", response_class=HTMLResponse)
@@ -222,21 +275,62 @@ def api_policy(name: str) -> dict:
         return {"error": f"没有这个策略：{name}"}
     period = _period_for(entry)
     plan = entry.plan(period_s=period)
-    payload = {
-        "repo": plan.repo,
-        "name": plan.name,
-        "class": plan.klass,
-        "label": plan.label,
-        "slot": plan.slot,
-        "period_s": plan.period_s,
-        "steps": plan.steps,
-        "trigger": plan.trigger,
-        "bind": plan.bind,
-        "notes": plan.notes,
+    payload = as_dict(plan)
+    payload["site"] = SITE_ORIGIN
+    payload["block"] = plan.block
+    return payload
+
+
+@app.get("/api/policy/{name}/install.json")
+def api_policy_install(name: str) -> dict:
+    """The install plan as JSON, for an agent that will execute it.
+
+    Deliberately shaped for a machine rather than for a page: the commands are
+    argv arrays, every step carries its preconditions, its success check and
+    what failure looks like, and the safety line is inside the plan rather than
+    in the prose around it.
+    """
+    entry = _find_policy(name)
+    if entry is None:
+        return {"error": f"没有这个策略：{name}"}
+    period = _period_for(entry)
+    plan = entry.plan(period_s=period)
+    data = as_dict(plan)
+    return {
+        "policy": {
+            "name": plan.name,
+            "repo": plan.repo,
+            "install_class": plan.klass,
+            "install_class_label": plan.label,
+            "slot": plan.slot,
+            "duration_s": plan.duration_s,
+            "period_s": plan.period_s,
+            # The exact string to write into the robot's config. Do not
+            # reconstruct it from `period_s` -- that is how a period gets
+            # rounded and the policy ends up running at the wrong phase rate.
+            "period_text": plan.period_text,
+            "end_phase": plan.end_phase,
+            "trigger": plan.trigger,
+            "bind": plan.bind,
+        },
+        "steps": data["steps"],
+        "verify": [
+            {
+                "cmd": ["sudo", "robotctl", "configure", "--list", "--json"],
+                "expect": "policy.ground_pick_period",
+                # The exact digits. An agent that re-derives this from a float
+                # will round it, and a rounded period is a policy running at
+                # the wrong phase rate.
+                "expect_value": plan.period_text if plan.klass == "C" else None,
+            },
+            {"cmd": ["robotctl", "health"], "expect": "not degraded"},
+        ],
+        "warnings": data["warnings"],
         "safety": SAFETY_NOTE,
+        "notes": data["notes"],
+        "block": plan.block,
         "site": SITE_ORIGIN,
     }
-    return payload
 
 
 @app.get("/api/catalogue")
@@ -252,6 +346,7 @@ def api_catalogue() -> dict:
                 "description": e.description,
                 "duration_s": e.manifest.get("duration_s"),
                 "slot": e.plan().slot,
+                "tagged": e.tagged,
             }
             for e in entries
         ],
@@ -278,68 +373,14 @@ def api_tasks() -> dict:
 
 @app.get("/healthz")
 def healthz() -> dict:
-    return {"ok": True, "catalogue": catalog.catalogue_status()}
+    return {
+        "ok": True,
+        "catalogue": catalog.catalogue_status(),
+        "simulator": {"enabled": sim.enabled()},
+    }
 
 
-# --------------------------------------------------------------------------- install blocks
-
-
-def _install_block(plan, period: float | None) -> list[dict]:
-    """The steps a visitor copies, split into the parts they actually paste.
-
-    The configure step is separate because it is a TUI, not a command you can
-    paste -- telling someone to run `sudo robotctl configure` and then showing
-    the exact line to set is the difference between them doing it and not.
-    """
-    steps: list[dict] = []
-    if plan.klass == "C":
-        steps.append(
-            {
-                "kind": "configure",
-                "title": "第一步 · 设相位周期",
-                "body": f"周期是 {period:g} 秒。这个数字不在策略里 —— 真机的解码器会把它丢掉，"
-                f"只认机器人自己的配置。",
-                "command": f"sudo robotctl configure",
-                "toml": f"[policy]\nground_pick_period = {period:g}",
-            }
-        )
-        steps.append(
-            {
-                "kind": "install",
-                "title": "第二步 · 装进 ground_pick 槽",
-                "body": "装上就替换掉官方的 ground_pick。同一个槽只能装一个相位把戏。",
-                "command": f"sudo robotctl policy load ground_pick {plan.repo}",
-            }
-        )
-    elif plan.klass == "B":
-        steps.append(
-            {
-                "kind": "install",
-                "title": "装进槽位",
-                "body": f"装进 {plan.slot} 槽。这个选择写在 robotd.toml 里，重启和升级都还在。",
-                "command": f"sudo robotctl policy load {plan.slot} {plan.repo}",
-            }
-        )
-    elif plan.klass == "S":
-        steps.append(
-            {
-                "kind": "install",
-                "title": "装进 sitstand 槽",
-                "body": "坐下/站起由真机翻标志位驱动，只能占官方的 sitstand 槽。"
-                "它不能当一次性技巧装 —— policy add 会拒收标志位驱动的策略。",
-                "command": f"sudo robotctl policy load sitstand {plan.repo}",
-            }
-        )
-    else:
-        steps.append(
-            {
-                "kind": "install",
-                "title": "装成一个 skill",
-                "body": "skill 和官方动作并存，不会覆盖走路策略。",
-                "command": f"sudo robotctl policy add {plan.name} {plan.repo}",
-            }
-        )
-    return steps
+# --------------------------------------------------------------------------- errors
 
 
 @app.exception_handler(404)

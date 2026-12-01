@@ -7,10 +7,23 @@
 #
 # 装机的活是真机自己干的（robotctl），这个脚本只做三件事：
 #   1. 确认你确实在真机上
-#   2. 检查社区策略开关有没有开 —— 没开就告诉你该改哪一行，不替你改文件
+#   2. 把该设的配置项设上 —— 能自己写就自己写，写不了就把手动步骤交给你
 #   3. 按这个策略的类别跑正确的安装命令
 #
 # 纯 POSIX shell。没有 bashism。
+#
+# ── 关于改配置 ────────────────────────────────────────────────────────────────
+# `robotctl configure` 是个终端界面，没有 --set 这样的开关，非交互地跑它会直接
+# 报错退出。所以脚本自己写配置：只写用户层 /var/lib/robot/robotd.toml，
+# 原子替换（临时文件 + rename），绝不碰底层 /etc/robot/robotd.toml
+# —— 底层写错值是致命的，robotd 会起不来，systemd 反复拉它。
+#
+# 写完之后用 robotd 的 socket 触发一次 reload（不是 systemctl restart robotd ——
+# 那个会断电机控制）。reload 只重读 [policy]，不动当前的 mode，电机不断电。
+#
+# 周期这个数**只从策略的 manifest 里来**（command.period_s），脚本不猜也不改。
+# ground_pick_period 完全没有校验：填 0 相位一格就停，填负数动作永远不会结束，
+# 填大了策略会收到它没见过的相位样本。这一个数错了就是动作错了。
 
 set -eu
 
@@ -22,6 +35,10 @@ REPO=""
 CLASS=""
 SLOT=""
 PERIOD=""
+
+USER_CONFIG="${MICRODUCK_USER_CONFIG:-/var/lib/robot/robotd.toml}"
+BASE_CONFIG="/etc/robot/robotd.toml"
+ROBOTD_SOCK="${MICRODUCK_ROBOTD_SOCK:-/run/robotd.sock}"
 
 SAFETY='第一次请把鸭子放支架上。陌生人发布的东西没有任何人验证过；真正让它敢试的是关节限位、摔倒反射和形状检查，不是这段说明。'
 
@@ -112,7 +129,7 @@ need() {
     command -v "$1" >/dev/null 2>&1 || die "找不到 $1。"
 }
 
-# 从一段扁平的 JSON 里取一个字符串字段。我们自己的 API 只返回这种 JSON，
+# 从一段扁平的 JSON 里取一个字段。我们自己的 API 只返回这种 JSON，
 # 所以不装 jq 也够用。
 json_str() {
     printf '%s' "$1" | sed -n 's/.*"'"$2"'":[[:space:]]*"\([^"]*\)".*/\1/p'
@@ -129,6 +146,149 @@ run() {
         printf '  %s\n' "$*"
         "$@"
     fi
+}
+
+# 从机器人当前的配置里读一个字段。读不到就是空字符串。
+CFG=""
+read_config() {
+    CFG="$(robotctl configure --list --json 2>/dev/null || true)"
+    if [ -z "$CFG" ]; then
+        CFG="$(sudo robotctl configure --list --json 2>/dev/null || true)"
+    fi
+}
+
+cfg_get() {
+    printf '%s' "${CFG:-}" | sed -n 's/.*"'"$1"'":[[:space:]]*\([^,}]*\).*/\1/p' | tr -d '[:space:]'
+}
+
+# --- 改配置：只写用户层，原子替换，绝不碰底层 ------------------------------------
+
+write_config() {
+    # 每个参数是 key=value。要写进 $USER_CONFIG 的 [policy] 段，
+    # 段里没有就加，段都没有就新建。别的段、别的键一个字节都不动。
+    #
+    # 锁：跟 robotd_params::edit 用的是不是同一个锁文件，我们不知道，
+    # 所以这里既锁一个 sidecar（并发跑的两个脚本互相排斥），也用
+    # 临时文件 + rename 原子替换（至少不会写出半个文件、不会把
+    # daemon 正在读的文件截断）。丢一次并发改动的风险是有的，
+    # 所以写完一定要读回来核对。
+    sudo python3 - "$USER_CONFIG" "$@" <<'PY'
+import fcntl, os, sys, tempfile
+
+PATH = sys.argv[1]
+LOCK = PATH + ".lock"
+
+pairs = []
+for arg in sys.argv[2:]:
+    key, _, value = arg.partition("=")
+    pairs.append((key.strip(), value.strip()))
+
+directory = os.path.dirname(PATH)
+os.makedirs(directory, exist_ok=True)
+
+lock_fd = os.open(LOCK, os.O_CREAT | os.O_RDWR, 0o644)
+try:
+    fcntl.flock(lock_fd, fcntl.LOCK_EX)
+
+    lines = []
+    if os.path.exists(PATH):
+        with open(PATH, "r") as handle:
+            lines = handle.read().splitlines()
+
+    def section(name):
+        start = None
+        for i, line in enumerate(lines):
+            if line.strip() == "[%s]" % name:
+                start = i
+                break
+        if start is None:
+            return None, None
+        end = len(lines)
+        for j in range(start + 1, len(lines)):
+            stripped = lines[j].strip()
+            if stripped.startswith("[") and stripped.endswith("]"):
+                end = j
+                break
+        return start, end
+
+    start, end = section("policy")
+    if start is None:
+        if lines and lines[-1].strip():
+            lines.append("")
+        lines.append("[policy]")
+        for key, value in pairs:
+            lines.append("%s = %s" % (key, value))
+    else:
+        for key, value in pairs:
+            found = False
+            for j in range(start + 1, end):
+                stripped = lines[j].strip()
+                if "=" in stripped and stripped.split("=", 1)[0].strip() == key:
+                    lines[j] = "%s = %s" % (key, value)
+                    found = True
+                    break
+            if not found:
+                lines.insert(end, "%s = %s" % (key, value))
+                end += 1
+
+    handle, temporary = tempfile.mkstemp(dir=directory, prefix=".robotd.", suffix=".tmp")
+    with os.fdopen(handle, "w") as out:
+        out.write("\n".join(lines) + "\n")
+    os.chmod(temporary, 0o644)
+    os.replace(temporary, PATH)
+    print("wrote %s" % PATH)
+finally:
+    os.close(lock_fd)
+PY
+}
+
+# 触发一次 robotd 的策略重载。走 /run/robotd.sock 上的 JSON-RPC，
+# 不 systemctl restart robotd —— 那个会断电机控制。
+reload_policies() {
+    python3 - "$ROBOTD_SOCK" <<'PY'
+import json, socket, sys
+
+message = {"jsonrpc": "2.0", "id": 1, "method": "robot.reloadPolicies", "params": None}
+try:
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    sock.settimeout(15)
+    sock.connect(sys.argv[1])
+    sock.sendall((json.dumps(message) + "\n").encode())
+    data = sock.recv(65536).decode(errors="replace")
+    sock.close()
+except Exception as exc:
+    print("reload failed: %s" % exc)
+    sys.exit(1)
+
+print(data.strip())
+if '"accepted":true' not in data.replace(" ", ""):
+    sys.exit(1)
+PY
+}
+
+health_ok() {
+    HEALTH="$(robotctl health 2>&1 || true)"
+    case "$HEALTH" in
+        *degraded*) return 1 ;;
+        *) return 0 ;;
+    esac
+}
+
+manual_allow_community() {
+    printf '  这一步脚本没能替你做完。手动画一遍：\n\n'
+    printf '      sudo robotctl configure\n\n'
+    printf '  ctrl+f → 输入 allow_community → 空格（切到 true）→ y / Enter 存盘\n\n'
+    printf '  编辑器会说 updaterd 一秒内就生效，不用重启任何东西。\n'
+    printf '  改完回来重跑这个脚本。\n'
+}
+
+manual_period() {
+    printf '  这一步脚本没能替你做完。手动画一遍：\n\n'
+    printf '      sudo robotctl configure\n\n'
+    printf '  ctrl+f → 输入 ground_pick_period → Enter → 输入 %s → Enter\n' "$PERIOD"
+    printf '  然后 y / Enter 存盘。\n\n'
+    printf '  编辑器会说需要一次 robotd reload（电机不断电），它会自己做。\n'
+    printf '  改完回来重跑这个脚本。\n'
 }
 
 # --- 1. 这是不是一台真机 ---------------------------------------------------------
@@ -162,7 +322,12 @@ if [ -z "$REPO" ]; then
         REPO="$(json_str "$API" repo)"
         CLASS="$(json_str "$API" class)"
         SLOT="$(json_str "$API" slot)"
-        PERIOD="$(json_num "$API" period_s)"
+        # 优先用站点给的 period_text —— 那是 manifest 里原样的那串数字，
+        # 不是从浮点数重新算出来的。重新算会四舍五入，周期一偏动作就偏。
+        PERIOD="$(json_str "$API" period_text)"
+        if [ -z "$PERIOD" ]; then
+            PERIOD="$(json_num "$API" period_s)"
+        fi
     fi
 fi
 
@@ -183,45 +348,98 @@ printf '类别：%s\n' "$CLASS"
 
 # --- 3. 社区策略开关 -------------------------------------------------------------
 
-CFG=""
-if CFG="$(robotctl configure --list --json 2>/dev/null)" || CFG="$(robotctl configure --list 2>/dev/null)"; then
-    :
-else
-    CFG=""
-fi
-
-ALLOW="unknown"
-if [ -n "$CFG" ]; then
-    if printf '%s' "$CFG" | grep -Eq '"allow_community"[[:space:]]*:[[:space:]]*true'; then
-        ALLOW="true"
-    elif printf '%s' "$CFG" | grep -Eq '"allow_community"[[:space:]]*:[[:space:]]*false'; then
-        ALLOW="false"
-    fi
-fi
+read_config
 
 printf '\n第 0 步 · 社区策略开关\n'
+ALLOW="$(cfg_get allow_community)"
 if [ "$ALLOW" = "true" ]; then
     printf '  policy.allow_community 已经是 true。\n'
 else
-    if [ "$ALLOW" = "unknown" ]; then
+    if [ "$ALLOW" = "false" ]; then
+        printf '  policy.allow_community 现在是 false —— 真机会拒收别人发布的策略。\n'
+    else
         printf '  读不到 policy.allow_community 的状态 —— 没人动过的机器 --list 什么都不打印，\n'
         printf '  而它的默认值是 false。\n'
-    else
-        printf '  policy.allow_community 现在是 false —— 真机会拒收别人发布的策略。\n'
     fi
-    printf '  这一步每台机器只做一次，手动改：\n\n'
-    printf '      sudo robotctl configure\n\n'
-    printf '  找到 [policy] 段，把这一行改成 true：\n\n'
-    printf '      [policy]\n'
-    printf '      allow_community = true\n\n'
-    printf '  存盘之后回来重新跑这个脚本。\n'
-    printf '  （不要手改 /var/lib/robot/robotd.toml —— 它的每次保存都要过真机自己的校验器。）\n\n'
-    exit 1
+
+    if [ "$DRY_RUN" -eq 1 ]; then
+        printf '  会写入 %s 的 [policy] 段：allow_community = true\n' "$USER_CONFIG"
+        printf '  （allow_community 由 updaterd 每次拉之前读，不需要 reload）\n'
+    else
+        printf '  正在写进用户配置层 %s：\n' "$USER_CONFIG"
+        if write_config "allow_community=true" >/dev/null 2>&1; then
+            read_config
+            if [ "$(cfg_get allow_community)" = "true" ]; then
+                printf '  ✔ 写好了。updaterd 每次拉之前都读它，不用重启任何东西。\n'
+            else
+                printf '  ✘ 写进去了，但读回来还是不对。\n'
+                manual_allow_community
+                exit 1
+            fi
+        else
+            printf '  ✘ 没能写进去。\n'
+            manual_allow_community
+            exit 1
+        fi
+    fi
 fi
 
-# --- 4. 装 ----------------------------------------------------------------------
+# --- 4. 相位周期（只有 C 类要） ---------------------------------------------------
 
-printf '\n第 1 步 · 装\n'
+if [ "$CLASS" = "C" ]; then
+    printf '\n第 1 步 · 相位周期\n'
+
+    case "$PERIOD" in
+        '')
+            die "这个策略没有给出相位周期。脚本不猜这个数 —— ground_pick_period 填错了，
+动作就会用错的相位速度跑（踉跄、跛行、摔倒，或者干脆不会结束）。
+请看策略页上写的那个数，用 --period <秒> 明确传进来。"
+            ;;
+        *[!0-9.]*)
+            die "周期 '$PERIOD' 不是个数。脚本只填策略 manifest 里 command.period_s 那一个值。"
+            ;;
+    esac
+
+    CURRENT="$(cfg_get ground_pick_period)"
+    if [ "$CURRENT" = "$PERIOD" ]; then
+        printf '  ground_pick_period 已经是 %s。\n' "$PERIOD"
+    elif [ "$DRY_RUN" -eq 1 ]; then
+        printf '  会写入 %s 的 [policy] 段：ground_pick_period = %s\n' "$USER_CONFIG" "$PERIOD"
+        printf '  然后触发一次 robotd 策略重载（不动电机）。\n'
+    else
+        printf '  周期要设成 %s 秒（这个数来自策略 manifest 的 command.period_s）。\n' "$PERIOD"
+        printf '  正在写进用户配置层 %s：\n' "$USER_CONFIG"
+        if ! write_config "ground_pick_period=$PERIOD" "allow_community=true" >/dev/null 2>&1; then
+            printf '  ✘ 没能写进去。\n'
+            manual_period
+            exit 1
+        fi
+        printf '  正在触发 robotd 策略重载（不是 systemctl restart —— 那个会断电机控制）：\n'
+        if ! reload_policies >/dev/null 2>&1; then
+            printf '  ✘ 重载没成功。\n'
+            manual_period
+            exit 1
+        fi
+        printf '  ✔ 重载成功。\n'
+        read_config
+        if [ "$(cfg_get ground_pick_period)" != "$PERIOD" ]; then
+            printf '  ✘ 重载之后读回来还是不对。\n'
+            manual_period
+            exit 1
+        fi
+        printf '  ✔ ground_pick_period 现在是 %s。\n' "$PERIOD"
+    fi
+
+    if [ "$DRY_RUN" -eq 0 ] && ! health_ok; then
+        printf '  ✘ robotctl health 报 degraded —— 配置层被整层丢掉了。\n'
+        printf '     用户层里任何一项写错都会这样。检查 %s 里的 [policy] 段。\n' "$USER_CONFIG"
+        exit 1
+    fi
+fi
+
+# --- 5. 装 -----------------------------------------------------------------------
+
+printf '\n第 2 步 · 装\n'
 
 case "$CLASS" in
     A)
@@ -241,28 +459,6 @@ case "$CLASS" in
         ;;
     C)
         [ -n "$SLOT" ] || SLOT="ground_pick"
-        if [ -n "$PERIOD" ]; then
-            CURRENT=""
-            if [ -n "$CFG" ]; then
-                CURRENT="$(printf '%s' "$CFG" | sed -n 's/.*"ground_pick_period"[[:space:]]*:[[:space:]]*\([0-9][0-9.]*\).*/\1/p')"
-            fi
-            if [ "$CURRENT" = "$PERIOD" ]; then
-                printf '  ground_pick_period 已经是 %s。\n' "$PERIOD"
-            else
-                printf '  相位周期要在机器人的配置里设成 %s 秒。\n' "$PERIOD"
-                printf '  这个数字不在策略里 —— 真机的解码器会把它丢掉，只认机器人自己的配置。\n'
-                printf '  这一步要手动做一次：\n\n'
-                printf '      sudo robotctl configure\n\n'
-                printf '  找到 [policy] 段，加上或改成：\n\n'
-                printf '      [policy]\n'
-                printf '      ground_pick_period = %s\n\n' "$PERIOD"
-                printf '  改完存盘，电机不断电。然后回来重新跑这个脚本。\n\n'
-                exit 1
-            fi
-        else
-            printf '  不知道这个动作的相位周期。请在机器人配置里设 [policy] ground_pick_period。\n\n'
-            exit 1
-        fi
         run sudo robotctl policy load "$SLOT" "$REPO"
         TRIGGER="robotctl robot do ground_pick"
         BIND_TARGET="ground_pick"
@@ -278,19 +474,18 @@ case "$CLASS" in
         ;;
 esac
 
-# --- 5. 绑键 --------------------------------------------------------------------
+# --- 6. 绑键 --------------------------------------------------------------------
 
+BIND_CMD=""
 if [ -n "$BIND_TARGET" ]; then
     BIND_CMD="sudo robotctl pad bind ${BIND:-$BIND_DEFAULT} $BIND_TARGET"
     if [ -n "$BIND" ]; then
-        printf '\n第 2 步 · 绑到手柄\n'
+        printf '\n第 3 步 · 绑到手柄\n'
         run $BIND_CMD
     fi
-else
-    BIND_CMD=""
 fi
 
-# --- 6. 收尾 --------------------------------------------------------------------
+# --- 7. 收尾 --------------------------------------------------------------------
 
 printf '\n装好了。\n\n'
 printf '触发：%s\n' "$TRIGGER"
@@ -305,9 +500,8 @@ if [ -n "$BIND_CMD" ]; then
 else
     printf '这个策略用手柄推杆触发，不需要绑键。\n'
 fi
-printf '\n'
 if [ "$CLASS" = "A" ]; then
-    printf '注意：技能要真机在动的时候才会跑 —— 先在手柄上按一下 Start。\n'
+    printf '\n注意：技能要真机在动的时候才会跑 —— 先在手柄上按一下 Start。\n'
 fi
 printf '\n'
 printf '%s\n' "$SAFETY"

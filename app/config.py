@@ -7,11 +7,17 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# The Hugging Face account whose tagged repos make up the catalogue.
+# The Hugging Face account whose repos make up the catalogue. Every repo id we
+# show or hand to `robotctl` is built from this one constant.
 HF_OWNER = os.environ.get("HF_OWNER", "youttiao")
-# Repos must carry this tag to be listed as policies.
+# The tag our publisher puts on a policy repo. Whether a repo counts as a
+# policy is decided by its files, not by this tag -- but the tag is what makes a
+# policy findable from the Hub itself, and `microduck-slot:<slot>` says which
+# robot slot a slot policy belongs to.
 HF_TAG = os.environ.get("HF_TAG", "microduck")
-# Optional. Only needed once private (paid) policies exist; public repos need nothing.
+# Optional. Only needed once private (paid) policies exist; public repos need
+# nothing -- but the Hub rate-limits anonymous API callers by IP, so without a
+# token the catalogue stays empty.
 HF_TOKEN = os.environ.get("HF_TOKEN", "") or None
 
 HF_API = "https://huggingface.co"
@@ -36,6 +42,14 @@ DB_PATH = Path(os.environ.get("DB_PATH", BASE_DIR / "data" / "platform.db"))
 
 # Where the site is served from, used to build the i.sh one-liner.
 SITE_ORIGIN = os.environ.get("SITE_ORIGIN", "https://microduck.20231114.xyz")
+
+# The simulator service (a separate repo, microduck-sim). It renders a policy
+# ONNX to video server-side, so the catalogue can show what a policy does even
+# before anybody uploads a preview clip. Optional -- the site works with no
+# simulator at all, which is how it launches.
+SIM_URL = os.environ.get("SIM_URL", "").rstrip("/")
+# How long we wait for the simulator to answer before giving up on it.
+SIM_TIMEOUT_S = float(os.environ.get("SIM_TIMEOUT_S", "25"))
 
 # The port the app binds. Loopback only; nginx fronts it.
 PORT = int(os.environ.get("PORT", "8790"))

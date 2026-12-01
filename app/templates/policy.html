@@ -12,6 +12,9 @@
       {% if policy.meta.get('behaviour') %}
         <span class="badge badge--outline">{{ policy.meta.get('behaviour') }}</span>
       {% endif %}
+      {% if not policy.tagged %}
+        <span class="badge badge--outline">没打标签</span>
+      {% endif %}
     </div>
     <p class="lede">{{ policy.description or '这条策略还没有人写说明。' }}</p>
   </div>
@@ -21,16 +24,66 @@
   <div class="wrap">
     <div class="detail__grid">
       <div>
+        {# The uploaded preview is authoritative: it was rendered by the same
+           code path the publisher uses, so it cannot drift from the released
+           artifact. The simulator's on-demand render is the fallback. #}
         {% if policy.preview_url %}
           <video class="video" src="https://huggingface.co/{{ policy.repo_id }}/resolve/main/{{ policy.preview_url }}"
                  muted loop autoplay playsinline controls preload="metadata"></video>
+          <p class="video__note">上传的预览视频。</p>
+        {% elif sim_render_url %}
+          <video class="video" src="{{ sim_render_url }}"
+                 muted loop autoplay playsinline controls preload="metadata"></video>
+          <p class="video__note">这是模拟器渲染的，<strong>不是真机</strong>。</p>
         {% else %}
           <div class="video video--empty">
             <div>
-              <p style="margin: 0 0 0.4rem">还没有预览视频。</p>
-              <p style="margin: 0; font-size: 0.9rem" class="muted">训练的时候录一段回放就会出现在这儿。</p>
+              <p style="margin: 0 0 0.4rem">还没有预览。</p>
+              <p style="margin: 0; font-size: 0.9rem" class="muted">
+                训练的时候录一段回放就会出现在这儿。
+              </p>
             </div>
           </div>
+        {% endif %}
+
+        {% if sim_meta %}
+          <div class="simmeta">
+            <div class="simmeta__head">
+              模拟器说的
+              {% if sim_verdict %}<span class="simmeta__verdict">{{ sim_verdict }}</span>{% endif %}
+            </div>
+            <dl class="simmeta__grid">
+              {% if sim_meta.get('duration_s') is not none %}
+                <dt>时长</dt><dd>{{ sim_meta.get('duration_s') }} 秒</dd>
+              {% endif %}
+              {% if sim_meta.get('frames') is not none %}
+                <dt>帧数</dt><dd>{{ sim_meta.get('frames') }}</dd>
+              {% endif %}
+              {% if sim_meta.get('fps') is not none %}
+                <dt>帧率</dt><dd>{{ sim_meta.get('fps') }}</dd>
+              {% endif %}
+              {% if sim_meta.get('realtime_factor') is not none %}
+                <dt>实时倍率</dt><dd>{{ sim_meta.get('realtime_factor') }}×</dd>
+              {% endif %}
+              {% if sim_meta.get('fell_over') is not none %}
+                <dt>摔了</dt><dd>{{ '是' if sim_meta.get('fell_over') else '没有' }}</dd>
+              {% endif %}
+              {% if sim_meta.get('final_trunk_z') is not none %}
+                <dt>最后躯干高度</dt><dd>{{ sim_meta.get('final_trunk_z') }} m</dd>
+              {% endif %}
+            </dl>
+            <p class="simmeta__caveat">
+              实时倍率只说明物理跑得比真实时间快，<strong>跟动作好不好没有关系</strong>。
+              模拟里的指标过了，不代表这个动作在人眼里成立 —— 该看视频，看视频。
+            </p>
+          </div>
+        {% endif %}
+
+        {% if sim_live_url %}
+          <p class="simlive">
+            <a href="{{ sim_live_url }}" target="_blank" rel="noopener">实时模拟（不是真机）</a>
+            —— 物理预览，别当成真机。
+          </p>
         {% endif %}
       </div>
 
@@ -50,7 +103,7 @@
             </div>
             <div class="phase__legend">
               <span>φ 0</span>
-              <span>真机在这里交还控制权 φ=0.7</span>
+              <span>真机在这里交还控制权 φ={{ END_PHASE }}</span>
               <span>φ 1</span>
             </div>
           </div>
@@ -58,6 +111,9 @@
             相位是真机自己生成的，周期得在机器人的配置里设 —— 策略自己的 manifest
             里写了也不算数，真机的解码器把那个字段丢掉了。所以这个动作必须设计成在相位的
             70% 处就收尾站好。
+          </p>
+          <p class="muted" style="font-size: 0.9rem">
+            {{ PERIOD_RESOLUTION|markup }}
           </p>
         {% elif policy.klass == 'B' %}
           <p class="muted" style="font-size: 0.9rem">
@@ -116,33 +172,54 @@
       <div class="code__label">找到 policy 段，把这一行改成 true</div>
       <pre class="code code--toml"><code>[policy]
 allow_community = true</code></pre>
+      <p class="step__ok">
+        成功标志：<code>robotctl configure --list --json</code> 里有
+        <code>policy.allow_community: true</code>。
+      </p>
     </div>
 
-    {% for step in install_block %}
+    {% for step in plan.steps %}
       <div class="guide__step">
-        <h3>{{ step.title }}</h3>
-        <p>{{ step.body }}</p>
-        {% if step.toml %}
-          <div class="code__label">要设的那一行</div>
-          <pre class="code code--toml"><code>{{ step.toml }}</code></pre>
+        <h3>第 {{ step.n }} 步 · {{ step.title }}</h3>
+        {% if step.needs %}
+          <p class="step__needs">这一步需要：{% for need in step.needs %}<code>{{ need }}</code>{% if not loop.last %} · {% endif %}{% endfor %}</p>
         {% endif %}
-        <div class="code__label">复制这一行</div>
-        <pre class="code"><code>{{ step.command }}</code></pre>
+        <pre class="code"><code>{{ step.shell }}</code></pre>
+        {% if step.manual %}
+          <p class="step__manual">
+            这条命令要在一个终端里跑（它是个 TUI）。或者走这个：
+            <br />
+            {% for line in step.manual %}<code class="manual-line">{{ line }}</code><br />{% endfor %}
+          </p>
+        {% endif %}
+        <p class="step__ok">成功标志：{{ step.check|markup }}</p>
+        <p class="step__bad">失败长这样：{{ step.on_fail|markup }}</p>
       </div>
     {% endfor %}
 
     <div class="guide__step">
-      <h3>然后呢</h3>
-      <p>{{ plan.trigger }}</p>
-      {% if plan.bind %}
-        <p>绑到手柄上（X 键出厂是空的）：</p>
-        <pre class="code"><code>{{ plan.bind }}</code></pre>
-        <p class="muted" style="font-size: 0.9rem">{{ plan.bind_note }}</p>
-      {% endif %}
-      <p class="muted" style="font-size: 0.9rem">
-        技能要真机在动的时候才会跑 —— 先在手柄上按一下 Start。
+      <h3>整块复制</h3>
+      <p>
+        下面的块是完整的：路径、周期、仓库都填好了，安全提示也在里面。
+        {% if policy.klass == 'C' %}
+          顺序不能跳 —— 先设周期，再装。
+        {% endif %}
+      </p>
+      <pre class="code"><code>{{ block }}</code></pre>
+      <p style="margin-top: 1rem">
+        给 agent 用的机器可读版本：
+        <a href="/api/policy/{{ policy.name }}/install.json"><code>/api/policy/{{ policy.name }}/install.json</code></a>
       </p>
     </div>
+
+    {% if plan.warnings %}
+      <div class="callout callout--warn">
+        <div class="callout__title">改配置之前先看这三条</div>
+        <ul style="margin: 0.5rem 0 0; padding-left: 1.2rem; line-height: 1.8">
+          {% for warning in plan.warnings %}<li>{{ warning|markup }}</li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
 
     <div class="safety" style="margin-top: 2.5rem">
       <strong>第一次请把鸭子放支架上。</strong>
@@ -181,13 +258,36 @@ allow_community = true</code></pre>
       {% if period %}
         <tr>
           <th>相位周期</th>
-          <td>{{ period }} 秒 <span class="muted">（要在机器人配置里设）</span></td>
+          <td>
+            {{ period_text or period }} 秒
+            {% if period_from_manifest %}
+              <span class="muted">（manifest 的 command.period_s）</span>
+            {% else %}
+              <span class="muted">（训练任务板上的估算值，manifest 里没有写）</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% endif %}
+      {% if policy.eval %}
+        <tr>
+          <th>评测</th>
+          <td>
+            {% for key, value in policy.eval.items() %}
+              {{ key }}: {{ value }}{% if not loop.last %} · {% endif %}
+            {% endfor %}
+          </td>
         </tr>
       {% endif %}
       <tr>
         <th>许可</th>
         <td>{{ policy.licence or '还没标' }}</td>
       </tr>
+      {% if policy.meta.get('_tags') %}
+        <tr>
+          <th>标签</th>
+          <td>{{ policy.meta.get('_tags')|join(', ') }}</td>
+        </tr>
+      {% endif %}
     </table>
 
     <div style="margin-top: 3rem">
@@ -195,7 +295,7 @@ allow_community = true</code></pre>
         这个策略的几句实话
       </h3>
       <ul style="color: var(--on-surface-muted); padding-left: 1.2rem; line-height: 1.8">
-        {% for note in plan.notes %}<li>{{ note }}</li>{% endfor %}
+        {% for note in plan.notes %}<li>{{ note|markup }}</li>{% endfor %}
       </ul>
     </div>
   </div>

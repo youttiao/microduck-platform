@@ -30,16 +30,21 @@
           <pre class="code code--toml"><code>[policy]
 allow_community = true</code></pre>
           <p style="margin-top: 1rem">
-            <strong>别手改 <code>/var/lib/robot/robotd.toml</code>。</strong>
+            <strong>不要手改 <code>/var/lib/robot/robotd.toml</code>。</strong>
             它的每次保存都要过真机自己的校验器，手改会绕过去。改完存盘会提示
             reload —— 电机不断电。
           </p>
           <p>
-            改完可以这样确认：
+            改完可以这样确认（<code>--json</code> 必须配 <code>--list</code>，
+            单独写 <code>--json</code> 是个用法错误）：
           </p>
           <pre class="code"><code>robotctl configure --list --json</code></pre>
-          <p class="muted" style="font-size: 0.9rem">
-            注意 <code>--json</code> 必须配 <code>--list</code>，单独写 <code>--json</code> 是个用法错误。
+          <p class="step__ok">
+            成功标志：输出里有 <code>policy.allow_community: true</code>。
+          </p>
+          <p class="step__bad">
+            失败长这样：找不到这一项 —— 说明这台机器还没被改过（没人动过的机器
+            <code>--list</code> 什么都不打印，而它的默认值是 false）。
           </p>
         </div>
 
@@ -126,6 +131,53 @@ sudo robotctl policy load ground_pick &lt;仓库&gt;</code></pre>
           <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl policy reset walk</code></pre>
           <p class="muted" style="font-size: 0.9rem; margin-top: 0.75rem">
             不带槽位名就是全部七个一起复位。
+          </p>
+        </div>
+
+        <div class="panel" style="margin-top: 1.5rem">
+          <h3>改配置之前</h3>
+          <p class="muted" style="font-size: 0.95rem">
+            周期这一步不是所有板子上都能替你做的 —— <code>robotctl configure</code>
+            是个终端界面，没有 <code>--set</code> 这样的开关。脚本会先试着自己写，
+            写不成就把手动步骤交给你。
+          </p>
+          <p class="muted" style="font-size: 0.95rem; margin-top: 0.9rem">
+            <code>sudo robotctl configure</code> →
+            <code>ctrl+f</code> → 输入键名 → <code>Enter</code> → 输入值 →
+            <code>Enter</code>；<code>ctrl+f</code> → <code>allow_community</code> →
+            <code>空格</code>；然后 <code>y</code> / <code>Enter</code> 存盘。
+            编辑器会告诉你这次改动需要什么：改周期要一次 robotd reload（电机不断电），
+            它自己会做；改 <code>allow_community</code> 说 updaterd 一秒内就生效。
+          </p>
+          <p class="muted" style="font-size: 0.95rem; margin-top: 0.9rem">
+            {{ PERIOD_RESOLUTION|markup }}
+          </p>
+        </div>
+
+        <div class="callout callout--warn" style="margin-top: 1.5rem">
+          <div class="callout__title">改配置之前先看这三条</div>
+          <ul style="margin: 0.5rem 0 0; padding-left: 1.2rem; line-height: 1.8">
+            <li>
+              <code>/var/lib/robot/robotd.toml</code> 是一个<strong>层</strong>。
+              里面任何一项写错（类型不对、值越界），<strong>整个层都会被丢掉</strong>，
+              机器人悄悄退回 <code>/etc/robot/robotd.toml</code>，健康状态变成 degraded。
+              一个写错的键会把你设过的其它键一起扔掉。写不认识的键只是被忽略并给个警告 ——
+              那是安全的错法。
+            </li>
+            <li>
+              <code>/etc/robot/robotd.toml</code> 是底层。那里写错值是<strong>致命的</strong>：
+              robotd 起不来，systemd 会反复拉它。<strong>永远不要往那里写。</strong>
+            </li>
+            <li>
+              <code>ground_pick_period</code> <strong>完全没有校验</strong>。
+              0 会让相位一格就停，动作等于没发生；负数让 φ 永远到不了交还控制权的那一刻，
+              <strong>动作不会结束，鸭子会一直卡在那个姿势里</strong>；
+              比训练时大很多，策略会收到它没见过的相位样本，表现为踉跄、跛行或者摔倒。
+            </li>
+          </ul>
+          <p style="margin-top: 0.9rem">
+            所以只有一条规则：<strong>周期只填策略 manifest 里
+            <code>command.period_s</code> 那一个数，不要自己编也不要改。</strong>
           </p>
         </div>
 

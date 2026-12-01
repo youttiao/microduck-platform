@@ -1,13 +1,21 @@
 """Discovering policies on the Hugging Face Hub.
 
-The catalogue is not hand-maintained. It is whatever repos carry our tag right
-now, and each repo's `manifest.json` is the contract -- the site reads the
-manifest and derives everything else from it.
+The catalogue is not hand-maintained. It is whatever repos under our account
+look like policies, and each repo's `manifest.json` is the contract -- the site
+reads the manifest and derives everything else from it.
 
-Two practical notes about the Hub, both learned the hard way:
+Three practical things about the Hub, all learned the hard way:
 
-* The API (`/api/models`) rate-limits anonymous callers by IP, so listing wants
-  an `HF_TOKEN`. The file endpoints (`/raw/`, `/resolve/`) do not.
+* The API (`/api/models`, `/api/spaces`) rate-limits anonymous callers by IP,
+  so listing wants an `HF_TOKEN`. The file endpoints (`/raw/`, `/resolve/`) do
+  not.
+* A repo being a policy is decided by its **files**, not by its tags. A repo
+  counts when it carries both `policy.onnx` and `manifest.json`. Tags are easy
+  to forget when a repo is created outside our publisher, and a policy that
+  exists but is not tagged is invisible -- the exact thing a user would report
+  as "my policy is missing from the site". The `microduck` tag and the
+  `microduck-slot:<slot>` tag are still read, but as metadata and as a filter
+  you can apply on top, not as the admission criterion.
 * `manifest.json` never names the preview video. The daemon resolves it by path
   convention, in this order: `media/preview.mp4`, `preview.mp4`, any video whose
   name starts with `preview`, any video at all, then any gif. We mirror that.
@@ -21,6 +29,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -31,6 +40,10 @@ from .config import CATALOG_TTL_S, HF_API, HF_OWNER, HF_TAG, HF_TOKEN
 from .policy import InstallPlan, build_plan, derive_class
 
 log = logging.getLogger("catalog")
+
+# The two files that together make a repo a policy.
+POLICY_FILE = "policy.onnx"
+MANIFEST_FILE = "manifest.json"
 
 # The daemon's preview resolution order, in full. We can only probe the concrete
 # names without a file listing, but those cover everything we publish.
@@ -44,10 +57,55 @@ PREVIEW_NAMES = (
     "replay.mp4",
 )
 
+# The tag our publisher puts on a policy repo, and the one it puts on a
+# slot policy to say which slot it belongs to.
+SLOT_TAG_PREFIX = "microduck-slot:"
+
+
+@dataclass
+class Repo:
+    """One repository under our account on the Hub."""
+
+    repo_id: str
+    kind: str = "model"  # "model" | "space"
+    tags: list[str] = field(default_factory=list)
+    files: list[str] = field(default_factory=list)
+    library_name: str | None = None
+    front_matter_tags: list[str] = field(default_factory=list)
+
+    @property
+    def is_policy(self) -> bool:
+        return POLICY_FILE in self.files and MANIFEST_FILE in self.files
+
+    @property
+    def tagged(self) -> bool:
+        """Carries our tag, so it is discoverable as a policy from the Hub itself."""
+        return HF_TAG in self.tags or HF_TAG in self.front_matter_tags
+
+    @property
+    def slot_hint(self) -> str | None:
+        """The slot this policy belongs to, from the `microduck-slot:<slot>` tag.
+
+        A hint, not a fact: the daemon reads the slot from the `policy load`
+        argument, and the install class is decided by the manifest.
+        """
+        for source in (self.tags, self.front_matter_tags):
+            for tag in source:
+                if tag.startswith(SLOT_TAG_PREFIX):
+                    slot = tag[len(SLOT_TAG_PREFIX) :].strip()
+                    if slot:
+                        return slot
+        return None
+
 
 @dataclass
 class PolicyEntry:
-    """One policy: the manifest the Hub holds, plus whatever the site knows."""
+    """One policy: the manifest the Hub holds, plus whatever the site knows.
+
+    The manifest is the contract. Everything the page shows that is not the
+    manifest -- the Chinese description, whether it walks, whether it falls --
+    is site-owned metadata and may be absent.
+    """
 
     repo_id: str
     manifest: dict
@@ -55,14 +113,23 @@ class PolicyEntry:
 
     @property
     def name(self) -> str:
-        return self.meta.get("name") or self.manifest.get("name") or self.repo_id.rsplit("/", 1)[-1].removeprefix("microduck-")
+        return (
+            self.meta.get("name")
+            or self.manifest.get("name")
+            or self.repo_id.rsplit("/", 1)[-1].removeprefix("microduck-")
+        )
+
+    @property
+    def slot_hint(self) -> str | None:
+        """The slot this policy claims, from the `microduck-slot:<slot>` tag."""
+        return self.meta.get("_slot_hint")
 
     @property
     def klass(self) -> str:
         override = (self.meta.get("install_class") or "").strip().upper()
         if override in ("A", "B", "C", "S"):
             return override
-        return derive_class(self.manifest)
+        return derive_class(self.manifest, self.slot_hint)
 
     @property
     def description(self) -> str:
@@ -71,11 +138,20 @@ class PolicyEntry:
     @property
     def licence(self) -> str:
         eval_block = self.manifest.get("eval") or {}
-        return self.meta.get("licence") or eval_block.get("license") or eval_block.get("licence") or ""
+        return (
+            self.meta.get("licence")
+            or eval_block.get("license")
+            or eval_block.get("licence")
+            or ""
+        )
 
     @property
     def training(self) -> dict:
         return self.manifest.get("training") or {}
+
+    @property
+    def eval(self) -> dict:
+        return self.manifest.get("eval") or {}
 
     @property
     def task_id(self) -> str:
@@ -88,8 +164,59 @@ class PolicyEntry:
         cached = self.meta.get("_preview")
         return cached or ""
 
+    @property
+    def tagged(self) -> bool:
+        return HF_TAG in (self.meta.get("_tags") or []) or HF_TAG in (
+            self.meta.get("_front_matter_tags") or []
+        )
+
     def plan(self, period_s: float | None = None) -> InstallPlan:
-        return build_plan(self.manifest, self.repo_id, name=self.name, period_s=period_s)
+        return build_plan(
+            self.manifest,
+            self.repo_id,
+            name=self.name,
+            period_s=period_s,
+            slot_hint=self.slot_hint,
+        )
+
+
+def _parse_front_matter(text: str) -> tuple[list[str], dict[str, str]]:
+    """The YAML front matter of a model card: its tags and its scalars.
+
+    Hand-parsed on purpose -- the whole file is a list of `- tag` lines and
+    `key: value` lines, and a YAML dependency is not worth a 1 GB server.
+    """
+    if not text.startswith("---"):
+        return [], {}
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        return [], {}
+    body = parts[1]
+
+    tags: list[str] = []
+    scalars: dict[str, str] = {}
+    in_tags = False
+    for raw in body.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("- "):
+            if in_tags:
+                tags.append(line[2:].strip().strip("\"'"))
+            continue
+        if ":" not in line:
+            continue
+        key, _, value = line.partition(":")
+        key = key.strip()
+        value = value.strip().strip("\"'")
+        if key == "tags":
+            in_tags = True
+            if value:
+                tags.append(value)
+            continue
+        in_tags = False
+        scalars[key] = value
+    return tags, scalars
 
 
 def _client() -> httpx.Client:
@@ -99,33 +226,91 @@ def _client() -> httpx.Client:
     return httpx.Client(headers=headers, timeout=20.0, follow_redirects=True)
 
 
-def list_repos(client: httpx.Client | None = None) -> tuple[list[str], str | None]:
-    """Repo ids under our owner carrying our tag. Returns (ids, error)."""
-    own = client or _client()
-    url = f"{HF_API}/api/models"
-    params = {"author": HF_OWNER, "filter": f"tag:{HF_TAG}", "full": "true", "limit": "200"}
-    try:
-        resp = own.get(url, params=params)
-        if resp.status_code == 429:
-            return [], "Hub 对本机 IP 限流了。设置 HF_TOKEN 之后重试。"
-        if resp.status_code >= 400:
-            return [], f"Hub 返回 {resp.status_code}。"
-        payload = resp.json()
-    except Exception as exc:  # network, DNS, timeout
-        return [], f"连不上 Hugging Face：{exc}"
-
+def _hub_error(payload: Any) -> str | None:
     if isinstance(payload, dict) and "error" in payload:
-        return [], str(payload["error"])
-    if not isinstance(payload, list):
-        return [], "Hub 返回了意料之外的格式。"
+        return str(payload["error"])
+    return None
 
-    return [item["id"] for item in payload if isinstance(item, dict) and item.get("id")], None
+
+def list_repos(client: httpx.Client | None = None) -> tuple[list[Repo], str | None]:
+    """Every repo under our account, models and spaces alike.
+
+    Tag-independent on purpose: whether a repo is a policy is decided by its
+    files, not by whether somebody remembered to tag it.
+    """
+    own = client or _client()
+    repos: list[Repo] = []
+    errors: list[str] = []
+
+    for kind, endpoint in (("model", "models"), ("space", "spaces")):
+        url = f"{HF_API}/api/{endpoint}"
+        params = {"author": HF_OWNER, "full": "true", "limit": "200"}
+        try:
+            resp = own.get(url, params=params)
+        except Exception as exc:
+            errors.append(f"{endpoint}: {exc}")
+            continue
+        if resp.status_code == 429:
+            errors.append(f"{endpoint}: Hub 对本机 IP 限流了。设置 HF_TOKEN 之后重试。")
+            continue
+        if resp.status_code >= 400:
+            errors.append(f"{endpoint}: Hub 返回 {resp.status_code}。")
+            continue
+        try:
+            payload = resp.json()
+        except ValueError:
+            errors.append(f"{endpoint}: Hub 返回的不是 JSON。")
+            continue
+        if (err := _hub_error(payload)) is not None:
+            errors.append(f"{endpoint}: {err}")
+            continue
+        if not isinstance(payload, list):
+            errors.append(f"{endpoint}: Hub 返回了意料之外的格式。")
+            continue
+
+        for item in payload:
+            if not isinstance(item, dict) or not item.get("id"):
+                continue
+            files = []
+            for sibling in item.get("siblings") or []:
+                name = sibling.get("rfilename") if isinstance(sibling, dict) else sibling
+                if name:
+                    files.append(name)
+            repos.append(
+                Repo(
+                    repo_id=item["id"],
+                    kind=kind,
+                    tags=list(item.get("tags") or []),
+                    files=files,
+                    library_name=item.get("library_name"),
+                )
+            )
+
+    if not repos and errors:
+        return [], "; ".join(errors)
+    return repos, None
+
+
+def list_files(repo_id: str, kind: str, client: httpx.Client | None = None) -> list[str]:
+    """The file list of one repo, when the listing did not include it."""
+    own = client or _client()
+    endpoint = "models" if kind == "model" else "spaces"
+    try:
+        resp = own.get(f"{HF_API}/api/{endpoint}/{repo_id}/tree/main")
+        if resp.status_code >= 400:
+            return []
+        payload = resp.json()
+    except Exception:
+        return []
+    if not isinstance(payload, list):
+        return []
+    return [e["path"] for e in payload if isinstance(e, dict) and e.get("type") == "file" and e.get("path")]
 
 
 def fetch_manifest(repo_id: str, client: httpx.Client | None = None) -> tuple[dict | None, str | None]:
-    """A repo's manifest.json. A repo without one is still a policy."""
+    """A repo's manifest.json. A repo without one is not a policy."""
     own = client or _client()
-    url = f"{HF_API}/{repo_id}/raw/main/manifest.json"
+    url = f"{HF_API}/{repo_id}/raw/main/{MANIFEST_FILE}"
     try:
         resp = own.get(url)
     except Exception as exc:
@@ -141,7 +326,19 @@ def fetch_manifest(repo_id: str, client: httpx.Client | None = None) -> tuple[di
     return (data if isinstance(data, dict) else None), None
 
 
-def resolve_preview(repo_id: str, client: httpx.Client | None = None) -> str | None:
+def fetch_readme(repo_id: str, client: httpx.Client | None = None) -> tuple[list[str], dict[str, str]]:
+    """The model card's front matter: its tags and its scalars."""
+    own = client or _client()
+    try:
+        resp = own.get(f"{HF_API}/{repo_id}/raw/main/README.md")
+        if resp.status_code >= 400:
+            return [], {}
+        return _parse_front_matter(resp.text)
+    except Exception:
+        return [], {}
+
+
+def resolve_preview(repo_id: str, files: list[str] | None = None, client: httpx.Client | None = None) -> str | None:
     """The preview video path, by the daemon's own convention."""
     own = client or _client()
     for name in PREVIEW_NAMES:
@@ -159,7 +356,11 @@ def refresh(force: bool = False) -> dict:
     """Re-discover the catalogue and cache it. Returns a summary."""
     age = db.cache_age_seconds()
     if not force and age is not None and age < CATALOG_TTL_S:
-        return {"refreshed": False, "reason": f"缓存还有 {int(CATALOG_TTL_S - age)} 秒新鲜", "count": len(db.cache_all())}
+        return {
+            "refreshed": False,
+            "reason": f"缓存还有 {int(CATALOG_TTL_S - age)} 秒新鲜",
+            "count": len(db.cache_all()),
+        }
 
     with _client() as client:
         repos, error = list_repos(client)
@@ -168,30 +369,48 @@ def refresh(force: bool = False) -> dict:
             # worse than a slightly stale one.
             cached = db.cache_all()
             return {"refreshed": False, "error": error, "count": len(cached)}
-        for repo_id in repos:
-            manifest, err = fetch_manifest(repo_id, client)
+
+        seen = set()
+        for repo in repos:
+            seen.add(repo.repo_id)
+            if not repo.files:
+                repo.files = list_files(repo.repo_id, repo.kind, client)
+            if not repo.is_policy:
+                continue
+            repo.front_matter_tags, scalars = fetch_readme(repo.repo_id, client)
+            repo.library_name = repo.library_name or scalars.get("library_name")
+            manifest, err = fetch_manifest(repo.repo_id, client)
             if err:
-                db.cache_put(repo_id, None, None, error=err)
+                db.cache_put(repo.repo_id, None, None, error=err)
                 continue
             if manifest is None:
-                # No manifest: the daemon would still load it, but there is nothing
-                # to build a policy entry from.
-                db.cache_put(repo_id, None, None, error="没有 manifest.json")
+                db.cache_put(repo.repo_id, None, None, error="没有 manifest.json")
                 continue
-            preview = resolve_preview(repo_id, client)
-            siblings = [{"rfilename": preview}] if preview else []
-            db.cache_put(repo_id, manifest, siblings)
+            preview = resolve_preview(repo.repo_id, repo.files, client)
+            db.cache_put(
+                repo.repo_id,
+                manifest,
+                {
+                    "files": repo.files,
+                    "tags": repo.tags,
+                    "front_matter_tags": repo.front_matter_tags,
+                    "slot_hint": repo.slot_hint,
+                    "library_name": repo.library_name,
+                    "kind": repo.kind,
+                    "preview": preview,
+                },
+            )
 
-    # Drop repos that no longer carry the tag -- but only if we actually got a
-    # listing. An empty result can mean "no repos yet" or "the listing came back
-    # short", and wiping the cache on that is how the site ends up empty for no
-    # reason.
-    if repos:
+    # Drop repos that no longer look like policies -- but only if we actually
+    # got a listing. An empty result can mean "nothing published yet" or "the
+    # listing came back short", and wiping the cache on that is how the site
+    # ends up empty for no reason.
+    if seen:
         with db.db() as conn:
-            placeholders = ",".join("?" for _ in repos)
+            placeholders = ",".join("?" for _ in seen)
             conn.execute(
                 f"DELETE FROM catalog_cache WHERE repo_id NOT IN ({placeholders})",
-                tuple(repos),
+                tuple(seen),
             )
 
     return {"refreshed": True, "count": len(db.cache_all())}
@@ -207,9 +426,14 @@ def load_catalogue() -> list[PolicyEntry]:
             continue
         repo_id = row["repo_id"]
         meta = dict(metas.get(repo_id) or {})
-        siblings = row.get("siblings") or []
-        if not meta.get("preview_url") and siblings:
-            meta["_preview"] = siblings[0].get("rfilename")
+        extra = row.get("siblings") or {}
+        if not meta.get("preview_url") and extra.get("preview"):
+            meta["_preview"] = extra["preview"]
+        meta["_tags"] = extra.get("tags") or []
+        meta["_front_matter_tags"] = extra.get("front_matter_tags") or []
+        meta["_slot_hint"] = extra.get("slot_hint")
+        meta["_library_name"] = extra.get("library_name")
+        meta["_repo_kind"] = extra.get("kind")
         entries.append(PolicyEntry(repo_id=repo_id, manifest=manifest, meta=meta))
     entries.sort(key=lambda e: (e.klass, e.name))
     return entries
