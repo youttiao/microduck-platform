@@ -656,10 +656,12 @@ def refresh(force: bool = False) -> dict:
             todo.append(repo)
 
         # The cap keeps a cold refresh inside the 1 GB box. Sorted by repo id so
-        # the cut is deterministic rather than whatever order the Hub listed.
+        # the cut is deterministic rather than whatever order the Hub listed --
+        # otherwise a repo could fall off the end one refresh and back on the
+        # next, and the catalogue would flicker.
         if len(todo) + unchanged > HF_DISCOVER_LIMIT:
             room = max(0, HF_DISCOVER_LIMIT - unchanged)
-            todo = todo[:room]
+            todo = sorted(todo, key=lambda r: r.repo_id)[:room]
 
         fetched = 0
         if todo:
