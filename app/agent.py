@@ -214,6 +214,16 @@ def check_args(op: str, args: dict) -> dict:
         clean["repo"] = repo
         clean["class"] = klass
 
+        # `trained_period_s` is a phase-policy thing -- the period the policy
+        # was trained at, which only a phase policy has. A command that
+        # carries it for another class is a command whose arguments do not
+        # mean what they say.
+        if args.get("trained_period_s") is not None and klass != "c":
+            raise ProtocolError(
+                "bad_args",
+                "trained_period_s 只有相位策略才有 —— 别的类别带这个会被拒。",
+            )
+
         # The slot, when there is one. The agent decides the same thing on
         # its own side, but the site is what fills this in, and a command
         # that names a slot the robot does not have is a command that ends
@@ -240,6 +250,24 @@ def check_args(op: str, args: dict) -> dict:
                     f"period_s 超出范围（{PERIOD_MIN_S}–{PERIOD_MAX_S} 秒）：{period}",
                 )
             clean["period_s"] = period_text(raw_period)
+
+            # The period the policy was TRAINED at, when the manifest says.
+            # The site has it (the publish pipeline writes it into the
+            # manifest) and the agent compares it against the period it is
+            # about to install: a mismatch is a policy the robot would drive
+            # at a rate nobody trained it for, and the daemon checks
+            # nothing. Sending it gives the agent one more gate, at the
+            # robot itself, before anything is written.
+            trained = args.get("trained_period_s")
+            if trained is not None:
+                value = as_float(trained)
+                if value is None or not PERIOD_MIN_S <= value <= PERIOD_MAX_S:
+                    raise ProtocolError(
+                        "bad_args",
+                        f"trained_period_s 不对：{trained!r}",
+                    )
+                clean["trained_period_s"] = period_text(trained)
+
             if slot is not None and slot != PHASE_SLOT:
                 raise ProtocolError(
                     "bad_args",

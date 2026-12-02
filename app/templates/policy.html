@@ -49,23 +49,46 @@
          walking. This is the one thing the publisher saw as a warning line in
          their terminal and nobody else ever sees. #}
       <div class="callout callout--bad" style="margin-top: 1.5rem">
-        <div class="callout__title">这个动作在真机上放不完整</div>
+        <div class="callout__title">
+          {%- if phase_fit.direction == 'faster' -%}
+            相位对不上：动作跑在一个没训过的速度上
+          {%- else -%}
+            这个动作在真机上放不完整
+          {%- endif -%}
+        </div>
         <p style="margin: 0.4rem 0 0">
           它训练时的相位周期是 <strong>{{ phase_fit.trained_period_s }} s</strong>，
           机器人会按 <strong>{{ phase_fit.install_period_s }} s</strong> 驱动它
           {%- if phase_fit.periods_differ %}（两个数对不上）—— 喂给它的相位跟训练时不是一个节奏了{% endif %}。
-          {%- if phase_fit.full_time_s and phase_fit.window_s %}
-            完整演完要 {{ phase_fit.full_time_s | round(2) }} s，
-            而机器人在 {{ phase_fit.window_s | round(2) }} s
-            （相位 {{ phase_fit.end_phase }}）就把控制权收回了。
-          {%- endif %}
-          {%- if phase_fit.fraction is not none %}
-            <br /><strong>这个动作只演得完 {{ phase_fit.percent }}%。</strong>
+          {%- if phase_fit.direction == 'slower' %}
+            相位走得只有训练时的 <strong>{{ phase_fit.speed_percent }}%</strong>。
+            {%- if phase_fit.full_time_s and phase_fit.window_s %}
+              完整演完要 {{ phase_fit.full_time_s | round(2) }} s，
+              而机器人在 {{ phase_fit.window_s | round(2) }} s
+              （相位 {{ phase_fit.end_phase }}）就把控制权收回了。
+            {%- endif %}
+            {%- if phase_fit.fraction is not none %}
+              <br /><strong>这个动作只演得完 {{ phase_fit.percent }}%。</strong>
+            {%- endif %}
+          {%- elif phase_fit.direction == 'faster' %}
+            相位走得比训练时快 <strong>{{ phase_fit.faster_percent }}%</strong>。
+            {%- if phase_fit.phase_end is not none %}
+              动作在 φ={{ phase_fit.phase_end | round(2) }} 就演完了，
+              但机器人在 φ={{ phase_fit.end_phase }} 才把控制权收回 ——
+              <strong>多喂了 {{ phase_fit.overshoot | round(2) }} 相位的它从没见过的样本</strong>，
+              而真机不会为这件事报警。
+            {%- endif %}
+            动作本身是演完了的 —— 但它跑在一个没训过的速度上，后半段吃的是没见过的相位。
           {%- endif %}
         </p>
         <p style="margin: 0.8rem 0 0">
-          看着跟走路一模一样 —— 没有报错，也没有任何东西会报警：真机只把相位推到
-          {{ phase_fit.end_phase }} 就交还控制权，它没有「这个动作没演完」这种概念。
+          {%- if phase_fit.direction == 'slower' %}
+            看着跟走路一模一样 —— 没有报错，也没有任何东西会报警：真机只把相位推到
+            {{ phase_fit.end_phase }} 就交还控制权，它没有「这个动作没演完」这种概念。
+          {%- elif phase_fit.direction != 'same' %}
+            看着跟走路一模一样 —— 没有报错，也没有任何东西会报警：真机喂什么相位它就照着做什么，
+            它不知道这个相位它没见过。
+          {%- endif %}
         </p>
         <p style="margin: 0.8rem 0 0">
           {%- if phase_fit.periods_differ %}

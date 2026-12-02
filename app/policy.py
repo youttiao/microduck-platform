@@ -198,6 +198,10 @@ class InstallPlan:
     # re-formatted. `period_s` is the float for the API; this is the string a
     # human or an agent puts into the robot's config.
     period_text: str | None = None
+    # The period the policy was TRAINED at, when the manifest says it. Not a
+    # config key -- it is a property of the policy, and it is the number the
+    # installer compares against the period it is about to install.
+    trained_period_s: float | None = None
     end_phase: float = END_PHASE
     trigger: str = ""
     bind: str = ""
@@ -488,6 +492,67 @@ class PhaseFit:
         return self.duration_s * self.install_period_s / self.trained_period_s
 
     @property
+    def speed_ratio(self) -> float | None:
+        """The phase rate the robot will run at, over the one it was trained at.
+
+        The daemon advances the phase by `dt / period` per tick, so the rate
+        is `1 / period`: the robot's rate over the trained one is
+        `trained / install`. One means the same rate.
+        """
+        if self.install_period_s is None or self.install_period_s <= 0:
+            return None
+        return self.trained_period_s / self.install_period_s
+
+    @property
+    def speed_percent(self) -> int:
+        """The phase rate as a percentage of the trained one."""
+        ratio = self.speed_ratio
+        return round(ratio * 100) if ratio is not None else 0
+
+    @property
+    def faster_percent(self) -> int:
+        """How much faster than trained, in percent."""
+        ratio = self.speed_ratio
+        return round((ratio - 1) * 100) if ratio is not None else 0
+
+    @property
+    def phase_end(self) -> float | None:
+        """The phase at which the move is over."""
+        if self.duration_s is None or self.trained_period_s <= 0:
+            return None
+        return self.duration_s / self.trained_period_s
+
+    @property
+    def overshoot(self) -> float | None:
+        """How much phase the policy is fed past the end of its own move.
+
+        Zero when the move ends exactly at the hand-back. Positive when the
+        robot keeps pushing the phase after the move is over -- and then the
+        policy is being fed phase samples it never saw in training.
+        """
+        if self.phase_end is None:
+            return None
+        return max(0.0, self.end_phase - self.phase_end)
+
+    @property
+    def direction(self) -> str:
+        """Which way the two periods differ: "slower", "faster" or "same".
+
+        The two directions are different faults, not degrees of one:
+
+        * **slower** -- the robot drives the phase more slowly than the
+          policy was trained at, so the move is still going when the
+          daemon takes the controls back. It is cut off.
+        * **faster** -- the robot drives the phase more quickly, so the
+          move is over before the hand-back, and the daemon keeps pushing
+          the phase afterwards. The move plays all the way, and then the
+          policy is fed phase samples it never saw.
+        """
+        if self.install_period_s is None or not self.periods_differ:
+            return "same"
+        return "slower" if self.trained_period_s < self.install_period_s else "faster"
+
+    @property
     def truncated(self) -> bool:
         """Does the move get cut off?"""
         return self.fraction is not None and self.fraction < 0.999
@@ -497,7 +562,7 @@ class PhaseFit:
         return round((self.fraction or 0.0) * 100)
 
 
-def _trained_period(manifest: dict) -> float | None:
+def trained_period(manifest: dict) -> float | None:
     """The phase period this run was trained with, if the manifest says.
 
     The publish pipeline writes it as `training.trained_period_s` -- the phase
@@ -530,7 +595,7 @@ def phase_fit(manifest: dict) -> PhaseFit | None:
     None when the manifest does not say how it was trained -- which is most
     of the catalogue, and the right answer for all of it is to stay quiet.
     """
-    trained = _trained_period(manifest)
+    trained = trained_period(manifest)
     if trained is None:
         return None
 
@@ -606,6 +671,7 @@ def build_plan(
         duration_s=duration,
         period_s=period,
         period_text=period_text,
+        trained_period_s=trained_period(manifest),
     )
 
     if klass == "A":
@@ -782,6 +848,7 @@ def as_dict(plan: InstallPlan) -> dict:
         "duration_s": plan.duration_s,
         "period_s": plan.period_s,
         "period_text": plan.period_text,
+        "trained_period_s": plan.trained_period_s,
         "end_phase": plan.end_phase,
         "trigger": plan.trigger,
         "bind": plan.bind,

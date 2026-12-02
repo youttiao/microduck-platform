@@ -120,6 +120,38 @@ def main() -> int:
     show("没有时长：算不出比例", fit is not None and fit.fraction is None)
     show("没有时长：不算截断", fit is not None and not fit.truncated)
 
+    print("7. 两个方向是两种毛病")
+    # Trained slower than the robot drives: the move is still going when
+    # the controls come back, so it is cut off.
+    fit = phase_fit(manifest(trained=9.42, install=13.457143, duration=9.42))
+    show("方向是「慢」", fit.direction == "slower", str(fit.direction))
+    show("只演得完 70%", fit.percent == 70, str(fit.percent))
+    show("截断了", fit.truncated)
+    show("相位只有训练时的 70%", fit.speed_percent == 70, str(fit.speed_percent))
+    show("动作在 φ=1.0 才完（够不到 0.7）",
+         fit.phase_end is not None and abs(fit.phase_end - 1.0) < 1e-6, str(fit.phase_end))
+    show("没有多喂相位（是没演完，不是演完了还喂）",
+         fit.overshoot == 0.0, str(fit.overshoot))
+
+    # Trained faster than the robot drives: the move ends early, and the
+    # daemon keeps pushing the phase afterwards -- so the policy is fed
+    # phase samples it never saw. The move plays all the way; that is a
+    # different fault, and clamping it to "100% fine" would hide it.
+    fit = phase_fit(manifest(trained=15.0, install=13.457143, duration=9.42))
+    show("方向是「快」", fit.direction == "faster", str(fit.direction))
+    show("动作是演完了的（不是截断）", not fit.truncated)
+    show("相位快 11%", fit.faster_percent == 11, str(fit.faster_percent))
+    show("动作在 φ=0.63 完",
+         fit.phase_end is not None and abs(fit.phase_end - 0.628) < 1e-3, str(fit.phase_end))
+    show("多喂了 0.07 相位",
+         fit.overshoot is not None and abs(fit.overshoot - 0.072) < 1e-6, str(fit.overshoot))
+
+    # The same: nothing to say.
+    fit = phase_fit(manifest(trained=13.457143, install=13.457143, duration=9.42))
+    show("方向是「一样」", fit.direction == "same", str(fit.direction))
+    show("没截断", not fit.truncated)
+    show("速度就是训练时的 100%", fit.speed_percent == 100, str(fit.speed_percent))
+
     print()
     print("失败", failed, "项" if failed else "项 —— 全过")
     return 1 if failed else 0

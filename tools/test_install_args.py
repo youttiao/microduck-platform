@@ -227,6 +227,41 @@ def test_the_load_comes_before_the_period() -> None:
              str([s.title for s in other.steps]))
 
 
+def test_the_trained_period_travels() -> None:
+    print("7. 训练周期跟着命令走")
+    # The agent compares the period the policy was trained at against the
+    # one it is about to install, and refuses before it writes anything --
+    # the daemon checks nothing, and a policy driven at a rate nobody
+    # trained it for still looks like walking.
+    clean = agent.check_args("policy.install", {
+        "name": "pick", "repo": "youttiao/microduck-x", "class": "c",
+        "period_s": "13.457143", "trained_period_s": "9.42"})
+    show("C 类收下训练周期", clean.get("trained_period_s") == "9.42", str(clean))
+
+    queued = agent.queue_command("duck-1", "policy.install", {
+        "name": "pick", "repo": "youttiao/microduck-x", "class": "c",
+        "period_s": "13.457143", "trained_period_s": "9.42"})
+    show("排进队列的也是那一个",
+         queued["args"].get("trained_period_s") == "9.42", str(queued["args"]))
+
+    def refused(args: dict) -> bool:
+        try:
+            agent.check_args("policy.install", args)
+        except agent.ProtocolError:
+            return True
+        return False
+
+    show("别的类别带这个要被拒",
+         refused({"name": "walk", "repo": "youttiao/microduck-x", "class": "b",
+                  "trained_period_s": "9.42"}))
+    show("不是数要被拒",
+         refused({"name": "pick", "repo": "youttiao/microduck-x", "class": "c",
+                  "period_s": 4.0, "trained_period_s": "nope"}))
+    show("出范围要被拒",
+         refused({"name": "pick", "repo": "youttiao/microduck-x", "class": "c",
+                  "period_s": 4.0, "trained_period_s": 999}))
+
+
 def main() -> int:
     test_slots_per_class()
     test_check_args_keeps_the_slot()
@@ -234,6 +269,7 @@ def main() -> int:
     test_period_travels_as_written()
     test_period_keeps_its_value()
     test_the_load_comes_before_the_period()
+    test_the_trained_period_travels()
     print()
     print("失败", failed, "项" if failed else "项 —— 全过")
     return 1 if failed else 0

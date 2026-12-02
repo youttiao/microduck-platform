@@ -52,9 +52,11 @@ from .policy import (
     SAFETY_NOTE,
     SLOTS,
     as_dict,
+    format_number,
     manifest_period,
     phase_fit,
     render_markup,
+    trained_period,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -684,6 +686,11 @@ def api_policy_install(name: str) -> dict:
             # reconstruct it from `period_s` -- that is how a period gets
             # rounded and the policy ends up running at the wrong phase rate.
             "period_text": plan.period_text,
+            # The period the policy was TRAINED at, when the manifest says
+            # it. The installer compares it against `period_text`: a policy
+            # driven at a rate nobody trained it for still looks like
+            # walking, and the daemon checks nothing.
+            "trained_period_s": plan.trained_period_s,
             "end_phase": plan.end_phase,
             "trigger": plan.trigger,
             "bind": plan.bind,
@@ -1182,6 +1189,14 @@ async def owner_install(request: Request) -> Response:
         if not plan.period_text:
             return Response(status_code=303, headers={"Location": back})
         args["period_s"] = plan.period_text
+        # The period the policy was TRAINED at, when the manifest says it
+        # (the publish pipeline writes it into `training`). The agent
+        # compares it against the period it is about to install and refuses
+        # before it writes anything: the daemon checks nothing, and a policy
+        # driven at a rate nobody trained it for still looks like walking.
+        trained = trained_period(entry.manifest)
+        if trained is not None:
+            args["trained_period_s"] = format_number(trained)
 
     # The slot, for every class that has one. A gait's slot is a real
     # choice -- walk, stand, a kick, a roll -- and the agent's own fallback
