@@ -61,7 +61,7 @@ GET {{SITE}}/api/policy/<名字>/install.json   # 这一条具体怎么装
 |---|---|---|
 | **A** 一次性技巧 | `kind: episodic` + `duration_s` + `encoding: constant` | `sudo robotctl policy add <名字> <仓库>`，再 `robotctl robot do <名字>` |
 | **B** 步态 | `kind: perpetual`（带 `slot`，或仓库有 `microduck-slot:` 标签） | `sudo robotctl policy load <槽位> <仓库>` |
-| **C** 相位把戏 | `kind: episodic` + `encoding: phase` | 先设周期，再 `sudo robotctl policy load ground_pick <仓库>` |
+| **C** 相位把戏 | `kind: episodic` + `encoding: phase` | 先 `sudo robotctl policy load ground_pick <仓库>`，再设 `ground_pick_period` |
 | **S** 官方槽位 | `kind: scripted` + `encoding: posture_flag` | `sudo robotctl policy load sitstand <仓库>` |
 
 **`policy add` 会拒收 phase 和 posture_flag** —— 那两类是机器人自己驱动相位/姿态标志的，
@@ -77,6 +77,10 @@ GET {{SITE}}/api/policy/<名字>/install.json   # 这一条具体怎么装
    - 偏大 → 策略收到没见过的相位样本，踉跄甚至摔倒
 
    不要自己算，不要四舍五入，不要"看着差不多"。
+
+   **顺序：先 `policy load`，再设周期。** `policy load` 写完槽就换策略，
+   它不重读配置 —— 先设周期的话，下载那几分钟里机器人自己的地面动作就按新周期跑，
+   装失败的话那个周期还留在配置里。装完设周期时的那一次重读，会把槽和周期一起带起来。
 
 2. **只改 `/var/lib/robot/robotd.toml`，绝不碰 `/etc/robot/robotd.toml`。**
    前者是**用户层**（写在基础层上面，键对键覆盖）；后者是**基础层**。

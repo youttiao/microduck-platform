@@ -338,7 +338,8 @@ allow_community = true</code></pre>
       <p>
         下面的块是完整的：路径、周期、仓库都填好了，安全提示也在里面。
         {% if policy.klass == 'C' %}
-          顺序不能跳 —— 先设周期，再装。
+          顺序不能跳 —— 先装进槽，再设周期。反过来（先设周期）会让机器人自己的
+          地面动作按新周期跑，装失败的话那个周期还留在配置里。
         {% endif %}
       </p>
       <pre class="code"><code>{{ block }}</code></pre>

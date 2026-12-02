@@ -14,7 +14,7 @@ So there are four classes, and each one installs differently:
 
     A  constant-command one-shot   policy add <name> <repo>
     B  perpetual gait              policy load <slot> <repo>
-    C  phase-driven trick          set the period, then policy load ground_pick <repo>
+    C  phase-driven trick          policy load ground_pick <repo>, then set the period
     S  posture-flag policy         policy load sitstand <repo>
 
 Class C carries the constraint that is easiest to get wrong. The daemon drives
@@ -535,9 +535,35 @@ def build_plan(
             else "policy.ground_pick_period"
         )
         period_label = f"{period_text} 秒" if period_text else "<动作的周期，秒>"
+        # The order is load first, period second, and it is not cosmetic.
+        #
+        # `robotctl policy load` writes the slot into the robot's own config
+        # and swaps the running policy, but it does NOT re-read the config:
+        # the period the daemon runs with stays whatever it was until
+        # something reloads. So the two orders are not the same thing:
+        #
+        #   period first -> the download happens with the robot's own ground
+        #     pick running at the community period, and if the load fails
+        #     that wrong period is what is left behind
+        #   load first -> the download happens with the robot's own ground
+        #     pick running at its own period (nothing wrong), and a failed
+        #     load leaves the robot exactly as it was
+        #
+        # The reload that applies the period comes last, and it re-reads the
+        # file the load just wrote the slot into -- so the slot and the
+        # period land in the same breath.
         plan.steps = [
             Step(
                 n=1,
+                title="装进 ground_pick 槽",
+                cmd=["sudo", "robotctl", "policy", "load", PHASE_SLOT, repo],
+                needs=["policy.allow_community = true"],
+                check="robotctl policy list 的 ground_pick 槽指向这个仓库",
+                on_fail="装失败的话原来在跑的那个不会被顶掉，周期也还没动 —— "
+                "机器人跟装之前一模一样。先别按触发键。",
+            ),
+            Step(
+                n=2,
                 title="设相位周期",
                 cmd=["sudo", "robotctl", "configure"],
                 needs=[needs_period],
@@ -547,28 +573,26 @@ def build_plan(
                 manual=MANUAL_CONFIGURE,
             ),
             Step(
-                n=2,
-                title="装进 ground_pick 槽",
-                cmd=["sudo", "robotctl", "policy", "load", PHASE_SLOT, repo],
-                needs=[
-                    needs_period,
-                    "policy.allow_community = true",
-                ],
-                check="robotctl policy list 的 ground_pick 槽指向这个仓库",
-                on_fail="槽还是官方的那个，说明这一步没成 —— 先别按触发键。",
-            ),
-            Step(
                 n=3,
                 title="确认机器人没进 degraded",
                 cmd=["robotctl", "health"],
                 needs=[],
                 check="health 不报 degraded",
-                on_fail="报 degraded 说明配置层被整层丢掉了 —— 看第 1 步的警告。",
+                on_fail="报 degraded 说明配置层被整层丢掉了 —— 看第 2 步的警告。",
             ),
         ]
         plan.notes.append(
             "相位由真机自己生成，周期得在机器人的配置里设 —— 策略的 manifest 里写了也不算数，"
             "真机的解码器把那个字段丢掉了。"
+        )
+        plan.notes.append(
+            "**周期在装完之后才设，这个顺序不是讲究，是有后果的。** "
+            "`policy load` 写完槽就换策略，它**不重读配置** —— "
+            "下载那几分钟里机器人还是按旧周期跑。反过来先设周期："
+            "下载的时候机器人自己的地面动作就按新周期跑了，"
+            "装失败的话那个周期还留在配置里，下一个动作接着按错的周期跑。"
+            "装完再设周期，存盘的时候 robotd 会重读一次配置（电机不断电），"
+            "槽和周期在这一次重读里一起生效。"
         )
         plan.notes.append(
             "**周期只能填策略 manifest 里 command.period_s 那一个数，不要自己编也不要改。**"

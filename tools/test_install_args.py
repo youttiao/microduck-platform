@@ -187,12 +187,53 @@ def test_period_keeps_its_value() -> None:
          clean["period_s"] == 13.457143, str(clean.get("period_s")))
 
 
+def test_the_load_comes_before_the_period() -> None:
+    print("6. C 类：先装，再设周期")
+    # The order is a correctness property, not a style choice.
+    # `robotctl policy load` writes the slot and swaps the running policy but
+    # does NOT re-read the config -- so a period written before the load is
+    # not what the daemon runs with, and a failed load leaves that period
+    # behind on a robot that is still running its own ground pick.
+    plan = plan_for(manifest("pick", "episodic", "phase", period_s=13.457143))
+    cmds = [" ".join(s.cmd) for s in plan.steps]
+    titles = [s.title for s in plan.steps]
+
+    load_at = next((i for i, c in enumerate(cmds) if "policy load" in c), None)
+    period_at = next((i for i, s in enumerate(plan.steps)
+                      if any("ground_pick_period" in n for n in s.needs)), None)
+    show("有装策略这一步", load_at is not None, str(titles))
+    show("有设周期这一步", period_at is not None, str(titles))
+    show("装在设周期前面",
+         load_at is not None and period_at is not None and load_at < period_at,
+         str(titles))
+
+    load_needs = plan.steps[load_at].needs if load_at is not None else []
+    show("装那一步不要求周期已经设好",
+         not any("ground_pick_period" in n for n in load_needs), str(load_needs))
+
+    block = plan.block
+    show("复制块里也是先装再设周期",
+         "policy load ground_pick" in block
+         and "robotctl configure" in block
+         and block.index("policy load ground_pick") < block.index("robotctl configure"))
+
+    # The other classes are untouched by that: one step each, no period.
+    for klass, m in (("A", manifest("bow", "episodic", "constant", period_s=3.0)),
+                     ("B", manifest("walk", "perpetual", "constant", slot="walk")),
+                     ("S", manifest("sit", "scripted", "posture_flag"))):
+        other = plan_for(m)
+        show(f"{klass} 类没有周期这一步",
+             not any("ground_pick_period" in n for s in other.steps for n in s.needs),
+             str([s.title for s in other.steps]))
+
+
 def main() -> int:
     test_slots_per_class()
     test_check_args_keeps_the_slot()
     test_check_args_refuses_the_wrong_slot()
     test_period_travels_as_written()
     test_period_keeps_its_value()
+    test_the_load_comes_before_the_period()
     print()
     print("失败", failed, "项" if failed else "项 —— 全过")
     return 1 if failed else 0

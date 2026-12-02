@@ -80,9 +80,16 @@ robotctl robot do &lt;名字&gt;</code></pre>
               相位是真机自己生成的，周期得在机器人配置里设。
               <strong>策略的 manifest 里写了不算数</strong> —— 真机的解码器把那个字段丢掉了。
             </p>
-            <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl configure
-#   [policy] ground_pick_period = &lt;秒&gt;
-sudo robotctl policy load ground_pick &lt;仓库&gt;</code></pre>
+            <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl policy load ground_pick &lt;仓库&gt;
+sudo robotctl configure
+#   [policy] ground_pick_period = &lt;秒&gt;</code></pre>
+            <p style="margin-top: 0.75rem">
+              <strong>顺序是「先装、再设周期」。</strong>
+              <code>policy load</code> 写完槽就换策略，它不重读配置 ——
+              先设周期的话，下载那几分钟里机器人自己的地面动作就按新周期跑了；
+              装失败的话那个周期还留在配置里。装完再设周期，存盘时 robotd
+              会重读一次配置（电机不断电），槽和周期在同一次重读里生效。
+            </p>
             <p style="margin-top: 0.75rem">
               同一个槽只能装一个相位把戏，装新的会盖掉旧的。
             </p>
@@ -195,8 +202,10 @@ sudo robotctl policy load ground_pick &lt;仓库&gt;</code></pre>
             不是这段说明。
           </p>
           <p style="margin: 0.6rem 0 0">
-            装的过程中真机会<strong>动一下</strong>：换槽和重读配置对它来说都是「打断」——
-            每次之前它先回到站姿，之后才继续。站在支架上装的时候，这是正常的，不是坏了。
+            装的过程中真机会<strong>动一下</strong>：重读配置那一次一定会打断它
+            —— 它先回到站姿，再继续。换槽只在它换掉了<strong>正在驱动</strong>的那个网络时才打断，
+            站着装 ground_pick 通常不会那一次。鸭子本来就坐着的话也不会被打断。
+            这是正常的，不是坏了。
           </p>
         </div>
       </aside>

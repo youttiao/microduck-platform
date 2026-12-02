@@ -586,7 +586,7 @@ def llms_txt() -> str:
         "- 观测固定 61 维（48 本体感知 + 13 指令），动作固定 14 维，控制 50 Hz。",
         "- 策略仓库里必须有 `policy.onnx` 和 `manifest.json`；manifest 是契约。",
         "- 四类装法：A 一次性技巧（`policy add`）、B 步态（`policy load <slot>`）、"
-        "C 相位把戏（先设周期再 `policy load ground_pick`）、"
+        "C 相位把戏（先 `policy load ground_pick` 再设周期）、"
         "S 官方槽位（`policy load sitstand`）。",
         "- `policy add` 拒收 phase 和 posture_flag 驱动的策略。",
         "- 相位周期只能取 manifest 里 `command.period_s` 那个数，"

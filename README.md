@@ -16,7 +16,7 @@
 |---|---|---|---|---|
 | **A** | 一次性技巧 | `kind: episodic` + `duration_s` + `encoding: constant` | `sudo robotctl policy add <名字> <仓库>` | 无 |
 | **B** | 步态 | `kind: perpetual` + `slot: walk` | `sudo robotctl policy load walk <仓库>` | 无 |
-| **C** | 相位把戏 | `kind: episodic` + `encoding: phase` | 设周期 + `sudo robotctl policy load ground_pick <仓库>` | 要多配一步 |
+| **C** | 相位把戏 | `kind: episodic` + `encoding: phase` | `sudo robotctl policy load ground_pick <仓库>` + 设周期 | 要多配一步 |
 | **S** | 官方槽位 | `kind: scripted` + `encoding: posture_flag` | `sudo robotctl policy load sitstand <仓库>` | 只能占官方槽 |
 
 `policy add` **拒收** `phase` 和 `posture_flag` —— 真机得自己驱动这两种命令，
@@ -178,7 +178,11 @@ python3 -m venv .venv
 {
   "policy": { "name": "...", "repo": "owner/microduck-...", "install_class": "C",
               "slot": "ground_pick", "period_s": 13.457143, "period_text": "13.457143" },
-  "steps": [ { "n": 1, "title": "设相位周期", "cmd": ["sudo", "robotctl", "configure"],
+  "steps": [ { "n": 1, "title": "装进 ground_pick 槽",
+               "cmd": ["sudo", "robotctl", "policy", "load", "ground_pick", "owner/microduck-..."],
+               "needs": ["policy.allow_community = true"],
+               "check": "...", "on_fail": "..." },
+             { "n": 2, "title": "设相位周期", "cmd": ["sudo", "robotctl", "configure"],
                "needs": ["policy.ground_pick_period = 13.457143"],
                "check": "...", "on_fail": "...", "manual": [...] } ],
   "verify": [ { "cmd": [...], "expect": "policy.ground_pick_period",

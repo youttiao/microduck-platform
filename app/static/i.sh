@@ -24,6 +24,11 @@
 # 周期这个数**只从策略的 manifest 里来**（command.period_s），脚本不猜也不改。
 # ground_pick_period 完全没有校验：填 0 相位一格就停，填负数动作永远不会结束，
 # 填大了策略会收到它没见过的相位样本。这一个数错了就是动作错了。
+#
+# 周期是在**装完之后**才写的，这个顺序不是随便定的：`robotctl policy load`
+# 写完槽就换策略，它不重读配置 —— 先写周期的话，下载那几分钟里机器人自己的
+# 地面动作就按新周期跑了；装失败的话那个周期还留在配置里。装完再写，
+# 后面那一次重读把槽和周期一起带起来。
 
 set -eu
 
@@ -146,6 +151,14 @@ run() {
         printf '  %s\n' "$*"
         "$@"
     fi
+}
+
+# 步骤编号。第 0 步（社区策略开关）是固定的 —— 那一步每台机器只做一次。
+# 后面的按实际做了几步数：C 类多一步（相位周期），A/B/S 少一步。
+STEP=0
+step() {
+    STEP=$((STEP + 1))
+    printf '\n第 %s 步 · %s\n' "$STEP" "$1"
 }
 
 # 从机器人当前的配置里读一个字段。读不到就是空字符串。
@@ -442,67 +455,18 @@ else
     fi
 fi
 
-# --- 4. 相位周期（只有 C 类要） ---------------------------------------------------
+# --- 4. 装 -----------------------------------------------------------------------
 
-if [ "$CLASS" = "C" ]; then
-    printf '\n第 1 步 · 相位周期\n'
-
-    case "$PERIOD" in
-        '')
-            die "这个策略没有给出相位周期。脚本不猜这个数 —— ground_pick_period 填错了，
-动作就会用错的相位速度跑（踉跄、跛行、摔倒，或者干脆不会结束）。
-请看策略页上写的那个数，用 --period <秒> 明确传进来。"
-            ;;
-        *[!0-9.]*)
-            die "周期 '$PERIOD' 不是个数。脚本只填策略 manifest 里 command.period_s 那一个值。"
-            ;;
-    esac
-
-    CURRENT="$(cfg_get ground_pick_period)"
-    if [ -n "$CURRENT" ] && same_value "$CURRENT" "$PERIOD"; then
-        printf '  ground_pick_period 已经是 %s。\n' "$PERIOD"
-    elif [ "$DRY_RUN" -eq 1 ]; then
-        printf '  会写入 %s 的 [policy] 段：ground_pick_period = %s\n' "$USER_CONFIG" "$PERIOD"
-        printf '  然后触发一次 robotd 策略重载（不动电机）。\n'
-    else
-        printf '  周期要设成 %s 秒（这个数来自策略 manifest 的 command.period_s）。\n' "$PERIOD"
-        if [ -n "$CURRENT" ]; then
-            printf '  现在是 %s —— 不是这个数就意味着动作会用错的相位速度跑。\n' "$CURRENT"
-        else
-            printf '  现在它没设（unset），真机会用官方的那个周期（走路 4.0 秒 / 轮滑 3.0 秒）。\n'
-        fi
-        printf '  正在写进用户配置层 %s：\n' "$USER_CONFIG"
-        if ! write_config "ground_pick_period=$PERIOD" "allow_community=true" >/dev/null 2>&1; then
-            printf '  ✘ 没能写进去。\n'
-            manual_period
-            exit 1
-        fi
-        printf '  正在触发 robotd 策略重载（不是 systemctl restart —— 那个会断电机控制）：\n'
-        if ! reload_policies >/dev/null 2>&1; then
-            printf '  ✘ 重载没成功。\n'
-            manual_period
-            exit 1
-        fi
-        printf '  ✔ 重载成功。\n'
-        read_config
-        if ! same_value "$(cfg_get ground_pick_period)" "$PERIOD"; then
-            printf '  ✘ 重载之后读回来还是不对。\n'
-            manual_period
-            exit 1
-        fi
-        printf '  ✔ ground_pick_period 现在是 %s。\n' "$PERIOD"
-    fi
-
-    if [ "$DRY_RUN" -eq 0 ] && ! health_ok; then
-        printf '  ✘ robotctl health 报 degraded —— 配置层被整层丢掉了。\n'
-        printf '     用户层里任何一项写错都会这样。检查 %s 里的 [policy] 段。\n' "$USER_CONFIG"
-        exit 1
-    fi
+# 装之前先看一眼。这台机器如果已经是 degraded（配置层被整层丢掉了），
+# 装上去的策略会跟着那层一起丢掉 —— upstream 自己会拒（"refusing to write a
+# config robotd would reject"），但那句话不会告诉你真正的问题在哪儿。
+if ! health_ok; then
+    printf '  ✘ robotctl health 报 degraded —— 这台机器的配置层已经被整层丢掉了。\n'
+    printf '     用户层 %s 里任何一项写错都会这样。先修好它再装。\n' "$USER_CONFIG"
+    exit 1
 fi
 
-# --- 5. 装 -----------------------------------------------------------------------
-
-printf '\n第 2 步 · 装\n'
+step 装
 
 case "$CLASS" in
     A)
@@ -537,13 +501,87 @@ case "$CLASS" in
         ;;
 esac
 
+# --- 5. 相位周期（只有 C 类要） ---------------------------------------------------
+#
+# 周期在装完之后才设，这个顺序是有后果的：
+#
+#   `robotctl policy load` 写完槽就换策略，它**不重读配置** —— 机器人在
+#   那期间还是按旧周期跑。反过来先设周期：下载那几分钟里机器人自己的地面
+#   动作就按新周期跑了；装失败的话那个周期还留在配置里，下一个动作接着
+#   按错的周期跑。
+#
+#   装完再设周期，这一次重读干两件事：把周期带起来，也把第 1 步写进配置
+#   的槽带起来。电机不断电。
+
+if [ "$CLASS" = "C" ]; then
+    step 相位周期
+
+    case "$PERIOD" in
+        '')
+            die "这个策略没有给出相位周期。脚本不猜这个数 —— ground_pick_period 填错了，
+动作就会用错的相位速度跑（踉跄、跛行、摔倒，或者干脆不会结束）。
+请看策略页上写的那个数，用 --period <秒> 明确传进来。"
+            ;;
+        *[!0-9.]*)
+            die "周期 '$PERIOD' 不是个数。脚本只填策略 manifest 里 command.period_s 那一个值。"
+            ;;
+    esac
+
+    CURRENT="$(cfg_get ground_pick_period)"
+    if [ -n "$CURRENT" ] && same_value "$CURRENT" "$PERIOD"; then
+        printf '  ground_pick_period 已经是 %s —— 不用重写，但还是要重读一次配置（下面说为什么）。\n' "$PERIOD"
+    elif [ "$DRY_RUN" -eq 1 ]; then
+        printf '  会写入 %s 的 [policy] 段：ground_pick_period = %s\n' "$USER_CONFIG" "$PERIOD"
+    else
+        printf '  周期要设成 %s 秒（这个数来自策略 manifest 的 command.period_s）。\n' "$PERIOD"
+        if [ -n "$CURRENT" ]; then
+            printf '  现在是 %s —— 不是这个数就意味着动作会用错的相位速度跑。\n' "$CURRENT"
+        else
+            printf '  现在它没设（unset），真机会用官方的那个周期（走路 4.0 秒 / 轮滑 3.0 秒）。\n'
+        fi
+        printf '  正在写进用户配置层 %s：\n' "$USER_CONFIG"
+        if ! write_config "ground_pick_period=$PERIOD" >/dev/null 2>&1; then
+            printf '  ✘ 没能写进去。\n'
+            manual_period
+            exit 1
+        fi
+    fi
+
+    # 这一次重读是必须的，不是保险：load 换策略的时候不重读配置，
+    # 所以周期得靠它带起来 —— 槽也是（槽在第 1 步已经写进配置了）。
+    if [ "$DRY_RUN" -eq 1 ]; then
+        printf '  然后触发一次 robotd 策略重载（不动电机）：槽和周期在这一次重读里一起生效。\n'
+    else
+        printf '  正在触发 robotd 策略重载（不是 systemctl restart —— 那个会断电机控制）：\n'
+        if ! reload_policies >/dev/null 2>&1; then
+            printf '  ✘ 重载没成功。\n'
+            manual_period
+            exit 1
+        fi
+        printf '  ✔ 重载成功。\n'
+        read_config
+        if ! same_value "$(cfg_get ground_pick_period)" "$PERIOD"; then
+            printf '  ✘ 重载之后读回来还是不对。\n'
+            manual_period
+            exit 1
+        fi
+        printf '  ✔ ground_pick_period 现在是 %s。\n' "$PERIOD"
+    fi
+
+    if [ "$DRY_RUN" -eq 0 ] && ! health_ok; then
+        printf '  ✘ robotctl health 报 degraded —— 配置层被整层丢掉了。\n'
+        printf '     用户层里任何一项写错都会这样。检查 %s 里的 [policy] 段。\n' "$USER_CONFIG"
+        exit 1
+    fi
+fi
+
 # --- 6. 绑键 --------------------------------------------------------------------
 
 BIND_CMD=""
 if [ -n "$BIND_TARGET" ]; then
     BIND_CMD="sudo robotctl pad bind ${BIND:-$BIND_DEFAULT} $BIND_TARGET"
     if [ -n "$BIND" ]; then
-        printf '\n第 3 步 · 绑到手柄\n'
+        step 绑到手柄
         run $BIND_CMD
     fi
 fi
