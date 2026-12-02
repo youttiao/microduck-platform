@@ -601,21 +601,31 @@ def _set_slow_state(state: str) -> None:
 def probe_slow(policy_id_value: str) -> bool:
     """Is there a /slow/<id>.mp4 the browser can actually play?
 
-    The simulator's server does not answer HEAD, so this is a GET that stops
-    at the first chunk -- enough to know the answer without pulling the
-    whole file down.
+    A HEAD is the cheap way to ask: the status code and the length, no body.
+    The simulator answers it now -- but it did not always, and a simulator
+    that says "405"/"501" to a HEAD is not broken, it just does not do that
+    method -- so the GET fallback is still there: a GET that stops at the
+    first chunk.
     """
     base = SIM_INTERNAL_URL or SIM_URL
     if not base or not policy_id_value:
         return False
     url = f"{base}/slow/{quote(policy_id_value)}.mp4"
     try:
-        with httpx.stream("GET", url, timeout=SLOW_PROBE_TIMEOUT_S) as response:
-            if response.status_code >= 400:
-                _set_slow_state("unavailable")
-                return False
-            for _ in response.iter_bytes():
-                break
+        response = httpx.head(url, timeout=SLOW_PROBE_TIMEOUT_S)
+        if response.status_code in (405, 501):
+            # This server does not do HEAD. Ask with a GET that stops at the
+            # first chunk -- enough to know the answer without pulling the
+            # whole file down.
+            with httpx.stream("GET", url, timeout=SLOW_PROBE_TIMEOUT_S) as streamed:
+                if streamed.status_code >= 400:
+                    _set_slow_state("unavailable")
+                    return False
+                for _ in streamed.iter_bytes():
+                    break
+        elif response.status_code >= 400:
+            _set_slow_state("unavailable")
+            return False
     except Exception as exc:
         log.info("could not probe the slow clip: %s", exc)
         _set_slow_state("unknown")
