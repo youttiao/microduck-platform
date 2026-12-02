@@ -63,6 +63,23 @@ def main() -> int:
         "stderr": UPSTREAM_REFUSAL,
     }, "装到 ground_pick 槽那一步失败了")
 
+    # A command that worked, with what the agent had to say about it. The
+    # note is the agent's own words -- it says what happened; the site's
+    # copy says what state that leaves the duck in.
+    done = agent.queue_command(robot_id, "policy.install", {
+        "name": "walk", "repo": "youttiao/microduck-x",
+        "class": "b", "slot": "walk",
+    })
+    db.command_insert(done)
+    db.command_set_result(done["command_id"], "ok", {
+        "status": "ok",
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "",
+    }, "the policy is installed and robotd was told to re-read its config. "
+       "Upstream treats the slot change and the reload as two disturbances, "
+       "so a standing duck goes home for the first and comes back for the second.")
+
     with TestClient(app) as client:
         r = client.post("/owner/login", data={"token": "owner-page-test-token"},
                         follow_redirects=False)
@@ -74,6 +91,8 @@ def main() -> int:
              "refusing to write a config robotd would reject" in r.text)
         show("agent 自己的总结也在", "装到 ground_pick 槽那一步失败了" in r.text)
         show("这一条标成失败了", "failed" in r.text)
+        show("成功那条的 note 也在（agent 自己的话）",
+             "goes home for the first" in r.text)
         show("遥控还是只有那一句实话", "规划中" in r.text)
 
     print()
