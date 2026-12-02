@@ -39,6 +39,7 @@ from . import agent, catalog, db, prompts, sim, tasks
 from .config import (
     AGENT_POLL_HOLD_S,
     BASE_DIR,
+    CATALOG_TTL_S,
     HF_OWNER,
     HF_TAG,
     OWNER_TOKEN,
@@ -112,11 +113,25 @@ def _startup() -> None:
 
 
 def _warm_catalogue() -> None:
-    try:
-        result = catalog.refresh()
-        log.info("catalogue: %s", result)
-    except Exception as exc:
-        log.warning("catalogue refresh failed at startup: %s", exc)
+    """Keep the catalogue warm, now and then.
+
+    The refresh itself is cheap -- the Hub's listing carries a commit sha per
+    repo, so a catalogue of a thousand policies costs one listing plus however
+    many actually changed. That matters now that the catalogue is the Hub's
+    and not ours: a stranger renames a repo or pushes a new manifest, and the
+    site has to notice on its own. Nobody is going to restart the service for
+    that.
+
+    The loop sleeps between refreshes, and `refresh()` checks the TTL itself,
+    so a slow Hub does not turn into a tight loop.
+    """
+    while True:
+        try:
+            result = catalog.refresh()
+            log.info("catalogue: %s", result)
+        except Exception as exc:
+            log.warning("catalogue refresh failed: %s", exc)
+        time.sleep(CATALOG_TTL_S)
 
 
 def _start_live_rate_measurement() -> None:
