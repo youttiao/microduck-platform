@@ -1664,6 +1664,26 @@ pre,
   color: var(--cyan);
 }
 
+/* What the robot said for itself: upstream's own refusal reasons, in
+   upstream's words. On the owner's page it is the most useful thing in the
+   row -- "refusing to write a config robotd would reject: ..." says exactly
+   what is wrong, where the agent's own summary only says that something
+   went wrong. */
+
+.cmd__out {
+  margin: 0.55rem 0 0;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  border-left: 3px solid var(--orange);
+  background: var(--card);
+  color: var(--on-surface-muted);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ---------------------------------------------------------------- footer */
 
 .footer {

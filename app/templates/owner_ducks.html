@@ -123,6 +123,13 @@
                   {% if row.note %}
                     <span class="muted" style="font-size: 0.86rem"> — {{ row.note }}</span>
                   {% endif %}
+                  {# 上游自己的话。它拒绝的时候理由就在 stderr 里 ——
+                     "refusing to write a config robotd would reject: …" ——
+                     比 agent 自己编的一句总结有信息量得多。 #}
+                  {% set result = row.result if row.result is mapping else None %}
+                  {% if result and result.get('stderr') and result.get('stderr').strip() %}
+                    <pre class="cmd__out">{{ result.get('stderr').strip() }}</pre>
+                  {% endif %}
                 </td>
               </tr>
             {% endfor %}
