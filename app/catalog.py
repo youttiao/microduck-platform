@@ -606,7 +606,13 @@ def refresh(force: bool = False) -> dict:
     manifest we already cached, so a catalogue of a thousand policies costs one
     listing plus however many policies actually changed.
     """
-    age = db.cache_age_seconds()
+    age = _listing_age_seconds()
+    if age is None:
+        # An install that predates the setting: fall back to the newest
+        # manifest we fetched. It is a worse clock -- it says when the
+        # catalogue last *changed* -- but it is better than refreshing on
+        # every call.
+        age = db.cache_age_seconds()
     if not force and age is not None and age < CATALOG_TTL_S:
         return {
             "refreshed": False,
@@ -740,6 +746,10 @@ def refresh(force: bool = False) -> dict:
         )
 
     invalidate_cache()
+    # When we last *asked* the Hub -- not when we last fetched a manifest.
+    # An unchanged catalogue keeps every row's old timestamp, so the newest
+    # row says nothing about how fresh the listing is.
+    db.set_setting("catalog_refreshed_at", str(time.time()))
 
     return {
         "refreshed": True,
@@ -851,7 +861,13 @@ def load_catalogue() -> list[PolicyEntry]:
 
 
 def catalogue_status() -> dict[str, Any]:
-    age = db.cache_age_seconds()
+    """What the site knows about its own catalogue.
+
+    The age is the age of the *listing*, not of the manifests: a repo whose
+    commit has not moved keeps the manifest it had, so the newest row says
+    nothing about when we last heard from the Hub.
+    """
+    age = _listing_age_seconds()
     rows = _cached_rows()
     owners = {row["repo_id"].split("/", 1)[0] for row in rows if "/" in row["repo_id"]}
     return {
@@ -864,3 +880,14 @@ def catalogue_status() -> dict[str, Any]:
         "count": len(rows),
         "owners": len(owners),
     }
+
+
+def _listing_age_seconds() -> float | None:
+    """How long ago we last asked the Hub for the listing."""
+    raw = db.get_setting("catalog_refreshed_at")
+    if not raw:
+        return None
+    try:
+        return max(0.0, time.time() - float(raw))
+    except (TypeError, ValueError):
+        return None
