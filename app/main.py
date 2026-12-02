@@ -35,7 +35,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import markupsafe
 
-from . import agent, catalog, db, prompts, sim, tasks
+from . import agent, catalog, db, hub, prompts, sim, tasks
 from .config import (
     AGENT_POLL_HOLD_S,
     BASE_DIR,
@@ -53,6 +53,7 @@ from .policy import (
     SLOTS,
     as_dict,
     manifest_period,
+    phase_fit,
     render_markup,
 )
 
@@ -458,6 +459,7 @@ def _policy_page(request: Request, name: str) -> HTMLResponse:
         problems=entry.problems,
         class_mismatch=entry.class_mismatch,
         command_prose=entry.command_prose,
+        phase_fit=phase_fit(entry.manifest),
         ducks=ducks,
         block=plan.block,
         **_sim_context(entry),
@@ -509,6 +511,21 @@ def installer_script() -> str:
 # these instead of scraping the homepage, and a person pastes one into their
 # own agent. The canonical text lives in app/prompts.py; these routes are the
 # addressable form of it.
+
+
+@app.api_route("/hf/{owner}/{repo}/resolve/main/{path:path}", methods=["GET", "HEAD"])
+def hub_preview(owner: str, repo: str, path: str) -> Response:
+    """A preview clip, through this site rather than straight from the Hub.
+
+    The visitor's browser asking the Hub for a clip is a request that never
+    touches this server -- so nothing here can help a visitor whose route to
+    the Hub is slow. Fetching the clip here and serving it back puts the slow
+    leg on our side of the world.
+
+    It is not an open proxy: one file per policy (the preview the catalogue
+    names) and only for a repo the catalogue lists. See app/hub.py.
+    """
+    return hub.preview_response(f"{owner}/{repo}", path)
 
 
 @app.get("/prompts/{key}.md", response_class=PlainTextResponse)

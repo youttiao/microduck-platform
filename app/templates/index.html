@@ -179,7 +179,7 @@
           <a class="card" href="/p/{{ p.slug }}">
             <div class="card__media {% if not p.preview_url %}card__media--empty{% endif %}">
               {% if p.preview_url %}
-                <video src="https://huggingface.co/{{ p.repo_id }}/resolve/main/{{ p.preview_url }}"
+                <video src="/hf/{{ p.repo_id }}/resolve/main/{{ p.preview_url }}"
                        muted loop autoplay playsinline preload="metadata"></video>
               {% else %}
                 <span class="card__sticker">{% include "_duck.html" %}</span>

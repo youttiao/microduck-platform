@@ -66,9 +66,14 @@ def main() -> int:
     # A command that worked, with what the agent had to say about it. The
     # note is the agent's own words -- it says what happened; the site's
     # copy says what state that leaves the duck in.
+    #
+    # The wording is the agent's, and the agent changes it. So the
+    # assertion below pins a substring that means what we mean by it --
+    # "the robot was told to re-read its config" -- not a whole sentence
+    # that is theirs to edit.
     done = agent.queue_command(robot_id, "policy.install", {
-        "name": "walk", "repo": "youttiao/microduck-x",
-        "class": "b", "slot": "walk",
+        "name": "pick", "repo": "youttiao/microduck-x",
+        "class": "c", "slot": "ground_pick", "period_s": "13.457143",
     })
     db.command_insert(done)
     db.command_set_result(done["command_id"], "ok", {
@@ -77,8 +82,9 @@ def main() -> int:
         "stdout": "",
         "stderr": "",
     }, "the policy is installed and robotd was told to re-read its config. "
-       "Upstream treats the slot change and the reload as two disturbances, "
-       "so a standing duck goes home for the first and comes back for the second.")
+       "The reload interrupts what the duck is doing and ramps it to the home "
+       "pose -- the standing one -- so a walking duck stops and settles; "
+       "a duck that is sitting stays sitting.")
 
     with TestClient(app) as client:
         r = client.post("/owner/login", data={"token": "owner-page-test-token"},
@@ -92,7 +98,7 @@ def main() -> int:
         show("agent 自己的总结也在", "装到 ground_pick 槽那一步失败了" in r.text)
         show("这一条标成失败了", "failed" in r.text)
         show("成功那条的 note 也在（agent 自己的话）",
-             "goes home for the first" in r.text)
+             "re-read its config" in r.text)
         show("遥控还是只有那一句实话", "规划中" in r.text)
 
     print()

@@ -437,6 +437,141 @@ def manifest_period_text(manifest: dict) -> str | None:
     return None
 
 
+@dataclass
+class PhaseFit:
+    """Whether a phase policy's move will finish before the robot takes the
+    controls back.
+
+    The daemon drives the phase at the robot's `ground_pick_period` and hands
+    the policy back at `end_phase` (0.7). The phase advances by
+    `dt / period` per tick, so the robot drives it for `end_phase * period`
+    seconds and no longer -- and the move it was driving gets cut off there.
+
+    The manifest records the period the robot will be *configured* with. It
+    did not record the period the run was *trained* with, and those are the
+    two numbers that have to agree: a run trained with a shorter period
+    finishes its move later on the robot, so the move is still going when the
+    controls come back, and it is cut off. It looks like walking. Nothing
+    complains -- the robot has no way to know the move was meant to be longer.
+
+    So when the manifest says how it was trained, we can say whether the move
+    finishes. When it does not say, we say nothing: most of the catalogue does
+    not say, and a guess would be worse than quiet.
+    """
+
+    trained_period_s: float
+    install_period_s: float | None
+    duration_s: float | None
+    end_phase: float
+    fraction: float | None
+    periods_differ: bool
+
+    @property
+    def window_s(self) -> float | None:
+        """How long the robot drives the phase before taking the controls back."""
+        if self.install_period_s is None:
+            return None
+        return self.end_phase * self.install_period_s
+
+    @property
+    def full_time_s(self) -> float | None:
+        """How long the move would take on the robot, if it were allowed to finish.
+
+        The move's own length is measured at the rate the phase ran in
+        training; on the robot the phase runs at the configured period, so the
+        same motion takes proportionally longer.
+        """
+        if self.duration_s is None or self.install_period_s is None:
+            return None
+        if self.trained_period_s <= 0:
+            return None
+        return self.duration_s * self.install_period_s / self.trained_period_s
+
+    @property
+    def truncated(self) -> bool:
+        """Does the move get cut off?"""
+        return self.fraction is not None and self.fraction < 0.999
+
+    @property
+    def percent(self) -> int:
+        return round((self.fraction or 0.0) * 100)
+
+
+# Where a manifest may say how it was trained. The publish pipeline is adding
+# this field; its name is not settled, so we read the plausible ones and treat
+# "none of them" as "the manifest does not say".
+_TRAINED_PERIOD_KEYS = ("trained_period_s", "period_s", "phase_period_s")
+
+
+def _trained_period(manifest: dict) -> float | None:
+    """The phase period this run was trained with, if the manifest says."""
+    training = manifest.get("training")
+    blocks: list[dict] = []
+    if isinstance(training, dict):
+        blocks.append(training)
+    for block in blocks:
+        for key in _TRAINED_PERIOD_KEYS:
+            value = block.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+                return float(value)
+    # At the top level only the explicit name counts: a bare `period_s` there
+    # would be ambiguous with the install period.
+    value = manifest.get("trained_period_s")
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        return float(value)
+    return None
+
+
+def _manifest_duration(manifest: dict) -> float | None:
+    """How long the move itself lasts, as the manifest records it."""
+    for block in (manifest, _command_of(manifest)[0]):
+        value = block.get("duration_s")
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+            return float(value)
+    return None
+
+
+def phase_fit(manifest: dict) -> PhaseFit | None:
+    """How much of this move will actually play on a robot.
+
+    None when the manifest does not say how it was trained -- which is most
+    of the catalogue, and the right answer for all of it is to stay quiet.
+    """
+    trained = _trained_period(manifest)
+    if trained is None:
+        return None
+
+    command, _ = _command_of(manifest)
+    end_phase = command.get("end_phase")
+    if not (
+        isinstance(end_phase, (int, float))
+        and not isinstance(end_phase, bool)
+        and 0 < end_phase <= 1
+    ):
+        end_phase = END_PHASE
+
+    install = manifest_period(manifest)
+    duration = _manifest_duration(manifest)
+
+    # The move finishes when the phase has advanced by duration/trained; the
+    # robot takes the controls back at end_phase. So the fraction of the move
+    # that plays is end_phase * trained / duration.
+    fraction = None
+    if duration:
+        fraction = min(1.0, float(end_phase) * trained / duration)
+
+    differ = install is None or abs(trained - install) > 0.001 * install
+
+    return PhaseFit(
+        trained_period_s=trained,
+        install_period_s=install,
+        duration_s=duration,
+        end_phase=float(end_phase),
+        fraction=fraction,
+        periods_differ=differ,
+    )
+
+
 def build_plan(
     manifest: dict,
     repo: str,

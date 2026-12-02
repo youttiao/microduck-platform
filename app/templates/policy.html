@@ -42,6 +42,44 @@
       </div>
     {% endif %}
 
+    {% if phase_fit and (phase_fit.truncated or phase_fit.periods_differ) %}
+      {# The manifest says how it was trained, and the robot will drive it at a
+         different period. The move does not finish before the robot takes the
+         controls back -- and nothing on the robot complains: it looks like
+         walking. This is the one thing the publisher saw as a warning line in
+         their terminal and nobody else ever sees. #}
+      <div class="callout callout--bad" style="margin-top: 1.5rem">
+        <div class="callout__title">这个动作在真机上放不完整</div>
+        <p style="margin: 0.4rem 0 0">
+          它训练时的相位周期是 <strong>{{ phase_fit.trained_period_s }} s</strong>，
+          机器人会按 <strong>{{ phase_fit.install_period_s }} s</strong> 驱动它
+          {%- if phase_fit.periods_differ %}（两个数对不上）{% endif %}。
+          {%- if phase_fit.full_time_s and phase_fit.window_s %}
+            完整演完要 {{ phase_fit.full_time_s | round(2) }} s，
+            而机器人在 {{ phase_fit.window_s | round(2) }} s
+            （相位 {{ phase_fit.end_phase }}）就把控制权收回了。
+          {%- endif %}
+          {%- if phase_fit.fraction is not none %}
+            <br /><strong>这个动作只演得完 {{ phase_fit.percent }}%。</strong>
+          {%- endif %}
+        </p>
+        <p style="margin: 0.8rem 0 0">
+          看着跟走路一模一样 —— 没有报错，也没有任何东西会报警：真机只把相位推到
+          {{ phase_fit.end_phase }} 就交还控制权，它没有「这个动作没演完」这种概念。
+        </p>
+        <p style="margin: 0.8rem 0 0">
+          {%- if phase_fit.periods_differ %}
+            周期要设成 manifest 里 <code>command.period_s</code> 那一个数，
+            而且这条策略得按那个周期重训过才算数。发布的时候流水线会警告一句，
+            那句话只有发布者自己看得见。
+          {%- else %}
+            周期是对上了的 —— 是这个动作本身比真机给的那段相位窗口还长。
+            动作要设计成在相位的 {{ phase_fit.end_phase }} 处就收尾站好。
+          {%- endif %}
+        </p>
+      </div>
+    {% endif %}
+
     {% if class_mismatch %}
       <div class="callout callout--warn" style="margin-top: 1.5rem">
         <div class="callout__title">安装类别对不上</div>
@@ -67,7 +105,7 @@
            box with no explanation. So the site asks the simulator first and
            says something honest when the answer is no. #}
         {% if policy.preview_url %}
-          <video class="video" src="https://huggingface.co/{{ policy.repo_id }}/resolve/main/{{ policy.preview_url }}"
+          <video class="video" src="/hf/{{ policy.repo_id }}/resolve/main/{{ policy.preview_url }}"
                  muted loop autoplay playsinline controls preload="metadata"></video>
           <p class="video__note">跟着策略一起发上来的预览视频，<strong>不是真机</strong>。</p>
         {% elif sim_render_url %}

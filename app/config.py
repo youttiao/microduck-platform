@@ -22,6 +22,24 @@ HF_TOKEN = os.environ.get("HF_TOKEN", "") or None
 
 HF_API = "https://huggingface.co"
 
+# ── serving the Hub's preview clips through this site ───────────────────────────
+#
+# The catalogue's preview videos live on the Hub, and the template pointed the
+# visitor's browser straight at them. That request never touches this server,
+# so nothing on our side -- an edge cache, a warm disk, an origin whose route
+# to the Hub is fast -- can help a visitor whose own route to the Hub is slow.
+# Fetching the clip here and serving it back puts the slow leg on our side.
+#
+# Where the cached copies live. On the server this is under the app's own
+# writable directory (the systemd unit's ReadWritePaths).
+HF_CACHE_DIR = Path(os.environ.get("HF_CACHE_DIR", str(BASE_DIR / "data" / "hub-cache")))
+# How much disk the cache may use. The whole catalogue's previews are about a
+# gigabyte, so this holds all of them; past it, the oldest files go first.
+HF_CACHE_MAX_BYTES = int(os.environ.get("HF_CACHE_MAX_BYTES", str(2 * 1024 * 1024 * 1024)))
+# How long we wait for the Hub. Our route to it is fast; a slow one is the
+# Hub's problem, not the visitor's.
+HF_TIMEOUT_S = float(os.environ.get("HF_TIMEOUT_S", "60"))
+
 # The tags we scan the whole Hub for. The catalogue used to be "whatever is
 # under our own account", which is empty: nobody had published under it, so
 # the site showed nothing while over a thousand community policies sat on the
