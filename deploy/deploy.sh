@@ -102,11 +102,11 @@ fi
 
 say "冒烟检查"
 code=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/")
-[ "$code" = 200 ] || { echo "首页返回 $code，应为 200"; exit 1; }
+[ "$code" = 200 ] || { echo "首页返回 ${code}，应为 200"; exit 1; }
 code=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/healthz")
-[ "$code" = 200 ] || { echo "healthz 返回 $code，应为 200"; exit 1; }
+[ "$code" = 200 ] || { echo "healthz 返回 ${code}，应为 200"; exit 1; }
 code=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/assets/style.css")
-[ "$code" = 200 ] || { echo "样式资源返回 $code，应为 200"; exit 1; }
+[ "$code" = 200 ] || { echo "样式资源返回 ${code}，应为 200"; exit 1; }
 echo "  ✓ 首页 200 / healthz 200 / 样式资源 200"
 
 printf '\033[1;32m✓\033[0m 已上线 https://%s/\n' "$DOMAIN"

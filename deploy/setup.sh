@@ -41,7 +41,7 @@ LOCK=/var/lock/microduck-platform-deploy.lock
 mkdir -p "$(dirname "$LOCK")"
 exec 9>"$LOCK"
 if ! flock -w 300 9; then
-    warn "等不到部署锁（$LOCK）—— 前面那次部署还没结束。"
+    warn "等不到部署锁（${LOCK}）—— 前面那次部署还没结束。"
     exit 1
 fi
 
@@ -176,7 +176,7 @@ fi
 
 say "目录刷新"
 # 目录数据存在站点自己的 SQLite 里，得让 www-data 能写。
-# -m app.cli 认的是包，所以要 cd 到 $APP_DIR（app/ 的上一级）。
+# -m app.cli 认的是包，所以要 cd 到 ${APP_DIR}（app/ 的上一级）。
 ( cd "$APP_DIR" && sudo -u www-data "$APP_DIR/.venv/bin/python" -m app.cli refresh-catalog --force ) || \
     warn "目录没刷新成 —— 可能是 HF 限流或者没配 HF_TOKEN。站点会先显示缓存。"
 
