@@ -81,9 +81,12 @@ def main() -> int:
     # the fake is enough.
     hub.HF_API = f"http://127.0.0.1:{port}"
 
-    cache_root = Path(os.environ.get("HF_CACHE_DIR", "data/hub-cache"))
-    for stale in cache_root.glob("*/*/*"):
-        stale.unlink(missing_ok=True)
+    from app.config import HF_CACHE_DIR
+
+    cache_root = Path(HF_CACHE_DIR)
+    for stale in cache_root.rglob("*"):
+        if stale.is_file():
+            stale.unlink(missing_ok=True)
 
     with TestClient(app) as client:
         url = f"/hf/{repo_id}/resolve/main/{preview}"

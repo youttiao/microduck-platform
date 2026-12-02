@@ -497,26 +497,19 @@ class PhaseFit:
         return round((self.fraction or 0.0) * 100)
 
 
-# Where a manifest may say how it was trained. The publish pipeline is adding
-# this field; its name is not settled, so we read the plausible ones and treat
-# "none of them" as "the manifest does not say".
-_TRAINED_PERIOD_KEYS = ("trained_period_s", "period_s", "phase_period_s")
-
-
 def _trained_period(manifest: dict) -> float | None:
-    """The phase period this run was trained with, if the manifest says."""
+    """The phase period this run was trained with, if the manifest says.
+
+    The publish pipeline writes it as `training.trained_period_s` -- the phase
+    period the run's `params/env.yaml` recorded, read out of the `twist:`
+    command block. A policy published from a bare ONNX has no run directory
+    and no such key: not zero, absent. Absent means we have nothing to judge
+    with, and we say nothing.
+    """
     training = manifest.get("training")
-    blocks: list[dict] = []
-    if isinstance(training, dict):
-        blocks.append(training)
-    for block in blocks:
-        for key in _TRAINED_PERIOD_KEYS:
-            value = block.get(key)
-            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
-                return float(value)
-    # At the top level only the explicit name counts: a bare `period_s` there
-    # would be ambiguous with the install period.
-    value = manifest.get("trained_period_s")
+    if not isinstance(training, dict):
+        return None
+    value = training.get("trained_period_s")
     if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
         return float(value)
     return None

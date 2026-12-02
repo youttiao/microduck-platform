@@ -101,13 +101,16 @@ def main() -> int:
     fit = phase_fit(manifest(trained=13.457143 * 1.01, install=13.457143, duration=9.42))
     show("1% 的差算对不上", fit is not None and fit.periods_differ)
 
-    print("5. 字段名还没定 -> 几个都认")
+    print("5. 字段名定下来了：training.trained_period_s")
     fit = phase_fit(manifest(trained=9.42, where="training"))
     show("training.trained_period_s", fit is not None and fit.truncated)
+    # The name is settled, so a lookalike must NOT be read as the trained
+    # period -- a manifest that happens to carry `training.period_s` for
+    # some other reason must not be judged on it.
     fit = phase_fit(manifest(trained=9.42, where="training-period"))
-    show("training.period_s", fit is not None and fit.truncated)
+    show("training.period_s 不认", fit is None, str(fit))
     fit = phase_fit(manifest(trained=9.42, where="top"))
-    show("顶层 trained_period_s", fit is not None and fit.truncated)
+    show("顶层的 trained_period_s 不认", fit is None, str(fit))
 
     print("6. 缺数的时候不乱说")
     fit = phase_fit(manifest(trained=9.42, install=None, duration=9.42))

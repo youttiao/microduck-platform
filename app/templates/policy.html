@@ -53,7 +53,7 @@
         <p style="margin: 0.4rem 0 0">
           它训练时的相位周期是 <strong>{{ phase_fit.trained_period_s }} s</strong>，
           机器人会按 <strong>{{ phase_fit.install_period_s }} s</strong> 驱动它
-          {%- if phase_fit.periods_differ %}（两个数对不上）{% endif %}。
+          {%- if phase_fit.periods_differ %}（两个数对不上）—— 喂给它的相位跟训练时不是一个节奏了{% endif %}。
           {%- if phase_fit.full_time_s and phase_fit.window_s %}
             完整演完要 {{ phase_fit.full_time_s | round(2) }} s，
             而机器人在 {{ phase_fit.window_s | round(2) }} s

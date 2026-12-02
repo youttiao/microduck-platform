@@ -61,6 +61,12 @@ def main() -> int:
         "exit_code": 1,
         "stdout": "",
         "stderr": UPSTREAM_REFUSAL,
+        # The protocol says a `refused` and a `failed` result carry a reason.
+        # For a phase install whose period could not be written, that reason
+        # is the line the owner has to type -- so it belongs on the page.
+        "reason": "the phase period could not be written: "
+                  "sudo microduck-agent config --key policy.ground_pick_period "
+                  "--value 13.457143",
     }, "装到 ground_pick 槽那一步失败了")
 
     # A command that worked, with what the agent had to say about it. The
@@ -95,6 +101,8 @@ def main() -> int:
         show("车主页 -> 200", r.status_code == 200, f"got {r.status_code}")
         show("上游的原话在页面上",
              "refusing to write a config robotd would reject" in r.text)
+        show("agent 给的理由也在（要照着做的那一行）",
+             "sudo microduck-agent config --key policy.ground_pick_period" in r.text)
         show("agent 自己的总结也在", "装到 ground_pick 槽那一步失败了" in r.text)
         show("这一条标成失败了", "failed" in r.text)
         show("成功那条的 note 也在（agent 自己的话）",
