@@ -30,7 +30,7 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import markupsafe
@@ -221,6 +221,26 @@ def _find_policy(name: str) -> catalog.PolicyEntry | None:
             if entry.owner == owner and entry.repo_id.rsplit("/", 1)[-1] == stem:
                 return entry
     return None
+
+
+def _no_such_policy(name: str) -> Response:
+    """The JSON answer for a policy that is not in the catalogue.
+
+    A 404, not a 200 with an `error` key in the body. The status code is what
+    a machine reads first: an agent that fetched `install.json` for a name
+    that does not exist has to be able to tell "there is no such policy" from
+    "here is the plan" without parsing prose. The other `/api/` routes answer
+    a missing resource the same way -- the 404 handler above returns
+    `{"error": "not found"}` -- so this is not a new convention, it is the
+    one that was already there.
+
+    The body still says which name was not found: a typo and a slug that
+    changed are different mistakes, and the message is what tells them apart.
+    """
+    return JSONResponse(
+        {"error": f"没有这个策略：{name}"},
+        status_code=404,
+    )
 
 
 def _period_for(entry: catalog.PolicyEntry) -> float | None:
@@ -799,11 +819,11 @@ def robots_txt() -> str:
 
 
 @app.get("/api/policy/{name}")
-def api_policy(name: str) -> dict:
+def api_policy(name: str) -> Response:
     """The install plan for one policy. This is what i.sh calls."""
     entry = _find_policy(name)
     if entry is None:
-        return {"error": f"没有这个策略：{name}"}
+        return _no_such_policy(name)
     period = _period_for(entry)
     plan = entry.plan(period_s=period)
     payload = as_dict(plan)
@@ -813,7 +833,7 @@ def api_policy(name: str) -> dict:
 
 
 @app.get("/api/policy/{name}/install.json")
-def api_policy_install(name: str) -> dict:
+def api_policy_install(name: str) -> Response:
     """The install plan as JSON, for an agent that will execute it.
 
     Deliberately shaped for a machine rather than for a page: the commands are
@@ -828,7 +848,7 @@ def api_policy_install(name: str) -> dict:
     """
     entry = _find_policy(name)
     if entry is None:
-        return {"error": f"没有这个策略：{name}"}
+        return _no_such_policy(name)
     period = _period_for(entry)
     plan = entry.plan(period_s=period)
     data = as_dict(plan)
@@ -881,13 +901,13 @@ def api_policy_install(name: str) -> dict:
 
 
 @app.get("/api/policy/{owner}/{repo}/install.json")
-def api_policy_install_by_repo(owner: str, repo: str) -> dict:
+def api_policy_install_by_repo(owner: str, repo: str) -> Response:
     """The same plan, addressed by repo id."""
     return api_policy_install(f"{owner}/{repo}")
 
 
 @app.get("/api/policy/{owner}/{repo}")
-def api_policy_by_repo(owner: str, repo: str) -> dict:
+def api_policy_by_repo(owner: str, repo: str) -> Response:
     """The same plan, addressed by repo id.
 
     A repo id is what `robotctl policy add <name> <repo>` takes, so it is the

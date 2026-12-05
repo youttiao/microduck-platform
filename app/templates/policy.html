@@ -447,8 +447,13 @@ allow_community = true</code></pre>
         {% for duck in ducks %}
           <form method="post" action="/owner/install" style="margin-top: 0.75rem">
             <input type="hidden" name="robot_id" value="{{ duck.robot_id }}" />
-            <input type="hidden" name="name" value="{{ policy.name }}" />
-            <input type="hidden" name="back" value="/p/{{ policy.name }}" />
+            {# The slug, not the name. The catalogue has names that collide --
+               several people published their own `microduck-walk` -- and the
+               name is what the policy is called, while the slug is what
+               addresses it. Sending the name here would install whichever
+               policy claimed that name first, which is somebody else's repo. #}
+            <input type="hidden" name="name" value="{{ policy.slug }}" />
+            <input type="hidden" name="back" value="/p/{{ policy.slug }}" />
             <button type="submit" class="btn btn--ghost btn--sm">
               装到 {{ duck.name }}{% if not duck.online %} · 现在离线{% endif %}
             </button>
@@ -469,7 +474,11 @@ allow_community = true</code></pre>
       <pre class="code"><code>{{ block }}</code></pre>
       <p style="margin-top: 1rem">
         给 agent 用的机器可读版本：
-        <a href="/api/policy/{{ policy.name }}/install.json"><code>/api/policy/{{ policy.name }}/install.json</code></a>
+        {# The slug, not the name. The name is not unique -- the catalogue has
+           several `backroll` -- and `/api/policy/<name>` answers with whichever
+           policy claimed that name first. An agent that follows this link has
+           to land on THIS policy's plan, so the link carries the slug. #}
+        <a href="/api/policy/{{ policy.slug }}/install.json"><code>/api/policy/{{ policy.slug }}/install.json</code></a>
       </p>
     </div>
 
