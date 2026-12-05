@@ -51,9 +51,9 @@
   "动作在相位 0.695 结束，机器人在 0.700 交还控制权。"
  ],
  "renderer_version": "2",
- "renderer_commit": "edcc6f0",
+ "renderer_commit": "c8b1270",
  "onnx_sha256": "b2986a1bdce6130270174804bd2be96ca185f803c34868834eb3e6cc2037eb10",
  "poseFile": "spin-flat.bin",
  "poseBytes": 31808,
- "recorded": "2026-12-05T16:15:58Z"
+ "recorded": "2026-12-05T16:31:48Z"
 }

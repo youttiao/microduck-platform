@@ -1862,211 +1862,211 @@
   {
    "name": "yaw2roll",
    "vertexOffset": 17861,
-   "vertexCount": 1256,
+   "vertexCount": 1534,
    "faceOffset": 35842,
-   "faceCount": 2536
+   "faceCount": 3100
   },
   {
    "name": "bearing_roll",
-   "vertexOffset": 19117,
-   "vertexCount": 322,
-   "faceOffset": 38378,
-   "faceCount": 640
+   "vertexOffset": 19395,
+   "vertexCount": 597,
+   "faceOffset": 38942,
+   "faceCount": 1210
   },
   {
    "name": "hip_l",
-   "vertexOffset": 19439,
+   "vertexOffset": 19992,
    "vertexCount": 2383,
-   "faceOffset": 39018,
+   "faceOffset": 40152,
    "faceCount": 4790
   },
   {
    "name": "upper_leg_left",
-   "vertexOffset": 21822,
+   "vertexOffset": 22375,
    "vertexCount": 2427,
-   "faceOffset": 43808,
+   "faceOffset": 44942,
    "faceCount": 4858
   },
   {
    "name": "upper_leg_rigidity_plate",
-   "vertexOffset": 24249,
+   "vertexOffset": 24802,
    "vertexCount": 210,
-   "faceOffset": 48666,
+   "faceOffset": 49800,
    "faceCount": 432
   },
   {
    "name": "leg",
-   "vertexOffset": 24459,
+   "vertexOffset": 25012,
    "vertexCount": 1952,
-   "faceOffset": 49098,
+   "faceOffset": 50232,
    "faceCount": 3932
   },
   {
    "name": "sole_left",
-   "vertexOffset": 26411,
+   "vertexOffset": 26964,
    "vertexCount": 949,
-   "faceOffset": 53030,
+   "faceOffset": 54164,
    "faceCount": 1894
   },
   {
    "name": "foot_left",
-   "vertexOffset": 27360,
+   "vertexOffset": 27913,
    "vertexCount": 2397,
-   "faceOffset": 54924,
+   "faceOffset": 56058,
    "faceCount": 4832
   },
   {
    "name": "seeed_bearing__configuration_default",
-   "vertexOffset": 29757,
+   "vertexOffset": 30310,
    "vertexCount": 1221,
-   "faceOffset": 59756,
+   "faceOffset": 60890,
    "faceCount": 2516
   },
   {
    "name": "ankle_left",
-   "vertexOffset": 30978,
+   "vertexOffset": 31531,
    "vertexCount": 286,
-   "faceOffset": 62272,
+   "faceOffset": 63406,
    "faceCount": 596
   },
   {
    "name": "neck",
-   "vertexOffset": 31264,
+   "vertexOffset": 31817,
    "vertexCount": 96,
-   "faceOffset": 62868,
+   "faceOffset": 64002,
    "faceCount": 198
   },
   {
    "name": "neck_pitch",
-   "vertexOffset": 31360,
+   "vertexOffset": 31913,
    "vertexCount": 2230,
-   "faceOffset": 63066,
+   "faceOffset": 64200,
    "faceCount": 4516
   },
   {
    "name": "yaw_roll_motion",
-   "vertexOffset": 33590,
-   "vertexCount": 865,
-   "faceOffset": 67582,
-   "faceCount": 1746
+   "vertexOffset": 34143,
+   "vertexCount": 1433,
+   "faceOffset": 68716,
+   "faceCount": 2906
   },
   {
    "name": "lens",
-   "vertexOffset": 34455,
+   "vertexOffset": 35576,
    "vertexCount": 114,
-   "faceOffset": 69328,
+   "faceOffset": 71622,
    "faceCount": 224
   },
   {
    "name": "face_part",
-   "vertexOffset": 34569,
+   "vertexOffset": 35690,
    "vertexCount": 2903,
-   "faceOffset": 69552,
+   "faceOffset": 71846,
    "faceCount": 5806
   },
   {
    "name": "jaw_soft",
-   "vertexOffset": 37472,
+   "vertexOffset": 38593,
    "vertexCount": 936,
-   "faceOffset": 75358,
+   "faceOffset": 77652,
    "faceCount": 1868
   },
   {
    "name": "motor_support",
-   "vertexOffset": 38408,
+   "vertexOffset": 39529,
    "vertexCount": 217,
-   "faceOffset": 77226,
+   "faceOffset": 79520,
    "faceCount": 432
   },
   {
    "name": "top_head_shell",
-   "vertexOffset": 38625,
-   "vertexCount": 1602,
-   "faceOffset": 77658,
-   "faceCount": 3200
+   "vertexOffset": 39746,
+   "vertexCount": 2017,
+   "faceOffset": 79952,
+   "faceCount": 4030
   },
   {
    "name": "elec_rpi_robot_hat_pcb",
-   "vertexOffset": 40227,
+   "vertexOffset": 41763,
    "vertexCount": 1014,
-   "faceOffset": 80858,
+   "faceOffset": 83982,
    "faceCount": 2262
   },
   {
    "name": "soft_mouth_top",
-   "vertexOffset": 41241,
+   "vertexOffset": 42777,
    "vertexCount": 998,
-   "faceOffset": 83120,
+   "faceOffset": 86244,
    "faceCount": 1992
   },
   {
    "name": "noenoeil",
-   "vertexOffset": 42239,
+   "vertexOffset": 43775,
    "vertexCount": 100,
-   "faceOffset": 85112,
+   "faceOffset": 88236,
    "faceCount": 200
   },
   {
    "name": "jaw",
-   "vertexOffset": 42339,
+   "vertexOffset": 43875,
    "vertexCount": 2234,
-   "faceOffset": 85312,
+   "faceOffset": 88436,
    "faceCount": 4488
   },
   {
    "name": "bottom_head_shell",
-   "vertexOffset": 44573,
+   "vertexOffset": 46109,
    "vertexCount": 2058,
-   "faceOffset": 89800,
+   "faceOffset": 92924,
    "faceCount": 4128
   },
   {
    "name": "m12_lens_holder",
-   "vertexOffset": 46631,
+   "vertexOffset": 48167,
    "vertexCount": 2567,
-   "faceOffset": 93928,
+   "faceOffset": 97052,
    "faceCount": 5140
   },
   {
    "name": "pcb__raspberry_pi_zero_2_w",
-   "vertexOffset": 49198,
-   "vertexCount": 1179,
-   "faceOffset": 99068,
-   "faceCount": 2516
+   "vertexOffset": 50734,
+   "vertexCount": 2537,
+   "faceOffset": 102192,
+   "faceCount": 5242
   },
   {
    "name": "speaker",
-   "vertexOffset": 50377,
+   "vertexOffset": 53271,
    "vertexCount": 8,
-   "faceOffset": 101584,
+   "faceOffset": 107434,
    "faceCount": 12
   },
   {
    "name": "upper_leg_right",
-   "vertexOffset": 50385,
+   "vertexOffset": 53279,
    "vertexCount": 2509,
-   "faceOffset": 101596,
+   "faceOffset": 107446,
    "faceCount": 5022
   },
   {
    "name": "ankle_right",
-   "vertexOffset": 52894,
+   "vertexOffset": 55788,
    "vertexCount": 286,
-   "faceOffset": 106618,
+   "faceOffset": 112468,
    "faceCount": 596
   },
   {
    "name": "sole_right",
-   "vertexOffset": 53180,
+   "vertexOffset": 56074,
    "vertexCount": 956,
-   "faceOffset": 107214,
+   "faceOffset": 113064,
    "faceCount": 1908
   },
   {
    "name": "foot_right",
-   "vertexOffset": 54136,
+   "vertexOffset": 57030,
    "vertexCount": 2596,
-   "faceOffset": 109122,
+   "faceOffset": 114972,
    "faceCount": 5226
   }
  ],
@@ -2090,10 +2090,10 @@
   ]
  },
  "meshFile": "scene-walk.bin",
- "vertexBytes": 680784,
- "faceBytes": 686088,
- "vertexCount": 56732,
- "faceCount": 114348,
+ "vertexBytes": 715512,
+ "faceBytes": 721188,
+ "vertexCount": 59626,
+ "faceCount": 120198,
  "faceIndexBytes": 2,
  "mujoco": "3.10.0",
  "licence": "CC BY-NC-SA 4.0",

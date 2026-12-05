@@ -50,9 +50,9 @@
   "动作在相位 0.696 结束，机器人在 0.700 交还控制权。"
  ],
  "renderer_version": "2",
- "renderer_commit": "edcc6f0",
+ "renderer_commit": "c8b1270",
  "onnx_sha256": "d6b8995d6a044f53b309b6d1b4ec8ab5338ebc0235b31168e8805e70029fdfef",
  "poseFile": "expressive-cmu09t05run.bin",
  "poseBytes": 35392,
- "recorded": "2026-12-05T16:15:33Z"
+ "recorded": "2026-12-05T16:31:35Z"
 }

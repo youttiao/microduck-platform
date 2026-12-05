@@ -61,8 +61,9 @@ def for_policy(slug: str) -> dict | None:
     """The replay for one policy slug, or None when none was recorded.
 
     The URLs carry a version so the browser's cache cannot outlive the files;
-    the binary mesh and pose buffers are named inside the JSON documents and get
-    the same version appended by the viewer.
+    the binary mesh and pose buffers are named inside the JSON documents, and the
+    viewer appends the scene's version to the mesh and this policy's version to
+    its own buffers.
     """
     record = (_index().get("policies") or {}).get(slug)
     if not record:
@@ -72,10 +73,15 @@ def for_policy(slug: str) -> dict | None:
     poses_json = record.get("file")
     if not poses_json:
         return None
+    scene_version = _version(scene_json)
     return {
         "base": "/assets/replay/",
         "version": _version(poses_json),
-        "sceneUrl": f"/assets/replay/{scene_json}?v={_version(scene_json)}",
+        # The mesh buffer is versioned with the scene rather than with this
+        # policy: the scene can change while every policy's poses stay the same,
+        # and nginx serves /assets/ as immutable for 30 days.
+        "sceneVersion": scene_version,
+        "sceneUrl": f"/assets/replay/{scene_json}?v={scene_version}",
         "posesUrl": f"/assets/replay/{poses_json}?v={_version(poses_json)}",
         # three.js is imported by the viewer at run time rather than statically,
         # so that it carries a version like every other asset: nginx serves

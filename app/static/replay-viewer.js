@@ -181,6 +181,10 @@ async function start(rootEl, config) {
     fetchJson(config.posesUrl),
   ]);
   const version = config.version ? "?v=" + config.version : "";
+  // The mesh belongs to the scene, not to this policy, so it carries the scene's
+  // version: a scene can change while every policy's poses stay the same, and
+  // nginx serves /assets/ as immutable for 30 days.
+  const sceneVersion = config.sceneVersion ? "?v=" + config.sceneVersion : version;
   // The point the clip's camera looked at, frame by frame. It is a separate file
   // because it is not a body pose: the camera follows the duck's current joint
   // position, which is one control step ahead of the recorded bodies. A recording
@@ -190,7 +194,7 @@ async function start(rootEl, config) {
       ? config.base + posesDoc.camera.file + version
       : null;
   const [meshBuffer, poseBuffer, lookatBuffer] = await Promise.all([
-    fetchBuffer(config.base + sceneDoc.meshFile + version),
+    fetchBuffer(config.base + sceneDoc.meshFile + sceneVersion),
     fetchBuffer(config.base + posesDoc.poseFile + version),
     lookatUrl ? fetchBuffer(lookatUrl).catch(() => null) : Promise.resolve(null),
   ]);
