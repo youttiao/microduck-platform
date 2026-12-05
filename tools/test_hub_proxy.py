@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -81,12 +82,15 @@ def main() -> int:
     # the fake is enough.
     hub.HF_API = f"http://127.0.0.1:{port}"
 
-    from app.config import HF_CACHE_DIR
-
-    cache_root = Path(HF_CACHE_DIR)
-    for stale in cache_root.rglob("*"):
-        if stale.is_file():
-            stale.unlink(missing_ok=True)
+    # The cache, though, must not be the app's own. This test picks a policy
+    # the catalogue really lists, and it used to empty the real cache directory
+    # and write its 932-byte fake clip to that policy's real cache path -- so a
+    # developer who ran the tests was left with a warm cache deleted and a site
+    # that served a clip the Hub never had, for as long as the file sat there.
+    # A directory of its own costs nothing and keeps the test honest.
+    cache_root = Path(tempfile.mkdtemp(prefix="hub-proxy-test-"))
+    hub.HF_CACHE_DIR = cache_root
+    hub._CACHE_BYTES = 0
 
     with TestClient(app) as client:
         url = f"/hf/{repo_id}/resolve/main/{preview}"
