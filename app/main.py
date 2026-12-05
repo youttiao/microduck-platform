@@ -129,12 +129,24 @@ def _warm_catalogue() -> None:
     so a slow Hub does not turn into a tight loop.
     """
     while True:
+        wait = float(CATALOG_TTL_S)
         try:
             result = catalog.refresh()
             log.info("catalogue: %s", result)
+            # `refresh()` skips while the listing is still fresh, and the listing
+            # can have been written by something else -- a deploy's forced
+            # refresh, an operator running `app.cli refresh-catalog --force` --
+            # a moment *after* we went to sleep. Waking exactly CATALOG_TTL_S
+            # later then lands a hair short of the TTL, this round is skipped,
+            # and the catalogue sits stale for another whole TTL. That is how a
+            # preview published at 08:58 did not show up until 10:10. So when we
+            # are told how much freshness is left, wait that out and ask again.
+            left = result.get("fresh_for_s") if isinstance(result, dict) else None
+            if left:
+                wait = float(left) + 1.0
         except Exception as exc:
             log.warning("catalogue refresh failed: %s", exc)
-        time.sleep(CATALOG_TTL_S)
+        time.sleep(wait)
 
 
 def _start_live_rate_measurement() -> None:

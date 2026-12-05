@@ -628,6 +628,10 @@ def refresh(force: bool = False) -> dict:
         return {
             "refreshed": False,
             "reason": f"缓存还有 {int(CATALOG_TTL_S - age)} 秒新鲜",
+            # How long until the listing actually goes stale, so a caller that
+            # means to refresh when it does can wait that out instead of
+            # guessing. The warm-up loop needs it: see `_warm_catalogue`.
+            "fresh_for_s": max(0.0, CATALOG_TTL_S - age),
             "count": len(db.cache_all()),
         }
 
