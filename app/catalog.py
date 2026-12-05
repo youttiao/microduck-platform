@@ -676,9 +676,19 @@ def refresh(force: bool = False) -> dict:
         # the cut is deterministic rather than whatever order the Hub listed --
         # otherwise a repo could fall off the end one refresh and back on the
         # next, and the catalogue would flicker.
-        if len(todo) + unchanged > HF_DISCOVER_LIMIT:
-            room = max(0, HF_DISCOVER_LIMIT - unchanged)
-            todo = sorted(todo, key=lambda r: r.repo_id)[:room]
+        #
+        # It caps growth, so a repo that is already cached does not count
+        # against it: re-fetching one makes the catalogue no bigger, and its row
+        # is already paid for. Counting those too meant that once the catalogue
+        # reached the limit every refresh had no room left at all -- a policy
+        # could publish a preview, or fix its manifest, and the site would keep
+        # serving the old row for good.
+        already = [repo for repo in todo if repo.repo_id in cached_rows]
+        brand_new = [repo for repo in todo if repo.repo_id not in cached_rows]
+        room = max(0, HF_DISCOVER_LIMIT - unchanged - len(already))
+        if len(brand_new) > room:
+            brand_new = sorted(brand_new, key=lambda r: r.repo_id)[:room]
+        todo = already + brand_new
 
         fetched = 0
         if todo:
