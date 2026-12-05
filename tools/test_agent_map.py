@@ -67,6 +67,12 @@ def test_every_link_opens(client) -> None:
     broken = []
     checked = 0
     for raw in links:
+        # A link that still carries a template placeholder is broken even though
+        # it does not look like a site URL -- it would send the agent after a
+        # URL that cannot exist.
+        if "{" in raw:
+            broken.append(f"{raw} 里有没替换的占位符")
+            continue
         if not raw.startswith(origin):
             continue
         path = raw[len(origin) :]
