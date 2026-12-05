@@ -172,7 +172,7 @@ async function start(rootEl, config) {
   const playButton = rootEl.querySelector(".replay__play");
   const scrub = rootEl.querySelector(".replay__scrub");
   const frameLabel = rootEl.querySelector(".replay__frame");
-  const speed = rootEl.querySelector(".replay__speed");
+  const speed = rootEl.querySelector(".replay__speed select");
   const reset = rootEl.querySelector(".replay__reset");
   const stage = rootEl.querySelector(".replay__stage");
 
@@ -308,7 +308,7 @@ async function start(rootEl, config) {
 
   let cursor = 0;
   let playing = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let rate = 1;
+  let rate = Number(speed && speed.value) || 1;
   let last = performance.now();
 
   function resize() {
