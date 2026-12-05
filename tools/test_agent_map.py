@@ -105,12 +105,45 @@ def test_the_map_points_at_real_things(client) -> None:
         show(f"{path} -> 200", r.status_code == 200, f"got {r.status_code}")
 
 
+def test_the_map_explains_how_to_address_a_policy(client) -> None:
+    """The map has to say how to address one policy, not just where the list is.
+
+    A name is not an address: several policies in the catalogue share one, and
+    the map that sends an agent to `?policy=<name>` has to warn it that the
+    name may not be the policy the agent meant -- and say by how much.
+    """
+    print("4. 地图得说清楚怎么找到一条策略")
+    text = client.get("/llms.txt").text
+    entries = catalog.load_catalogue()
+    slug = entries[0].slug if entries else "microduck-walk"
+
+    show("地图里有策略页的地址", "/p/<slug>" in text)
+    show("地图里有按名字查安装计划的地址", "/api/policy?policy=" in text)
+
+    for path in (f"/p/{slug}", f"/api/policy?policy={slug}"):
+        resp = client.get(path)
+        show(f"{path} -> 200", resp.status_code == 200, f"got {resp.status_code}")
+
+    # How many names are shared, counted now. The catalogue grows every day,
+    # so a number written down when the map was written is a number that
+    # lies -- and the map is read by things that trust it.
+    names = [e.name for e in entries]
+    groups = len({name for name in names if names.count(name) > 1})
+    show("地图里说的重名组数是当下数出来的", f"{groups} 组" in text, f"{groups} 组")
+
+    source = (Path(__file__).resolve().parent.parent / "app" / "main.py").read_text(
+        encoding="utf-8"
+    )
+    show("这个数是算出来的，不是写死的", "{duplicate_names}" in source)
+
+
 def main() -> int:
     db.init_db()
     with TestClient(app) as client:
         test_no_placeholder_leaks(client)
         test_every_link_opens(client)
         test_the_map_points_at_real_things(client)
+        test_the_map_explains_how_to_address_a_policy(client)
 
     print()
     print("失败", failed, "项" if failed else "项 —— 全过")

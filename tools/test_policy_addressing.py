@@ -113,6 +113,11 @@ def test_missing_policy_page_is_404(client) -> None:
     print("5. 页面也一样")
     r = client.get("/p/definitely-not-a-policy-xyz")
     show("/p/<不存在> -> 404", r.status_code == 404, f"got {r.status_code}")
+    # A dead end with one button is a dead end. The name somebody typed is the
+    # best thing to search with -- it is what they meant, even when the
+    # catalogue spells it differently.
+    show("404 页给出一条「搜一下」的路",
+         "/?q=definitely-not-a-policy-xyz" in r.text)
 
 
 def main() -> int:

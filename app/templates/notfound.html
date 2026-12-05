@@ -21,6 +21,12 @@
       {% endif %}
       <p>
         <a class="btn" href="/">回目录</a>
+        {# A dead end with one button is a dead end. The name somebody typed is
+           the best thing to search with -- it is what they meant, even if it is
+           spelled differently than the catalogue spells it. #}
+        {% if name %}
+          <a class="btn btn--ghost" href="/?q={{ name|urlencode }}">在目录里搜「{{ name }}」</a>
+        {% endif %}
       </p>
     </div>
   </div>

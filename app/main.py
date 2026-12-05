@@ -755,6 +755,7 @@ def llms_txt() -> str:
     """
     status = catalog.catalogue_status()
     task_counts = tasks.counts()
+    entries = catalog.load_catalogue()
     # How many policies have a name that is not safe to paste into a URL.
     # Counted, not written down: the catalogue grows every day, and a number
     # that says "55" in a map nobody re-reads is a number that lies.
@@ -762,10 +763,21 @@ def llms_txt() -> str:
         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-"
     )
     unsafe_names = sum(
-        1
-        for entry in catalog.load_catalogue()
-        if not entry.name or set(entry.name) - safe_chars
+        1 for entry in entries if not entry.name or set(entry.name) - safe_chars
     )
+    # How many policies share their name with somebody else's. Names are not
+    # addresses -- 32 of them belong to two or more repositories -- so the map
+    # has to say so, and has to say how many, counted now rather than written
+    # down once.
+    seen_names: set[str] = set()
+    shared_names: set[str] = set()
+    for entry in entries:
+        if entry.name in seen_names:
+            shared_names.add(entry.name)
+        else:
+            seen_names.add(entry.name)
+    duplicate_names = len(shared_names)
+    duplicate_policies = sum(1 for entry in entries if entry.name in shared_names)
     lines = [
         "# MicroDuck 策略库",
         "",
@@ -780,6 +792,13 @@ def llms_txt() -> str:
         "给训练的人的说明书，从挑任务到发布上架。",
         f"- [策略目录（JSON）]({SITE_ORIGIN}/api/catalogue): "
         f"现在目录里有 {status['count']} 条策略。",
+        # The map has to say how to address one policy, not just where the
+        # catalogue is. A name is not an address: 32 names in this catalogue
+        # belong to more than one repository, and following a name lands on
+        # whichever one claimed it first -- somebody else's duck.
+        f"- [策略页]({SITE_ORIGIN}/p/<slug>): 一条策略的页面（给人看的）。"
+        f"slug 全站唯一：目录里有 {duplicate_names} 组策略重名（{duplicate_policies} 条），"
+        "用名字找会落到别人家的仓库，用 slug 不会。",
         # Every line that names the origin needs the f prefix. A plain string
         # here ships the literal {SITE_ORIGIN} to the agent, and the agent
         # then goes looking for a URL that does not exist.
@@ -787,6 +806,8 @@ def llms_txt() -> str:
         "一条策略怎么装：argv 数组、前置条件、成功标志、失败长什么样。"
         f"策略名用查询参数传（`policy=`），不要拼进路径：目录里有 {unsafe_names} 条策略的名字带空格或括号，"
         "直接拼进 URL 会被 curl 拒绝（URL rejected: Malformed input to a URL function）。",
+        f"- [安装计划（命令块）]({SITE_ORIGIN}/api/policy?policy=<策略名>): "
+        "同一条策略的另一种形状：一段能直接粘到终端的命令，加上这条策略自己的 slug。",
         f"- [训练任务板（JSON）]({SITE_ORIGIN}/api/tasks): "
         f"{task_counts['total']} 个训练任务，每个带一条能直接跑的命令。",
         "",
