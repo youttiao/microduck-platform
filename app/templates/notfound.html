@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{{ what }} —— MicroDuck 策略库{% endblock %}
+{# There is no page here, so there is nothing to call canonical. A canonical
+   pointing at the URL that 404s would invite a crawler to index a dead
+   address as the real one. #}
+{% block canonical %}{% endblock %}
 
 {% block content %}
 <section class="section theme-dark" style="padding-top: 6rem">

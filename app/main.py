@@ -815,7 +815,51 @@ def robots_txt() -> str:
             "",
             f"# {SITE_ORIGIN}/llms.txt says what is here",
             "",
+            # The catalogue has well over a thousand pages and no links between
+            # them that a crawler could walk, so without this the only way in
+            # is the one the search engine already found.
+            f"Sitemap: {SITE_ORIGIN}/sitemap.xml",
+            "",
         ]
+    )
+
+
+@app.get("/sitemap.xml")
+def sitemap() -> Response:
+    """Every page on the site, for a crawler to walk.
+
+    The catalogue is a thousand pages with no links between them: each policy
+    page is reachable only by guessing its slug. A crawler that starts at the
+    homepage finds the first page of the list and stops -- so without this
+    file most of the catalogue is invisible to it.
+
+    Every policy appears once, under its slug. `/p/<owner>/<repo>` addresses
+    the same page, and the policy page's canonical points at the slug form, so
+    the two are not competing for the same address.
+    """
+    urls = [
+        ("/", "daily", "1.0"),
+        ("/tasks", "daily", "0.5"),
+        ("/install", "monthly", "0.5"),
+    ]
+    for entry in catalog.load_catalogue():
+        urls.append((f"/p/{entry.slug}", "weekly", "0.8"))
+
+    body = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for path, changefreq, priority in urls:
+        body.append("  <url>")
+        body.append(f"    <loc>{SITE_ORIGIN}{path}</loc>")
+        body.append(f"    <changefreq>{changefreq}</changefreq>")
+        body.append(f"    <priority>{priority}</priority>")
+        body.append("  </url>")
+    body.append("</urlset>")
+    return Response(
+        "\n".join(body) + "\n",
+        media_type="application/xml",
+        headers={"Cache-Control": "public, max-age=3600"},
     )
 
 
@@ -833,7 +877,35 @@ def api_policy(name: str) -> Response:
     payload = as_dict(plan)
     payload["site"] = SITE_ORIGIN
     payload["block"] = plan.block
+    # The slug is the policy's address. The name is not: the catalogue has
+    # names with spaces in them, and a link built from the name is not a link.
+    payload["slug"] = entry.slug
     return payload
+
+
+@app.get("/api/policy")
+def api_policy_by_query(policy: str = "") -> Response:
+    """The same plan, addressed by a query parameter.
+
+    A policy's *name* is not always a safe path segment. The catalogue has
+    names with spaces ("Amour Impossible"), with parentheses ("Kick (right
+    foot)") and in Chinese -- and curl refuses a URL that contains any of
+    those outright:
+
+        curl: (3) URL rejected: Malformed input to a URL function
+
+    So `i.sh -- "Amour Impossible"` could never reach the catalogue: the
+    request died before it left the machine. A query parameter can be
+    encoded by whoever sends it -- `curl --get --data-urlencode` does it for
+    free -- so this is the form a script should use when it has a name
+    rather than a slug.
+
+    The answer is the same as the path form's: the slug wins, the name is the
+    fallback, and a name nobody claims is a 404.
+    """
+    if not policy:
+        return _no_such_policy(policy)
+    return api_policy(policy)
 
 
 @app.get("/api/policy/{name}/install.json")

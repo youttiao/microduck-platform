@@ -34,6 +34,7 @@ set -eu
 
 SITE="${MICRODUCK_SITE:-https://microduck.20231114.xyz}"
 POLICY_NAME=""
+POLICY_SLUG=""
 BIND=""
 DRY_RUN=0
 REPO=""
@@ -180,6 +181,11 @@ read_config() {
 }
 
 cfg_get() {
+    # `|| true` 是有意加的：这台机器上没有 python3 时，这条管道会以 127
+    # 结束，而在 `set -e` 下面，`ALLOW="$(cfg_get ...)"` 会跟着整个脚本
+    # 一起死掉 —— 用户看到的是第 0 步刚打印出来就没了，什么说明都没有。
+    # 读不到就读不到：脚本会当成"跟默认值一样"，然后把手动步骤交出来，
+    # 这比一声不吭地退出要好。
     printf '%s' "${CFG:-}" | python3 -c '
 import json, sys
 
@@ -207,7 +213,7 @@ for row in rows:
         else:
             print(value)
         break
-' "$1" 2>/dev/null
+' "$1" 2>/dev/null || true
 }
 
 # 两个数是不是同一个数。字符串一样当然算；"13.457143" 和 "13.4571430"
@@ -381,7 +387,17 @@ printf '──────────────────\n'
 if [ -z "$REPO" ]; then
     need curl
     API=""
-    if API="$(curl -fsSL --max-time 20 "$SITE/api/policy/$POLICY_NAME" 2>/dev/null)"; then
+    # 名字放在查询参数里，不放在路径里。
+    #
+    # 目录里的策略名不总是路径安全的：有叫 "Amour Impossible" 的（带空格），
+    # 有叫 "Kick (right foot)" 的（带括号），还有中文名。curl 见到 URL 里的
+    # 空格和括号会直接拒绝：
+    #
+    #     curl: (3) URL rejected: Malformed input to a URL function
+    #
+    # 也就是说按名字装这些策略，请求根本没离开机器。查询参数由 curl 自己转义
+    # （--data-urlencode），所以这里什么都不用自己写。
+    if API="$(curl -fsSL --max-time 20 --get --data-urlencode "policy=$POLICY_NAME" "$SITE/api/policy" 2>/dev/null)"; then
         :
     else
         API=""
@@ -396,6 +412,12 @@ if [ -z "$REPO" ]; then
         PERIOD="$(json_str "$API" period_text)"
         if [ -z "$PERIOD" ]; then
             PERIOD="$(json_num "$API" period_s)"
+        fi
+        # slug 是策略的地址。名字可能有空格（"Kick (right foot)"），slug
+        # 不会 —— 链接里塞个带空格的地址，复制出去就不是个地址了。
+        POLICY_SLUG="$(json_str "$API" slug)"
+        if [ -z "$POLICY_SLUG" ]; then
+            POLICY_SLUG="$POLICY_NAME"
         fi
     fi
 fi
@@ -607,4 +629,4 @@ fi
 printf '\n'
 printf '%s\n' "$SAFETY"
 printf '\n'
-printf '想看这个策略是什么：%s/p/%s\n' "$SITE" "$POLICY_NAME"
+printf '想看这个策略是什么：%s/p/%s\n' "$SITE" "$POLICY_SLUG"

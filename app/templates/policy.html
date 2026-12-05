@@ -1,5 +1,16 @@
 {% extends "base.html" %}
 {% block title %}{{ policy.name }} —— MicroDuck 策略库{% endblock %}
+{# One policy, two addresses: /p/<slug> and /p/<owner>/<repo> are the same
+   page. The slug is the one that is unique, so the canonical always points
+   there -- otherwise the same content would be indexed under two addresses
+   and whichever one lost would drop out of the results. #}
+{% block canonical %}<link rel="canonical" href="{{ SITE_ORIGIN }}/p/{{ policy.slug }}" />{% endblock %}
+{% block og_url %}{{ SITE_ORIGIN }}/p/{{ policy.slug }}{% endblock %}
+{# The description a search engine shows is this policy's own, not the site's.
+   The blob is the author's text and can be very long, so it is cut to a
+   length a snippet can hold. #}
+{% set policy_blurb = policy.description or '强化学习训出来的 MicroDuck 策略，按一行命令装到真机上。' %}
+{% block description %}{{ policy.name }} —— {{ policy.owner }} 发布的 MicroDuck 策略（{{ CLASS_INFO[policy.klass].label }}）。{{ policy_blurb|truncate(110, true, '…') }}{% endblock %}
 
 {% block content %}
 <section class="theme-dark detail__head">

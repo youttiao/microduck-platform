@@ -1,0 +1,15 @@
+# Text files are checked out with LF on every platform.
+#
+# The repo is deployed by tarring the working tree onto a Linux server. A file
+# pushed from Windows with CRLF would put a stray \r into the middle of a
+# shell script -- app/static/i.sh is run by /bin/sh on the robot, and the
+# shebang line would read "#!/bin/sh\r", which is not an interpreter. It also
+# makes every text file differ from the copy on the server for no reason.
+#
+# `text=auto` leaves the binaries alone: git decides from the content, and
+# the .woff2 fonts, the .bin replays and the .mp4 clips stay byte-for-byte.
+* text=auto eol=lf
+
+# These two are shell scripts, and they are run, not read. Spell it out so a
+# future change to the rule above cannot quietly undo it.
+*.sh text eol=lf

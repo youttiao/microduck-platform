@@ -6,8 +6,26 @@
     <title>{% block title %}MicroDuck 策略库{% endblock %}</title>
     <meta
       name="description"
-      content="给 MicroDuck 小鸭换新动作：强化学习训出来的策略，按一行命令装到真机上。"
+      content="{% block description %}给 MicroDuck 小鸭换新动作：强化学习训出来的策略，按一行命令装到真机上。{% endblock %}"
     />
+    {# One page, one address. A canonical says which URL is THE page, so a
+       filtered view of the catalogue or a ?v= on an asset does not become a
+       second copy of it. A page that has no canonical of its own (a 404)
+       overrides the block with nothing at all. #}
+    {% block canonical %}<link rel="canonical" href="{{ SITE_ORIGIN }}{{ request.url.path }}" />{% endblock %}
+    {# What a link looks like when somebody pastes it into a chat. The site is
+       a public catalogue of somebody else's work, so a preview is worth
+       having -- but there is no raster preview image to point at yet, and an
+       og:image that renders as nothing is worse than no og:image. #}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MicroDuck 策略库" />
+    <meta property="og:title" content="{% block og_title %}{{ self.title() }}{% endblock %}" />
+    <meta property="og:description" content="{% block og_description %}{{ self.description() }}{% endblock %}" />
+    <meta property="og:url" content="{% block og_url %}{{ SITE_ORIGIN }}{{ request.url.path }}{% endblock %}" />
+    <meta name="twitter:card" content="summary" />
+    {# The owner's own pages are behind a token, but the way in -- the login
+       form -- is not, and a search result that says "car entry" helps nobody. #}
+    <meta name="robots" content="{% block robots %}index, follow{% endblock %}" />
     <link rel="icon" href="{{ asset('duck.svg') }}" type="image/svg+xml" />
     <link rel="preload" href="/assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="{{ asset('style.css') }}" />

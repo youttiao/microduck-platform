@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""How a policy is looked up by name, and how the installer asks for it.
+
+The catalogue has policy *names* that are not safe to put in a URL: spaces
+("Amour Impossible"), parentheses ("Kick (right foot)"), Chinese characters.
+Fifty-five of the 1305 policies have a name like that. curl refuses such a
+URL outright --
+
+    curl: (3) URL rejected: Malformed input to a URL function
+
+-- so `i.sh -- "Amour Impossible"` never reached the catalogue at all. The
+name now goes in a query parameter, which the client encodes for free.
+
+Three things have to hold at once:
+
+  * the site answers a name in a query parameter, and answers it with the same
+    plan the path form gives;
+  * a name nobody claims is still a 404, in the query form too;
+  * i.sh really asks that way, end to end -- against a stub site, with a
+    policy whose name has a space and parentheses in it.
+
+The app runs in-process and the stub site is a thread, so no server is
+needed:
+
+    .venv/bin/python tools/test_install_lookup.py
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app import catalog, db  # noqa: E402
+from app.main import app  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+I_SH = ROOT / "app" / "static" / "i.sh"
+
+failed = 0
+
+
+def show(label: str, ok: bool, detail: str = "") -> None:
+    global failed
+    if not ok:
+        failed += 1
+    print(f"  {'✔' if ok else '✘'} {label}{('  ' + detail) if detail else ''}")
+
+
+# --------------------------------------------------------------------------- api
+
+
+def test_query_form(entries, client) -> None:
+    print("1. 查询参数形式的 /api/policy")
+    spaced = [e for e in entries if e.name != e.slug and re.search(r"[^A-Za-z0-9._-]", e.name)]
+    show("目录里确实有名字带空格/括号的策略", bool(spaced), f"{len(spaced)} 条")
+
+    wrong = []
+    for entry in spaced[:20]:
+        r = client.get("/api/policy", params={"policy": entry.name})
+        if r.status_code != 200:
+            wrong.append(f"{entry.slug}: HTTP {r.status_code}")
+            continue
+        # The path form answers with the plan itself; `repo` sits at the top
+        # level, not under a "policy" key (that is the install.json shape).
+        got = r.json().get("repo")
+        if got != entry.repo_id:
+            wrong.append(f"{entry.slug}: 拿到了 {got}")
+    show(f"抽查 {len(spaced[:20])} 条带空格的名字，仓库都对得上", not wrong,
+         "; ".join(wrong[:3]))
+
+    r = client.get("/api/policy", params={"policy": "definitely-not-a-policy-xyz"})
+    show("查不到的名字 -> 404", r.status_code == 404, f"got {r.status_code}")
+    r = client.get("/api/policy")
+    show("不带参数 -> 404", r.status_code == 404, f"got {r.status_code}")
+
+    if entries:
+        entry = entries[0]
+        a = client.get("/api/policy", params={"policy": entry.slug})
+        b = client.get(f"/api/policy/{entry.slug}")
+        show("按 slug 查，两种形式答案一样",
+             a.status_code == 200 and a.json() == b.json())
+
+
+# --------------------------------------------------------------------------- i.sh
+
+
+def test_installer_source() -> None:
+    print("2. i.sh 得用查询参数，而不是把名字塞进路径")
+    text = I_SH.read_text(encoding="utf-8")
+    show("i.sh 里有 --data-urlencode", "--data-urlencode" in text)
+    show("i.sh 不再把名字直接拼进路径",
+         "$SITE/api/policy/$POLICY_NAME" not in text)
+    show("i.sh 指向 /api/policy", '"$SITE/api/policy"' in text)
+
+
+# --------------------------------------------------------------------------- end to end
+
+REQUESTS: list[str] = []
+
+PLAN = {
+    "policy": {
+        "name": "Amour Impossible",
+        "repo": "apirrone/microduck-amour-impossible",
+        "install_class": "B",
+        "slot": "walk",
+        "duration_s": None,
+        "period_s": None,
+        "period_text": None,
+        "trained_period_s": None,
+        "end_phase": 0.7,
+        "trigger": "（不用按钮 —— 用手柄推杆走）",
+        "bind": "",
+        "slug": "amour-impossible",
+    },
+    "steps": [],
+    "verify": [],
+    "warnings": [],
+    "manifest_problems": [],
+    "class_mismatch": False,
+    "safety": "",
+    "notes": [],
+    "block": "",
+    "site": "https://microduck.20231114.xyz",
+}
+
+
+class StubSite(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        REQUESTS.append(self.path)
+        # The plan the API would answer with, flattened the way the older
+        # /api/policy/<name> form answers it: class and slot at the top.
+        payload = {
+            "class": "B",
+            "label": "步态",
+            "name": "Amour Impossible",
+            "repo": "apirrone/microduck-amour-impossible",
+            "slot": "walk",
+            "duration_s": None,
+            "period_s": None,
+            "period_text": None,
+            "trained_period_s": None,
+            "end_phase": 0.7,
+            "trigger": "（不用按钮 —— 用手柄推杆走）",
+            "bind": "",
+            "slug": "amour-impossible",
+            "steps": [],
+            "notes": [],
+            "warnings": [],
+            "block": "",
+            "site": "https://microduck.20231114.xyz",
+        }
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def _find_sh() -> str | None:
+    """A POSIX shell to run the installer with.
+
+    On Linux and macOS `sh` is simply there. On Windows it lives in Git's
+    bin directory, which is not on PATH.
+    """
+    import shutil
+
+    found = shutil.which("sh")
+    if found:
+        return found
+    for candidate in (
+        r"C:\Program Files\Git\bin\sh.exe",
+        r"C:\Program Files (x86)\Git\bin\sh.exe",
+    ):
+        if Path(candidate).exists():
+            return candidate
+    return None
+
+
+def test_installer_end_to_end() -> None:
+    print("3. i.sh 端到端：带空格和括号的策略名")
+    shell = _find_sh()
+    if not shell:
+        show("找得到 sh（这台机器上没有，跳过端到端）", True, "skipped")
+        return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), StubSite)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        bindir = Path(tmp) / "bin"
+        bindir.mkdir()
+        fake = bindir / "robotctl"
+        fake.write_text(
+            "#!/bin/sh\n"
+            "case \"$1\" in\n"
+            "  health) echo 'ok' ;;\n"
+            "  policy) echo '' ;;\n"
+            "  configure) echo '' ;;\n"
+            "  *) echo '' ;;\n"
+            "esac\n"
+            "exit 0\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        fake.chmod(0o755)
+
+        env = dict(os.environ)
+        env["PATH"] = str(bindir) + os.pathsep + env.get("PATH", "")
+        env["MICRODUCK_SITE"] = f"http://127.0.0.1:{port}"
+        env["MICRODUCK_ROBOTD_SOCK"] = str(Path(tmp) / "robotd.sock")
+
+        name = "Kick (right foot)"
+        proc = subprocess.run(
+            [shell, str(I_SH), name, "--dry-run"],
+            capture_output=True, text=True, env=env, cwd=tmp,
+            # The installer writes Chinese; the shell does not care what the
+            # machine's console encoding is.
+            encoding="utf-8", errors="replace",
+        )
+        out = proc.stdout + proc.stderr
+
+    server.shutdown()
+
+    show("i.sh 跑完了，没有报错", proc.returncode == 0,
+         (out.strip().splitlines() or [""])[-1][:120])
+    show("i.sh 问站点用的是查询参数",
+         any("policy=" in r for r in REQUESTS), " / ".join(REQUESTS[:3]))
+    asked = [urllib.parse.parse_qs(urllib.parse.urlparse(r).query).get("policy", [""])[0]
+             for r in REQUESTS if "policy=" in r]
+    show("站点收到的是完整的策略名", name in asked, str(asked[:3]))
+    show("输出里有正确的仓库", "apirrone/microduck-amour-impossible" in out)
+    show("输出里有正确的类别", "步态" in out or "类别：B" in out)
+    show("最后那个链接用的是 slug，不是带空格的名字",
+         "/p/amour-impossible" in out and "/p/Kick (right foot)" not in out,
+         out.strip().splitlines()[-1][:120] if out.strip() else "")
+
+
+def main() -> int:
+    db.init_db()
+    entries = catalog.load_catalogue()
+    if not entries:
+        print("目录是空的（本地没有缓存），这轮测不了。先跑一次 refresh-catalog。")
+        return 1
+
+    test_query_form(entries, TestClient(app))
+    test_installer_source()
+    test_installer_end_to_end()
+
+    print()
+    print("失败", failed, "项" if failed else "项 —— 全过")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

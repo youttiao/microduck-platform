@@ -105,8 +105,29 @@ code=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/")
 [ "$code" = 200 ] || { echo "首页返回 ${code}，应为 200"; exit 1; }
 code=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/healthz")
 [ "$code" = 200 ] || { echo "healthz 返回 ${code}，应为 200"; exit 1; }
-code=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/assets/style.css")
-[ "$code" = 200 ] || { echo "样式资源返回 ${code}，应为 200"; exit 1; }
-echo "  ✓ 首页 200 / healthz 200 / 样式资源 200"
+code=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/tasks")
+[ "$code" = 200 ] || { echo "任务板返回 ${code}，应为 200"; exit 1; }
+
+# 样式表要和刚推上去的那一份逐字节相同。
+#
+# 不能直接 curl /assets/style.css：nginx 给 /assets/ 发的是 30 天 immutable，
+# Cloudflare 也照着缓存，于是不带版本号的地址会一直给上一次部署的那一份 ——
+# 查它只能证明"那儿有个东西"，证明不了"新的到了"。首页里的地址带
+# ?v=<内容指纹>，那个才是这一次部署的，把它和本地文件对一下。
+#
+# Accept-Encoding: identity 是必须的：不然 Cloudflare 送回来的是压缩过的字节，
+# cmp 会说不一样，而文件其实一模一样。
+have=$(curl -fsSL -H 'Accept-Encoding: identity' "https://$DOMAIN/" \
+    | tr -d '\n' \
+    | sed -n 's|.*style\.css?v=\([0-9a-f]*\).*|\1|p')
+[ -n "$have" ] || { echo "首页里没找到样式表的版本号 —— 页面结构变了？"; exit 1; }
+served=$(mktemp)
+trap 'rm -f "$served"' EXIT
+curl -fsSL -H 'Accept-Encoding: identity' "https://$DOMAIN/assets/style.css?v=$have" -o "$served"
+if ! cmp -s "$served" "$ROOT/app/static/style.css"; then
+    echo "线上样式表和本地那份不一样 —— 新的没上去。"
+    exit 1
+fi
+echo "  ✓ 首页 200 / healthz 200 / 任务板 200 / 样式指纹 ${have}"
 
 printf '\033[1;32m✓\033[0m 已上线 https://%s/\n' "$DOMAIN"
