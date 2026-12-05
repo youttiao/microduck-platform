@@ -32,6 +32,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import catalog, db  # noqa: E402
 from app.main import app  # noqa: E402
 
+ROOT = Path(__file__).resolve().parent.parent
+
 failed = 0
 
 
@@ -92,6 +94,40 @@ def check_page(label: str, html: str, expect_canonical: bool = True) -> dict:
     return {"desc": desc[0] if desc else "", "canonical": canonical[0] if canonical else ""}
 
 
+def test_robots_agree_with_canonical(client) -> None:
+    """A page must not say two contradictory things about itself.
+
+    `noindex` and `canonical` are both instructions to a crawler, and they
+    contradict each other: one says "do not put this in an index", the other
+    says "if you do, this is the address to use". A 404 used to say `index,
+    follow` -- it asked to be indexed while answering with a status code that
+    says there is nothing here. The owner's pages had the other half of the
+    contradiction: `noindex` and a canonical, both at once.
+    """
+    print("5. 爬虫的信号得自洽")
+
+    missing = client.get("/definitely-not-a-page")
+    robots = meta(missing.text, name="robots")
+    show("404 页说 noindex", bool(robots) and "noindex" in robots[0], str(robots))
+    show("404 页没有 canonical", not links(missing.text, "canonical"))
+
+    # The owner's pages are behind a token. On a machine without OWNER_TOKEN
+    # they are not there at all, so fall back to reading the template.
+    login = client.get("/owner/login")
+    if login.status_code == 200:
+        robots = meta(login.text, name="robots")
+        show("车主入口说 noindex", bool(robots) and "noindex" in robots[0], str(robots))
+        show("车主入口没有 canonical", not links(login.text, "canonical"))
+    else:
+        source = (ROOT / "app" / "templates" / "owner_login.html").read_text(encoding="utf-8")
+        show("车主入口的模板关掉了 canonical", "block canonical" in source)
+
+    home = client.get("/").text
+    robots = meta(home, name="robots")
+    show("正常页面说 index, follow", bool(robots) and "index" in robots[0], str(robots))
+    show("正常页面有 canonical", len(links(home, "canonical")) == 1)
+
+
 def main() -> int:
     db.init_db()
     entries = catalog.load_catalogue()
@@ -132,6 +168,8 @@ def main() -> int:
             # contains "backroll"), so compare the whole path segment.
             show("canonical 指的是 slug，不是 name", addressed == entry.slug,
                  f"{addressed} != {entry.slug}")
+
+        test_robots_agree_with_canonical(client)
 
     print()
     print("失败", failed, "项" if failed else "项 —— 全过")

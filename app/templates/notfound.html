@@ -4,6 +4,10 @@
    pointing at the URL that 404s would invite a crawler to index a dead
    address as the real one. #}
 {% block canonical %}{% endblock %}
+{# And it must not ask to be indexed either. The page answers 404 -- the
+   status code is the truth here -- and `index, follow` would ask a crawler
+   to index a page that says there is nothing here. #}
+{% block robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
 <section class="section theme-dark" style="padding-top: 6rem">

@@ -19,6 +19,10 @@ Three things have to hold at once:
   * i.sh really asks that way, end to end -- against a stub site, with a
     policy whose name has a space and parentheses in it.
 
+And the plan an agent is told to execute -- `install.json`, the one with the
+argv arrays -- needs a query form of its own, because that is the one the map
+for agents points at.
+
 The app runs in-process and the stub site is a thread, so no server is
 needed:
 
@@ -89,6 +93,54 @@ def test_query_form(entries, client) -> None:
         b = client.get(f"/api/policy/{entry.slug}")
         show("按 slug 查，两种形式答案一样",
              a.status_code == 200 and a.json() == b.json())
+
+
+# --------------------------------------------------------------------------- install.json
+
+
+def test_install_json_query_form(entries, client) -> None:
+    """The install plan needs the query form too.
+
+    The path form (`/api/policy/<name>/install.json`) works when the client
+    percent-encodes the name, but the map for agents points at it in a form
+    that gets pasted raw: a name with a space in it is not a path segment, and
+    curl refuses the URL outright. So the plan an agent is told to fetch needs
+    a query form of its own -- the one this file's first section added for the
+    plan itself.
+    """
+    print("4. 安装计划的查询参数形式")
+    spaced = [e for e in entries if e.name != e.slug and re.search(r"[^A-Za-z0-9._-]", e.name)]
+    show("目录里确实有名字带空格/括号的策略", bool(spaced), f"{len(spaced)} 条")
+
+    wrong = []
+    for entry in spaced[:20]:
+        r = client.get("/api/policy/install.json", params={"policy": entry.name})
+        if r.status_code != 200:
+            wrong.append(f"{entry.slug}: HTTP {r.status_code}")
+            continue
+        got = (r.json().get("policy") or {}).get("repo")
+        if got != entry.repo_id:
+            wrong.append(f"{entry.slug}: 拿到了 {got}")
+    show(f"抽查 {len(spaced[:20])} 条带空格的名字，安装计划都对得上", not wrong,
+         "; ".join(wrong[:3]))
+
+    if entries:
+        entry = entries[0]
+        a = client.get("/api/policy/install.json", params={"policy": entry.slug})
+        b = client.get(f"/api/policy/{entry.slug}/install.json")
+        show("按 slug 查，两种形式答案一样",
+             a.status_code == 200 and a.json() == b.json())
+
+    r = client.get("/api/policy/install.json", params={"policy": "definitely-not-a-policy-xyz"})
+    show("查不到的名字 -> 404", r.status_code == 404, f"got {r.status_code}")
+    r = client.get("/api/policy/install.json")
+    show("不带参数 -> 404，而且说清楚要什么",
+         r.status_code == 404 and "policy" in r.text, f"got {r.status_code}")
+
+    map_text = client.get("/llms.txt").text
+    show("地图指向查询参数形式", "/api/policy/install.json?policy=" in map_text)
+    show("地图不再指向把名字拼进路径的形式",
+         "/api/policy/<策略名>/install.json" not in map_text)
 
 
 # --------------------------------------------------------------------------- i.sh
@@ -263,6 +315,7 @@ def main() -> int:
         return 1
 
     test_query_form(entries, TestClient(app))
+    test_install_json_query_form(entries, TestClient(app))
     test_installer_source()
     test_installer_end_to_end()
 

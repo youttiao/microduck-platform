@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% block title %}车主入口 —— MicroDuck 策略库{% endblock %}
 {% block robots %}noindex, nofollow{% endblock %}
+{# A page that says "do not index me" should not also name itself the one
+   authoritative address for its content. The two signals contradict each
+   other, and the crawler is the one that has to guess which one to believe. #}
+{% block canonical %}{% endblock %}
 
 {% block content %}
 <section class="theme-dark detail__head">

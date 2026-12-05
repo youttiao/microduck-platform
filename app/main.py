@@ -755,6 +755,17 @@ def llms_txt() -> str:
     """
     status = catalog.catalogue_status()
     task_counts = tasks.counts()
+    # How many policies have a name that is not safe to paste into a URL.
+    # Counted, not written down: the catalogue grows every day, and a number
+    # that says "55" in a map nobody re-reads is a number that lies.
+    safe_chars = set(
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-"
+    )
+    unsafe_names = sum(
+        1
+        for entry in catalog.load_catalogue()
+        if not entry.name or set(entry.name) - safe_chars
+    )
     lines = [
         "# MicroDuck 策略库",
         "",
@@ -772,8 +783,10 @@ def llms_txt() -> str:
         # Every line that names the origin needs the f prefix. A plain string
         # here ships the literal {SITE_ORIGIN} to the agent, and the agent
         # then goes looking for a URL that does not exist.
-        f"- [安装计划（JSON）]({SITE_ORIGIN}/api/policy/<策略名>/install.json): "
-        "一条策略怎么装：argv 数组、前置条件、成功标志、失败长什么样。",
+        f"- [安装计划（JSON）]({SITE_ORIGIN}/api/policy/install.json?policy=<策略名>): "
+        "一条策略怎么装：argv 数组、前置条件、成功标志、失败长什么样。"
+        f"策略名用查询参数传（`policy=`），不要拼进路径：目录里有 {unsafe_names} 条策略的名字带空格或括号，"
+        "直接拼进 URL 会被 curl 拒绝（URL rejected: Malformed input to a URL function）。",
         f"- [训练任务板（JSON）]({SITE_ORIGIN}/api/tasks): "
         f"{task_counts['total']} 个训练任务，每个带一条能直接跑的命令。",
         "",
@@ -864,6 +877,39 @@ def sitemap() -> Response:
 
 
 # --------------------------------------------------------------------------- api
+
+
+@app.get("/api/policy/install.json")
+def api_policy_install_by_query(policy: str = "") -> Response:
+    """The install plan, addressed by a query parameter.
+
+    The path form of this endpoint (`/api/policy/<name>/install.json`) does
+    work -- as long as the client percent-encodes the name. Half the tools
+    that read this site do not: a name with a space ("Amour Impossible") or a
+    bracket ("Kick (right foot)") is not a path segment, and curl refuses the
+    URL outright:
+
+        curl: (3) URL rejected: Malformed input to a URL function
+
+    A query parameter is the form that survives that, because whoever sends it
+    does the encoding -- `curl --get --data-urlencode`, `requests(params=...)`
+    -- and the name never has to be pasted raw into a URL. This is the shape
+    the map for agents points at, because the map is read by things that will
+    paste the name in.
+
+    Declared before `/api/policy/{name}`, because both are two segments long:
+    otherwise `install.json` is read as a policy's name and the agent gets
+    "没有这个策略：install.json" instead of an answer.
+    """
+    if not policy:
+        return JSONResponse(
+            {
+                "error": "这个接口要一个 policy 查询参数："
+                "/api/policy/install.json?policy=<策略名>",
+            },
+            status_code=404,
+        )
+    return api_policy_install(policy)
 
 
 @app.get("/api/policy/{name}")
