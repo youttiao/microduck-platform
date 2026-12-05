@@ -1663,6 +1663,12 @@ pre,
   margin: 0 0 1rem;
 }
 
+/* A URL or a repo id has no space to break at, so on a phone it pokes out of
+   the step it sits in. Break inside the token instead of letting it stick out. */
+.guide__step code {
+  overflow-wrap: anywhere;
+}
+
 .callout {
   border: 1px solid var(--rule);
   border-left: 5px solid var(--orange);

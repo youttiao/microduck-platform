@@ -133,6 +133,43 @@
     else video.addEventListener("error", function () { markBroken(video); });
   });
 
+  // --- 详情页的预览打不开的时候，也是 ------------------------------------------
+  //
+  // The card says so now; the page it links to has to agree, or the click from
+  // an honest label lands on an empty player with controls that do nothing.
+  // Replaced with the same box the template uses when there is no preview at
+  // all, so the two states read the same way.
+
+  function replaceDetailVideo(video) {
+    var box = document.createElement("div");
+    box.className = "video video--empty";
+    var inner = document.createElement("div");
+    var headline = document.createElement("p");
+    headline.style.margin = "0 0 0.4rem";
+    headline.textContent = "这段预览打不开。";
+    var detail = document.createElement("p");
+    detail.style.margin = "0";
+    detail.style.fontSize = "0.9rem";
+    detail.className = "muted";
+    detail.textContent = "仓库里那个文件不是能播放的视频。";
+    inner.appendChild(headline);
+    inner.appendChild(detail);
+    box.appendChild(inner);
+    // The caption under the player says what the preview is ("跟着策略一起发上来
+    // 的预览视频，不是真机"). With the player gone it describes nothing, so it goes
+    // with it rather than contradicting the box above.
+    var note = video.nextElementSibling;
+    if (note && note.classList && note.classList.contains("video__note")) {
+      note.remove();
+    }
+    if (video.parentNode) video.parentNode.replaceChild(box, video);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("video.video"), function (video) {
+    if (video.error) replaceDetailVideo(video);
+    else video.addEventListener("error", function () { replaceDetailVideo(video); });
+  });
+
   // --- 卡片视频：只在看得见的时候播 ------------------------------------------
   //
   // The markup deliberately has no `autoplay`: a page of cards used to start

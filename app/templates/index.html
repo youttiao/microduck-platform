@@ -125,7 +125,7 @@
        end, the one filter this site exists for: the policies we trained and
        published ourselves. #}
     <div class="filters__row">
-      <a class="pill" href="{{ all_url }}" {% if not filters.klass %}aria-current="true"{% endif %}>全部 <span class="pill__n">{{ total_policies }}</span></a>
+      <a class="pill" href="{{ all_url }}" {% if not filters.klass %}aria-current="true"{% endif %}>全部 <span class="pill__n">{{ all_count }}</span></a>
       {% for key, cls in [('A','a'), ('B','b'), ('C','c'), ('S','s')] %}
         <a
           class="pill"

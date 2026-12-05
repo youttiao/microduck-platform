@@ -488,10 +488,34 @@ def index(request: Request) -> HTMLResponse:
     start = (page - 1) * PAGE_SIZE
     visible = entries[start : start + PAGE_SIZE]
 
+    # The number on a pill answers "how much is on the other side of this
+    # click", so it has to be counted with every *other* filter applied. Read
+    # off the whole catalogue instead, a search that matched three policies
+    # still showed "全部 1305" and "A · 一次性技巧 38" beside them, which is a
+    # number about a page the visitor is no longer looking at.
+    def narrowed(skip: str) -> list[catalog.PolicyEntry]:
+        out = everything
+        if klass and skip != "klass":
+            out = [e for e in out if e.klass == klass]
+        if tagged_only:
+            out = [e for e in out if e.tagged]
+        if ours_only and skip != "ours":
+            out = [e for e in out if e.ours]
+        if terms:
+            out = [e for e in out if all(term in _search_text(e) for term in terms)]
+        if behaviour:
+            out = [e for e in out if (e.meta.get("behaviour") or "") == behaviour]
+        if walks:
+            out = [e for e in out if _walks_class(e) == walks]
+        return out
+
+    without_class = narrowed("klass")
     class_counts: dict[str, int] = {}
-    for entry in everything:
+    for entry in without_class:
         class_counts[entry.klass] = class_counts.get(entry.klass, 0) + 1
-    ours_count = sum(1 for entry in everything if entry.ours)
+    all_count = len(without_class)
+    ours_count = sum(1 for entry in narrowed("ours") if entry.ours)
+
     return templates.TemplateResponse(
         request,
         "index.html",
@@ -508,6 +532,7 @@ def index(request: Request) -> HTMLResponse:
             matched_policies=len(entries),
             shown_policies=len(visible),
             class_counts=class_counts,
+            all_count=all_count,
             ours_count=ours_count,
             all_url=_filter_url(filters, klass=""),
             class_urls={key: _filter_url(filters, klass=key) for key in ("A", "B", "C", "S")},
