@@ -14,6 +14,10 @@
     {% block head %}{% endblock %}
   </head>
   <body class="theme-dark">
+    {# Keyboard users otherwise tab through the whole nav on every page. Hidden
+       until focused, so it costs a sighted reader nothing. #}
+    <a class="skip" href="#main">跳到内容</a>
+
     <nav class="nav">
       <div class="wrap nav__inner">
         <a class="nav__brand" href="/">
@@ -28,7 +32,7 @@
       </div>
     </nav>
 
-    <main>
+    <main id="main">
       {% block content %}{% endblock %}
     </main>
 

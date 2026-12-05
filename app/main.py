@@ -312,10 +312,22 @@ PAGE_SIZE = 48
 def _query_string(filters: dict, page: int | None = None) -> str:
     """The current filters as a query string, so links keep them."""
     parts: list[str] = []
-    for key in ("class", "behaviour", "walks"):
+    # The search query goes first so a shared URL reads the way somebody typed
+    # it. It has to be here at all: every pill, the pager and the reset link
+    # are built from this, and one that forgets `q` throws the search away on
+    # the next click.
+    query = (filters.get("q") or "").strip()
+    if query:
+        parts.append(f"q={quote(query)}")
+    # The filter dict calls it `klass` (a Python keyword is `class`, and the
+    # template reads `filters.klass`); the query parameter is `class`. Reading
+    # `filters.get("class")` here silently matched nothing, so no link ever
+    # carried the class: every class pill pointed at the unfiltered catalogue,
+    # and the only way to filter by install class was to edit the URL by hand.
+    for key, param in (("klass", "class"), ("behaviour", "behaviour"), ("walks", "walks")):
         value = filters.get(key)
         if value:
-            parts.append(f"{key}={quote(str(value))}")
+            parts.append(f"{param}={quote(str(value))}")
     if filters.get("tagged"):
         parts.append("tagged=1")
     if filters.get("ours"):
@@ -337,6 +349,44 @@ def _toggle_url(filters: dict, key: str) -> str:
     forgets `ours` silently drops the filter somebody just turned on.
     """
     return _filter_url(filters, **{key: not filters.get(key)})
+
+
+def _search_text(entry: catalog.PolicyEntry) -> str:
+    """Everything a search query is matched against, lowercased once.
+
+    The fields a person actually types: the policy's name, the slug and repo id
+    they may have copied out of a URL or an install command, the description,
+    and the training task it came from. The owner is already inside the repo
+    id, so searching by author works without listing it twice.
+
+    Deliberately not the manifest as a whole: a thousand manifests' worth of
+    JSON keys would make almost every query match something, and a search that
+    matches everything is the same as no search.
+    """
+    return " ".join(
+        (entry.name, entry.slug, entry.repo_id, entry.description, entry.task_id)
+    ).casefold()
+
+
+def _form_filters(filters: dict) -> list[tuple[str, str]]:
+    """The filters the search form carries as hidden inputs.
+
+    The form is a plain GET to `/`, so whatever is already filtered has to
+    travel with the query -- otherwise typing a search silently drops the
+    class somebody had just picked.
+    """
+    out: list[tuple[str, str]] = []
+    if filters.get("klass"):
+        out.append(("class", filters["klass"]))
+    if filters.get("behaviour"):
+        out.append(("behaviour", filters["behaviour"]))
+    if filters.get("walks"):
+        out.append(("walks", filters["walks"]))
+    if filters.get("tagged"):
+        out.append(("tagged", "1"))
+    if filters.get("ours"):
+        out.append(("ours", "1"))
+    return out
 
 
 def _pager(page: int, pages: int, filters: dict) -> list[dict]:
@@ -374,6 +424,15 @@ def index(request: Request) -> HTMLResponse:
     walks = (request.query_params.get("walks") or "").strip()
     tagged_only = request.query_params.get("tagged") == "1"
     ours_only = request.query_params.get("ours") == "1"
+    # A catalogue of a thousand strangers' repos without a search box is a
+    # catalogue you scroll. `q` is an ordinary query parameter, so the form
+    # works with JavaScript switched off like everything else here.
+    query = (request.query_params.get("q") or "").strip()
+    # Whitespace separates terms, and every term has to match somewhere: "walk
+    # youttiao" is a narrower search than either word alone, which is what
+    # somebody typing two words expects. A single substring match would treat
+    # the whole phrase as one string and quietly return nothing.
+    terms = [term for term in query.casefold().split() if term]
 
     entries = everything
     if klass:
@@ -382,6 +441,10 @@ def index(request: Request) -> HTMLResponse:
         entries = [e for e in entries if e.tagged]
     if ours_only:
         entries = [e for e in entries if e.ours]
+    if terms:
+        entries = [
+            e for e in entries if all(term in _search_text(e) for term in terms)
+        ]
 
     # Both dropdowns read site-owned metadata (`app.cli set-meta`), so each one
     # is built from what the *other* filters leave -- before its own filter
@@ -408,6 +471,7 @@ def index(request: Request) -> HTMLResponse:
         entries = [e for e in entries if _walks_class(e) == walks]
 
     filters = {
+        "q": query,
         "klass": klass,
         "behaviour": behaviour,
         "walks": walks,
@@ -438,8 +502,11 @@ def index(request: Request) -> HTMLResponse:
             behaviours=behaviours,
             walks_options=walks_options,
             filters=filters,
+            form_filters=_form_filters(filters),
+            clear_q_url=_filter_url(filters, q=""),
             total_policies=len(everything),
             matched_policies=len(entries),
+            shown_policies=len(visible),
             class_counts=class_counts,
             ours_count=ours_count,
             all_url=_filter_url(filters, klass=""),

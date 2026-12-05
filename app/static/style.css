@@ -180,6 +180,25 @@ pre,
 
 /* ---------------------------------------------------------------- shell */
 
+/* The keyboard's way past the nav. Off-screen until it takes focus, so it
+   costs a sighted reader nothing. */
+.skip {
+  position: absolute;
+  top: -100%;
+  left: 1rem;
+  z-index: 60;
+  padding: 0.6rem 1.1rem;
+  border-radius: 0 0 10px 10px;
+  background: var(--yellow);
+  color: #14141c;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip:focus {
+  top: 0;
+}
+
 .wrap {
   max-width: var(--measure);
   margin: 0 auto;
@@ -565,6 +584,76 @@ pre,
   }
 }
 
+/* ---------------------------------------------------------------- search */
+
+/* The catalogue's search box. A plain form with a submit button, because it
+   has to work with JavaScript switched off like every other control here. */
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.search__input {
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--on-surface);
+  background: var(--surface-1);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  min-width: 15rem;
+}
+
+.search__input::placeholder {
+  color: var(--on-surface-muted);
+}
+
+.search__input:focus-visible {
+  border-color: var(--yellow);
+}
+
+.search__go {
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #14141c;
+  background: var(--yellow);
+  border: 1px solid var(--yellow);
+  border-radius: 999px;
+  padding: 0.45rem 1.05rem;
+  cursor: pointer;
+}
+
+.search__go:hover {
+  box-shadow: 3px 3px 0 var(--orange);
+}
+
+.search__clear {
+  font-size: 0.82rem;
+  color: var(--on-surface-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.search__clear:hover {
+  color: var(--on-surface);
+}
+
+/* On a phone the form takes the full width and the input gives up its
+   minimum, so the row cannot push the page wider than the screen. */
+@media (max-width: 560px) {
+  .search {
+    width: 100%;
+  }
+  .search__input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 /* ---------------------------------------------------------------- cards */
 
 .section {
@@ -632,6 +721,34 @@ pre,
 .card__sticker svg {
   width: 100%;
   height: auto;
+}
+
+/* A policy with no preview clip. The sticker on its own reads as decoration,
+   and next to cards that do have a clip it invites "is the video broken?" --
+   so say which it is. */
+.card__nope {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.7rem;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--on-surface-muted);
+}
+
+/* The same honesty for a preview that exists but cannot be played: the box
+   would otherwise stay empty and read as "still loading", forever. */
+.card__media--broken {
+  display: grid;
+  place-items: center;
+}
+
+.card__media--broken video {
+  display: none;
+}
+
+.card__media--broken .card__nope {
+  position: static;
 }
 
 .card__class {
@@ -1822,6 +1939,13 @@ pre,
   border-top: 1px solid var(--rule);
   max-width: 46rem;
   line-height: 1.7;
+}
+
+/* The licence note names the model files by their full path, and a path has no
+   spaces to break at: on a phone it pushed the page 20px wider than the screen
+   and the whole site scrolled sideways. Break inside the path instead. */
+.footer__note code {
+  overflow-wrap: anywhere;
 }
 
 /* ---------------------------------------------------------------- misc */

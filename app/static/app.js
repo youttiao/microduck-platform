@@ -1,7 +1,7 @@
 // MicroDuck 策略库 —— 一点点锦上添花。
 //
 // 目录、详情、任务板在关掉 JavaScript 的时候都能用。这里的东西全是增强：
-// 筛选不用整页刷新，代码块能一键复制，卡片上的视频鼠标移上去才播。
+// 筛选不用整页刷新，代码块能一键复制，卡片上的视频滚到看得见的地方才播。
 
 (function () {
   "use strict";
@@ -105,21 +105,83 @@
     }
   );
 
-  // --- 卡片视频：悬停才播，移开就停 -------------------------------------------
+  // --- 卡片视频打不开的时候，说出来 ------------------------------------------
+  //
+  // A community catalogue contains whatever strangers pushed. Some repos ship a
+  // "preview" that is not a video at all -- a few hundred bytes with an mp4
+  // header and nothing to decode. The card then shows an empty box that looks
+  // exactly like one still loading, so the grid quietly lies about which
+  // policies have a preview. The browser does tell us: `error` fires with the
+  // demuxer giving up.
+  //
+  // Registered for every card video, whatever the motion preference, and
+  // checked once at registration too: a clip that failed while the document was
+  // still parsing has already fired its event by the time this runs.
+
+  function markBroken(video) {
+    var media = video.closest(".card__media");
+    if (!media || media.classList.contains("card__media--broken")) return;
+    media.classList.add("card__media--broken");
+    var note = document.createElement("span");
+    note.className = "card__nope";
+    note.textContent = "预览视频打不开";
+    media.appendChild(note);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".card__media video"), function (video) {
+    if (video.error) markBroken(video);
+    else video.addEventListener("error", function () { markBroken(video); });
+  });
+
+  // --- 卡片视频：只在看得见的时候播 ------------------------------------------
+  //
+  // The markup deliberately has no `autoplay`: a page of cards used to start
+  // every clip at once, which is a couple of dozen simultaneous decodes for a
+  // grid nobody is looking at yet. Two things can want a clip playing -- it
+  // scrolled into view, or the pointer is on its card -- and they must not
+  // fight: pausing on mouseleave used to stop a clip that was still on screen.
+  // So each video keeps both facts and one function decides.
 
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  Array.prototype.forEach.call(document.querySelectorAll(".card__media video"), function (video) {
-    if (reduced) return;
-    var card = video.closest(".card");
-    if (!card) return;
+  function play(video) {
+    var started = video.play();
+    // Autoplay can be refused (data saver, low power, no gesture yet). That is
+    // not an error worth logging, and the first frame is already showing.
+    if (started && typeof started.catch === "function") started.catch(function () {});
+  }
 
-    card.addEventListener("mouseenter", function () {
-      var play = video.play();
-      if (play && typeof play.catch === "function") play.catch(function () {});
+  if (!reduced && "IntersectionObserver" in window) {
+    Array.prototype.forEach.call(document.querySelectorAll(".card__media video"), function (video) {
+      var card = video.closest(".card");
+      var state = { visible: false, hover: false };
+
+      function sync() {
+        if (state.visible || state.hover) play(video);
+        else video.pause();
+      }
+
+      new IntersectionObserver(
+        function (records) {
+          records.forEach(function (record) {
+            state.visible = record.isIntersecting;
+          });
+          sync();
+        },
+        // Half the card has to be on screen: a clip that starts while it is
+        // still a sliver at the edge is a clip nobody is watching.
+        { threshold: 0.5 }
+      ).observe(video);
+
+      if (!card) return;
+      card.addEventListener("mouseenter", function () {
+        state.hover = true;
+        sync();
+      });
+      card.addEventListener("mouseleave", function () {
+        state.hover = false;
+        sync();
+      });
     });
-    card.addEventListener("mouseleave", function () {
-      video.pause();
-    });
-  });
+  }
 })();
