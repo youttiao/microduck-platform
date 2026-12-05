@@ -303,6 +303,69 @@
         {% endif %}
       </div>
     </div>
+
+    {% if replay %}
+      {# The same rollout as the clip above, rebuilt in 3D. It is an addition,
+         never a replacement: the clip stays, because a video plays everywhere
+         and this needs WebGL and a megabyte of meshes. #}
+      <div class="replay" id="replay">
+        <div class="replay__head">
+          <h3>三维回放</h3>
+          <p class="muted">
+            上面那段视频是同一次仿真的一个机位。这里是同一段仿真的三维重建 ——
+            可以拖着转、滚轮放大、慢放，看清腿是怎么动的、走了多远、脚有没有离地。
+          </p>
+        </div>
+
+        <div class="replay__stage">
+          <canvas
+            class="replay__canvas"
+            aria-label="这条策略在仿真里的三维回放：{{ replay.frames }} 帧，{{ replay.hz }} Hz"
+          ></canvas>
+          <p class="replay__fallback" hidden>
+            三维回放没能加载出来。上面的视频不受影响。
+          </p>
+        </div>
+
+        <div class="replay__bar">
+          <button type="button" class="replay__play">播放</button>
+          <input
+            type="range"
+            class="replay__scrub"
+            min="0"
+            max="{{ replay.frames - 1 }}"
+            value="0"
+            step="1"
+            aria-label="拖到第几帧"
+          />
+          <span class="replay__frame">帧 1 / {{ replay.frames }}</span>
+          <label class="replay__speed">
+            速度
+            <select>
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+          <button type="button" class="replay__reset">回到视频机位</button>
+        </div>
+
+        <p class="replay__note">
+          {{ replay.frames }} 帧 · {{ replay.hz }} Hz · 鸭子时间
+          {% if replay.duck_time_s %}{{ replay.duck_time_s }} 秒{% else %}见上{% endif %}。
+          {% if replay.fell_over %}
+            这只鸭子在这段仿真里摔倒了 —— 三维回放和上面的视频一样如实记下了它。
+          {% endif %}
+          地面每格 10 厘米，浅色线每半米一条 —— 格子走过了多少，就是它走了多远。
+          机器人的模型文件来自
+          <a href="https://github.com/pollen-robotics/microduck_rl" rel="noopener">Pollen Robotics</a>，
+          按 CC BY-NC-SA 4.0 授权（<strong>非商用</strong>），这里用的是减面后的版本。
+          <noscript>这一段需要 JavaScript 才能显示。</noscript>
+        </p>
+      </div>
+      <script type="application/json" id="replay-config">{{ replay|tojson }}</script>
+    {% endif %}
   </div>
 </section>
 
@@ -506,4 +569,11 @@ allow_community = true</code></pre>
     </div>
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+  {% if replay %}
+    {# A module, because three.js is one: it has to be imported, not evaluated. #}
+    <script type="module" src="{{ asset('replay-viewer.js') }}"></script>
+  {% endif %}
 {% endblock %}

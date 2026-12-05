@@ -1,0 +1,22 @@
+3D model files — attribution and licence
+=========================================
+
+The meshes in this directory are a DECIMATED ADAPTATION of the MicroDuck 3D model
+files from Pollen Robotics:
+
+    https://github.com/pollen-robotics/microduck_rl
+    src/mjlab_microduck/robot/microduck/assets/*.stl
+
+Original files: Copyright Pollen Robotics, licensed under
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+(CC BY-NC-SA 4.0).
+
+    Summary:     https://creativecommons.org/licenses/by-nc-sa/4.0/
+    Legal code:  https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+Changes made: the meshes were decimated (roughly one triangle in six kept) and
+converted from STL into a flat vertex/index buffer for the browser. Geometry and
+proportions are otherwise unchanged.
+
+This adaptation is distributed under the same licence, CC BY-NC-SA 4.0.
+Non-commercial use only.

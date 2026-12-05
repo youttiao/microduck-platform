@@ -1032,6 +1032,155 @@ pre,
   background: var(--surface-1);
 }
 
+/* ---------------------------------------------------------------- 3D replay */
+
+.replay {
+  margin-top: 3.5rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.replay__head {
+  margin-bottom: 1.25rem;
+}
+
+.replay__head h3 {
+  font-size: 1.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.replay__head p {
+  margin: 0;
+  max-width: 46rem;
+}
+
+/* The stage is a fixed shape whether or not anything has rendered into it yet,
+   so the page does not jump when the meshes arrive. */
+.replay__stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-height: 70vh;
+  background: #0b0b10;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.replay__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.replay__canvas:active {
+  cursor: grabbing;
+}
+
+/* Shown only when the viewer could not start: an empty box that looks like it
+   is still loading is the one thing this section must never be. */
+.replay__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 2rem;
+  text-align: center;
+  color: var(--on-surface-muted);
+  background: var(--surface-1);
+}
+
+.replay__fallback[hidden] {
+  display: none;
+}
+
+.replay__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 0.9rem;
+}
+
+.replay__bar button {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #14141c;
+  background: var(--yellow);
+  border: 1px solid var(--yellow);
+  border-radius: 999px;
+  padding: 0.4rem 1.1rem;
+  cursor: pointer;
+}
+
+.replay__bar button:hover {
+  box-shadow: 3px 3px 0 var(--orange);
+}
+
+.replay__bar .replay__reset {
+  background: transparent;
+  color: var(--on-surface);
+  border-color: var(--rule);
+  font-weight: 400;
+}
+
+.replay__bar .replay__reset:hover {
+  border-color: var(--yellow);
+  color: var(--yellow);
+  box-shadow: none;
+}
+
+.replay__scrub {
+  flex: 1;
+  min-width: 8rem;
+  accent-color: var(--yellow);
+}
+
+.replay__frame {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--on-surface-muted);
+  white-space: nowrap;
+}
+
+.replay__speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--on-surface-muted);
+}
+
+.replay__speed select {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--cream);
+  background: var(--surface-1);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+}
+
+.replay__note {
+  margin: 1rem 0 0;
+  font-size: 0.85rem;
+  color: var(--on-surface-muted);
+  max-width: 52rem;
+}
+
+@media (max-width: 620px) {
+  .replay__stage {
+    aspect-ratio: 4 / 3;
+  }
+  .replay__scrub {
+    order: 5;
+    flex-basis: 100%;
+  }
+}
+
 .panel {
   background: var(--card);
   border: 1px solid var(--rule);

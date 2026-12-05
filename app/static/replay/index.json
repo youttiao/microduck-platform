@@ -1,0 +1,127 @@
+{
+ "policies": {
+  "expressive-cmu01t01playgroundjump": {
+   "file": "expressive-cmu01t01playgroundjump.json",
+   "bin": "expressive-cmu01t01playgroundjump.bin",
+   "scene": "walk",
+   "frames": 673,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 301504,
+   "fell_over": false,
+   "duration_s": 26.92,
+   "duck_time_s": 26.94
+  },
+  "expressive-cmu05t02dancearms": {
+   "file": "expressive-cmu05t02dancearms.json",
+   "bin": "expressive-cmu05t02dancearms.bin",
+   "scene": "walk",
+   "frames": 631,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 282688,
+   "fell_over": false,
+   "duration_s": 25.2,
+   "duck_time_s": 25.22
+  },
+  "expressive-cmu05t05dancehighkick": {
+   "file": "expressive-cmu05t05dancehighkick.json",
+   "bin": "expressive-cmu05t05dancehighkick.bin",
+   "scene": "walk",
+   "frames": 513,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 229824,
+   "fell_over": false,
+   "duration_s": 20.52,
+   "duck_time_s": 20.54
+  },
+  "expressive-cmu09t05run": {
+   "file": "expressive-cmu09t05run.json",
+   "bin": "expressive-cmu09t05run.bin",
+   "scene": "walk",
+   "frames": 79,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 35392,
+   "fell_over": false,
+   "duration_s": 3.18,
+   "duck_time_s": 3.18
+  },
+  "expressive-cmu43t01walk": {
+   "file": "expressive-cmu43t01walk.json",
+   "bin": "expressive-cmu43t01walk.bin",
+   "scene": "walk",
+   "frames": 237,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 106176,
+   "fell_over": false,
+   "duration_s": 9.42,
+   "duck_time_s": 9.44
+  },
+  "expressive-demosway": {
+   "file": "expressive-demosway.json",
+   "bin": "expressive-demosway.bin",
+   "scene": "walk",
+   "frames": 375,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 168000,
+   "fell_over": false,
+   "duration_s": 14.96,
+   "duck_time_s": 14.98
+  },
+  "expressive-hmph-r2": {
+   "file": "expressive-hmph-r2.json",
+   "bin": "expressive-hmph-r2.bin",
+   "scene": "walk",
+   "frames": 87,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 38976,
+   "fell_over": false,
+   "duration_s": 3.5,
+   "duck_time_s": 3.5
+  },
+  "expressive-tremendous-70": {
+   "file": "expressive-tremendous-70.json",
+   "bin": "expressive-tremendous-70.bin",
+   "scene": "walk",
+   "frames": 457,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 204736,
+   "fell_over": false,
+   "duration_s": 18.25,
+   "duck_time_s": 18.26
+  },
+  "groundpick-flat": {
+   "file": "groundpick-flat.json",
+   "bin": "groundpick-flat.bin",
+   "scene": "walk",
+   "frames": 71,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 31808,
+   "fell_over": false,
+   "duration_s": 2.8,
+   "duck_time_s": 2.8
+  },
+  "spin-flat": {
+   "file": "spin-flat.json",
+   "bin": "spin-flat.bin",
+   "scene": "walk",
+   "frames": 71,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 31808,
+   "fell_over": true,
+   "duration_s": 2.8,
+   "duck_time_s": 2.8
+  }
+ },
+ "scenes": [
+  "walk"
+ ]
+}

@@ -1,0 +1,58 @@
+{
+ "slug": "groundpick-flat",
+ "repo_id": "youttiao/microduck-groundpick-flat",
+ "name": "groundpick-flat",
+ "klass": "C",
+ "scene": "walk",
+ "frames": 71,
+ "bodies": 16,
+ "hz": 25,
+ "camera": {
+  "offset": [
+   -0.0,
+   -0.738606,
+   0.130236
+  ],
+  "forward": [
+   0.0,
+   0.984808,
+   -0.173648
+  ],
+  "distance": 0.75,
+  "fovy": 45.0,
+  "lookat_z": 0.12,
+  "file": "groundpick-flat.camera.bin",
+  "bytes": 852
+ },
+ "duration_s": 2.8,
+ "duck_time_s": 2.8,
+ "fell_over": false,
+ "fell_at_frame": null,
+ "min_up_z": 0.8831,
+ "min_trunk_z": 0.0936,
+ "handed_back": true,
+ "handed_back_at_phi": 0.695,
+ "period_used_s": 4.0,
+ "period_trained_s": 4.0,
+ "motion_completes_at_phi": 0.7,
+ "command": {
+  "twist": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "posture_flag": null,
+  "twist_is_default": false
+ },
+ "notes": [
+  "动作在相位 0.70 播完，真机在 0.70 交还控制权 —— 对得上。",
+  "预览按周期 4.000000s 播放，也就是安装时要填进 robotd.toml 的那个数。",
+  "动作在相位 0.695 结束，机器人在 0.700 交还控制权。"
+ ],
+ "renderer_version": "2",
+ "renderer_commit": "edcc6f0",
+ "onnx_sha256": "9d4ce858de7386b9a8cf404d1983baa302a0dd0075d5ab7cdead41e7e3a4c342",
+ "poseFile": "groundpick-flat.bin",
+ "poseBytes": 31808,
+ "recorded": "2026-12-05T16:15:54Z"
+}

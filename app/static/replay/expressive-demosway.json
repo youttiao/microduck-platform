@@ -1,0 +1,58 @@
+{
+ "slug": "expressive-demosway",
+ "repo_id": "youttiao/microduck-expressive-demosway",
+ "name": "expressive-demosway",
+ "klass": "C",
+ "scene": "walk",
+ "frames": 375,
+ "bodies": 16,
+ "hz": 25,
+ "camera": {
+  "offset": [
+   -0.0,
+   -0.738606,
+   0.130236
+  ],
+  "forward": [
+   0.0,
+   0.984808,
+   -0.173648
+  ],
+  "distance": 0.75,
+  "fovy": 45.0,
+  "lookat_z": 0.12,
+  "file": "expressive-demosway.camera.bin",
+  "bytes": 4500
+ },
+ "duration_s": 14.96,
+ "duck_time_s": 14.98,
+ "fell_over": false,
+ "fell_at_frame": null,
+ "min_up_z": 0.9282,
+ "min_trunk_z": 0.1086,
+ "handed_back": true,
+ "handed_back_at_phi": 0.7,
+ "period_used_s": 21.371429,
+ "period_trained_s": 21.371428571428574,
+ "motion_completes_at_phi": 0.7,
+ "command": {
+  "twist": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "posture_flag": null,
+  "twist_is_default": false
+ },
+ "notes": [
+  "动作在相位 0.70 播完，真机在 0.70 交还控制权 —— 对得上。",
+  "预览按周期 21.371429s 播放，也就是安装时要填进 robotd.toml 的那个数。",
+  "动作在相位 0.700 结束，机器人在 0.700 交还控制权。"
+ ],
+ "renderer_version": "2",
+ "renderer_commit": "edcc6f0",
+ "onnx_sha256": "7957cb407c6cca5b70f8f7c10d3985fcf9ded2c628784a59b6f47664b8c94018",
+ "poseFile": "expressive-demosway.bin",
+ "poseBytes": 168000,
+ "recorded": "2026-12-05T16:15:41Z"
+}

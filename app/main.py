@@ -35,7 +35,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import markupsafe
 
-from . import agent, catalog, db, hub, prompts, sim, tasks
+from . import agent, catalog, db, hub, prompts, replays, sim, tasks
 from .config import (
     AGENT_POLL_HOLD_S,
     BASE_DIR,
@@ -614,6 +614,9 @@ def _policy_page(request: Request, name: str) -> HTMLResponse:
         phase_fit=phase_fit(entry.manifest),
         ducks=ducks,
         block=plan.block,
+        # The 3D replay recorded from the same rollout as the clip, when one
+        # exists. A policy without one keeps its clip and gets no 3D section.
+        replay=replays.for_policy(entry.slug),
         **_sim_context(entry),
     )
     return templates.TemplateResponse(request, "policy.html", context)

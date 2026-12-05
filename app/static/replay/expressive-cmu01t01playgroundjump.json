@@ -1,0 +1,58 @@
+{
+ "slug": "expressive-cmu01t01playgroundjump",
+ "repo_id": "youttiao/microduck-expressive-cmu01t01playgroundjump",
+ "name": "expressive-cmu01t01playgroundjump",
+ "klass": "C",
+ "scene": "walk",
+ "frames": 673,
+ "bodies": 16,
+ "hz": 25,
+ "camera": {
+  "offset": [
+   -0.0,
+   -0.738606,
+   0.130236
+  ],
+  "forward": [
+   0.0,
+   0.984808,
+   -0.173648
+  ],
+  "distance": 0.75,
+  "fovy": 45.0,
+  "lookat_z": 0.12,
+  "file": "expressive-cmu01t01playgroundjump.camera.bin",
+  "bytes": 8076
+ },
+ "duration_s": 26.92,
+ "duck_time_s": 26.94,
+ "fell_over": false,
+ "fell_at_frame": null,
+ "min_up_z": 0.8756,
+ "min_trunk_z": 0.113,
+ "handed_back": true,
+ "handed_back_at_phi": 0.7,
+ "period_used_s": 38.457143,
+ "period_trained_s": 38.45714285714286,
+ "motion_completes_at_phi": 0.7,
+ "command": {
+  "twist": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "posture_flag": null,
+  "twist_is_default": false
+ },
+ "notes": [
+  "动作在相位 0.70 播完，真机在 0.70 交还控制权 —— 对得上。",
+  "预览按周期 38.457143s 播放，也就是安装时要填进 robotd.toml 的那个数。",
+  "动作在相位 0.700 结束，机器人在 0.700 交还控制权。"
+ ],
+ "renderer_version": "2",
+ "renderer_commit": "edcc6f0",
+ "onnx_sha256": "82fb7408009b473c9925751c9f5f70e0016db0c12d3844745482eade0c770cdf",
+ "poseFile": "expressive-cmu01t01playgroundjump.bin",
+ "poseBytes": 301504,
+ "recorded": "2026-12-05T16:15:13Z"
+}
