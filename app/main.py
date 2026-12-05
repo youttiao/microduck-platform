@@ -366,14 +366,34 @@ def index(request: Request) -> HTMLResponse:
     entries = everything
     if klass:
         entries = [e for e in entries if e.klass == klass]
-    if behaviour:
-        entries = [e for e in entries if (e.meta.get("behaviour") or "") == behaviour]
-    if walks:
-        entries = [e for e in entries if _walks_class(e) == walks]
     if tagged_only:
         entries = [e for e in entries if e.tagged]
     if ours_only:
         entries = [e for e in entries if e.ours]
+
+    # Both dropdowns read site-owned metadata (`app.cli set-meta`), so each one
+    # is built from what the *other* filters leave -- before its own filter
+    # narrows the list. Read off `entries` afterwards and choosing a value
+    # leaves the select holding that value and nothing else, with no way to
+    # switch without clearing the filter first. The template leaves a dropdown
+    # out when it has nothing to offer, so a catalogue nobody has written
+    # metadata for does not show two controls that filter nothing.
+    behaviours = sorted({e.meta.get("behaviour") for e in entries if e.meta.get("behaviour")})
+    walks_seen = {"yes": 0, "inplace": 0, "no": 0}
+    for entry in entries:
+        bucket = _walks_class(entry)
+        if bucket:
+            walks_seen[bucket] += 1
+    walks_options = [
+        (value, label)
+        for value, label in (("yes", "会走动"), ("inplace", "原地不动"), ("no", "不走"))
+        if walks_seen[value]
+    ]
+
+    if behaviour:
+        entries = [e for e in entries if (e.meta.get("behaviour") or "") == behaviour]
+    if walks:
+        entries = [e for e in entries if _walks_class(e) == walks]
 
     filters = {
         "klass": klass,
@@ -392,7 +412,6 @@ def index(request: Request) -> HTMLResponse:
     start = (page - 1) * PAGE_SIZE
     visible = entries[start : start + PAGE_SIZE]
 
-    behaviours = sorted({e.meta.get("behaviour") for e in entries if e.meta.get("behaviour")})
     class_counts: dict[str, int] = {}
     for entry in everything:
         class_counts[entry.klass] = class_counts.get(entry.klass, 0) + 1
@@ -405,6 +424,7 @@ def index(request: Request) -> HTMLResponse:
             nav="catalogue",
             policies=visible,
             behaviours=behaviours,
+            walks_options=walks_options,
             filters=filters,
             total_policies=len(everything),
             matched_policies=len(entries),

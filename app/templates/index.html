@@ -117,43 +117,82 @@
 </section>
 
 <div class="filters" id="catalogue">
+  {# Whether anything is filtered at all: it decides whether the way out is
+     offered, and which empty state the catalogue shows. #}
+  {% set filtered = filters.klass or filters.behaviour or filters.walks or filters.tagged or filters.ours %}
   <div class="wrap filters__inner">
-    <a class="pill" href="{{ all_url }}" {% if not filters.klass %}aria-current="true"{% endif %}>全部 <span class="pill__n">{{ total_policies }}</span></a>
-    {% for key, cls in [('A','a'), ('B','b'), ('C','c'), ('S','s')] %}
-      <a
-        class="pill"
-        href="{{ class_urls[key] }}"
-        {% if filters.klass == key %}aria-current="true"{% endif %}
-      >
-        <span class="pill__dot" style="background: var(--{{ cls }})"></span>{{ key }} · {{ CLASS_INFO[key].label }}{% if class_counts.get(key) %} <span class="pill__n">{{ class_counts[key] }}</span>{% endif %}
-      </a>
-    {% endfor %}
+    {# Row one is the install class -- what a policy *is* -- plus, at the far
+       end, the one filter this site exists for: the policies we trained and
+       published ourselves. #}
+    <div class="filters__row">
+      <a class="pill" href="{{ all_url }}" {% if not filters.klass %}aria-current="true"{% endif %}>全部 <span class="pill__n">{{ total_policies }}</span></a>
+      {% for key, cls in [('A','a'), ('B','b'), ('C','c'), ('S','s')] %}
+        <a
+          class="pill"
+          href="{{ class_urls[key] }}"
+          {% if filters.klass == key %}aria-current="true"{% endif %}
+        >
+          <span class="pill__dot" style="background: var(--{{ cls }})"></span>{{ key }} · {{ CLASS_INFO[key].label }}{% if class_counts.get(key) %} <span class="pill__n">{{ class_counts[key] }}</span>{% endif %}
+        </a>
+      {% endfor %}
 
-    <div class="filters__select">
       {# Ours: the policies this site trained and published. In a catalogue of a
          thousand strangers' repos they are the ones people come here for, and
-         without a filter they are buried at the bottom of the list. #}
-      <a class="pill pill--ours" href="{{ ours_url }}" {% if filters.ours %}aria-current="true"{% endif %}>
-        只看本站已发布 <span class="pill__n">{{ ours_count }}</span>
+         without a filter they are buried at the bottom of the list. It sits at
+         the far end of the class row and is drawn apart from the tabs on
+         purpose: it is a filter, not a fifth install class. #}
+      <a
+        class="pill pill--ours"
+        href="{{ ours_url }}"
+        {% if filters.ours %}aria-current="true"{% endif %}
+        title="本站自己训练并发布到 Hugging Face 的策略"
+      >
+        <span class="pill__dot"></span>只看本站已发布 <span class="pill__n">{{ ours_count }}</span>
       </a>
+    </div>
+
+    {# Row two is the rest of the filters. It is a row of its own rather than
+       the tail of the first one because the two say different things -- and
+       because when they shared a line, this half wrapped onto a line of its
+       own, right aligned, and read as an afterthought. #}
+    <div class="filters__row filters__row--more">
+      <span class="filters__label">筛选</span>
 
       <a class="pill" href="{{ tagged_url }}" {% if filters.tagged %}aria-current="true"{% endif %}>只看打了标签的</a>
 
-      <label for="f-behaviour">行为</label>
-      <select id="f-behaviour" data-filter="behaviour">
-        <option value="">全部</option>
-        {% for b in behaviours %}
-          <option value="{{ b }}" {% if filters.behaviour == b %}selected{% endif %}>{{ b }}</option>
-        {% endfor %}
-      </select>
+      {# `behaviour` is site-owned metadata (app.cli set-meta), and nobody has
+         filled it in for the community catalogue -- so the select usually has
+         nothing to offer. A control that can only say "全部" is worse than no
+         control: it looks like a filter and filters nothing. #}
+      {% if behaviours %}
+        <span class="pill pill--select {% if filters.behaviour %}pill--on{% endif %}">
+          <label for="f-behaviour">行为</label>
+          <select id="f-behaviour" data-filter="behaviour">
+            <option value="">全部</option>
+            {% for b in behaviours %}
+              <option value="{{ b }}" {% if filters.behaviour == b %}selected{% endif %}>{{ b }}</option>
+            {% endfor %}
+          </select>
+        </span>
+      {% endif %}
 
-      <label for="f-walks">走动</label>
-      <select id="f-walks" data-filter="walks">
-        <option value="">全部</option>
-        {% for value, label in [('yes','会走动'), ('inplace','原地不动'), ('no','不走')] %}
-          <option value="{{ value }}" {% if filters.walks == value %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
+      {# `walks` is site-owned metadata too, so the same rule applies: no
+         policy has it, no dropdown. #}
+      {% if walks_options %}
+        <span class="pill pill--select {% if filters.walks %}pill--on{% endif %}">
+          <label for="f-walks">走动</label>
+          <select id="f-walks" data-filter="walks">
+            <option value="">全部</option>
+            {% for value, label in walks_options %}
+              <option value="{{ value }}" {% if filters.walks == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </span>
+      {% endif %}
+
+      {% if filtered %}
+        <a class="filters__reset" href="/">重置筛选</a>
+      {% endif %}
     </div>
   </div>
 </div>
@@ -217,6 +256,17 @@
           {% endfor %}
         </nav>
       {% endif %}
+    {% elif filtered %}
+      {# A filter that matches nothing is not an empty catalogue. The state
+         below is about nothing having been published yet, and it is simply
+         wrong here -- so say what actually happened and offer the way out. #}
+      <div class="empty">
+        <h3>没有符合筛选条件的策略</h3>
+        <p class="empty__lead">
+          这套筛选条件下没有策略。换一个条件，或者
+          <a href="/">重置筛选</a> 回到全部 {{ total_policies }} 条。
+        </p>
+      </div>
     {% else %}
       {# The catalogue is empty when nothing is tagged and nothing is published
          under our own account. This state has to be worth looking at, because
