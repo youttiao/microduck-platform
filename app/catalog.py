@@ -187,6 +187,17 @@ class PolicyEntry:
         return self.repo_id.split("/", 1)[0] if "/" in self.repo_id else ""
 
     @property
+    def ours(self) -> bool:
+        """Published by this site's own account -- one we trained and shipped.
+
+        The catalogue is mostly other people's policies, so this is what the list
+        page marks and what the "只看本站已发布" filter keeps. It is a fact about
+        who owns the repo, not a claim about quality: ours is no more tested than
+        a stranger's.
+        """
+        return self.owner == HF_OWNER
+
+    @property
     def slot_hint(self) -> str | None:
         """The slot this policy claims, from the `microduck-slot:<slot>` tag."""
         return self.meta.get("_slot_hint")

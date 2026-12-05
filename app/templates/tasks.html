@@ -42,6 +42,7 @@
           <div class="column__body">
             {% for t in items %}
               {% set href = links.get(t.task_id) %}
+              {% set others = community.get(t.task_id) or [] %}
               {% if href %}
                 <a class="task task--published" href="{{ href }}">
               {% else %}
@@ -63,6 +64,12 @@
                 <div class="task__meta">
                   {% if href %}
                     <a class="task__live" href="{{ href }}">已上架</a>
+                  {% elif others %}
+                    {# Somebody else trained this task. Worth knowing, but it is not
+                       ours and the card must not claim it as 已上架. #}
+                    {% for other in others %}
+                      <a class="task__community" href="{{ other.url }}" title="{{ other.owner }} 发布的同任务策略">社区已发布 · {{ other.owner }}</a>
+                    {% endfor %}
                   {% elif sim_enabled %}
                     <a class="task__live" href="{{ sim_task_url(t.task_id) }}" target="_blank" rel="noopener">
                       先看看模拟

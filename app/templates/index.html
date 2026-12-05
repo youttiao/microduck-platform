@@ -118,11 +118,11 @@
 
 <div class="filters" id="catalogue">
   <div class="wrap filters__inner">
-    <a class="pill" href="/" {% if not filters.klass %}aria-current="true"{% endif %}>全部 <span class="pill__n">{{ total_policies }}</span></a>
+    <a class="pill" href="{{ all_url }}" {% if not filters.klass %}aria-current="true"{% endif %}>全部 <span class="pill__n">{{ total_policies }}</span></a>
     {% for key, cls in [('A','a'), ('B','b'), ('C','c'), ('S','s')] %}
       <a
         class="pill"
-        href="/?class={{ key }}"
+        href="{{ class_urls[key] }}"
         {% if filters.klass == key %}aria-current="true"{% endif %}
       >
         <span class="pill__dot" style="background: var(--{{ cls }})"></span>{{ key }} · {{ CLASS_INFO[key].label }}{% if class_counts.get(key) %} <span class="pill__n">{{ class_counts[key] }}</span>{% endif %}
@@ -130,14 +130,14 @@
     {% endfor %}
 
     <div class="filters__select">
-      {% if filters.tagged %}
-        <a class="pill" href="/?class={{ filters.klass }}&behaviour={{ filters.behaviour }}&walks={{ filters.walks }}"
-           aria-current="true">只看打了标签的</a>
-      {% else %}
-        <a class="pill" href="/?class={{ filters.klass }}&behaviour={{ filters.behaviour }}&walks={{ filters.walks }}&tagged=1">
-          只看打了标签的
-        </a>
-      {% endif %}
+      {# Ours: the policies this site trained and published. In a catalogue of a
+         thousand strangers' repos they are the ones people come here for, and
+         without a filter they are buried at the bottom of the list. #}
+      <a class="pill pill--ours" href="{{ ours_url }}" {% if filters.ours %}aria-current="true"{% endif %}>
+        只看本站已发布 <span class="pill__n">{{ ours_count }}</span>
+      </a>
+
+      <a class="pill" href="{{ tagged_url }}" {% if filters.tagged %}aria-current="true"{% endif %}>只看打了标签的</a>
 
       <label for="f-behaviour">行为</label>
       <select id="f-behaviour" data-filter="behaviour">
@@ -185,6 +185,9 @@
                 <span class="card__sticker">{% include "_duck.html" %}</span>
               {% endif %}
               <span class="card__class card__class--{{ p.klass|lower }}">{{ p.klass }}</span>
+              {% if p.ours %}
+                <span class="card__badge" title="本站自己训练并发布到 Hugging Face 的策略">已发布</span>
+              {% endif %}
             </div>
             <div class="card__body">
               <h3 class="card__title">{{ p.name }}</h3>

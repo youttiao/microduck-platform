@@ -306,9 +306,25 @@ def _query_string(filters: dict, page: int | None = None) -> str:
             parts.append(f"{key}={quote(str(value))}")
     if filters.get("tagged"):
         parts.append("tagged=1")
+    if filters.get("ours"):
+        parts.append("ours=1")
     if page and page > 1:
         parts.append(f"page={page}")
     return ("?" + "&".join(parts)) if parts else ""
+
+
+def _filter_url(filters: dict, **override) -> str:
+    """The catalogue URL with some filters replaced, so one link keeps the rest."""
+    return "/" + _query_string({**filters, **override})
+
+
+def _toggle_url(filters: dict, key: str) -> str:
+    """The URL that flips one on/off filter and keeps every other one.
+
+    Without this every pill has to spell out the other filters, and the one that
+    forgets `ours` silently drops the filter somebody just turned on.
+    """
+    return _filter_url(filters, **{key: not filters.get(key)})
 
 
 def _pager(page: int, pages: int, filters: dict) -> list[dict]:
@@ -345,6 +361,7 @@ def index(request: Request) -> HTMLResponse:
     behaviour = (request.query_params.get("behaviour") or "").strip()
     walks = (request.query_params.get("walks") or "").strip()
     tagged_only = request.query_params.get("tagged") == "1"
+    ours_only = request.query_params.get("ours") == "1"
 
     entries = everything
     if klass:
@@ -355,12 +372,15 @@ def index(request: Request) -> HTMLResponse:
         entries = [e for e in entries if _walks_class(e) == walks]
     if tagged_only:
         entries = [e for e in entries if e.tagged]
+    if ours_only:
+        entries = [e for e in entries if e.ours]
 
     filters = {
         "klass": klass,
         "behaviour": behaviour,
         "walks": walks,
         "tagged": tagged_only,
+        "ours": ours_only,
     }
 
     pages = max(1, (len(entries) + PAGE_SIZE - 1) // PAGE_SIZE)
@@ -376,6 +396,7 @@ def index(request: Request) -> HTMLResponse:
     class_counts: dict[str, int] = {}
     for entry in everything:
         class_counts[entry.klass] = class_counts.get(entry.klass, 0) + 1
+    ours_count = sum(1 for entry in everything if entry.ours)
     return templates.TemplateResponse(
         request,
         "index.html",
@@ -388,6 +409,11 @@ def index(request: Request) -> HTMLResponse:
             total_policies=len(everything),
             matched_policies=len(entries),
             class_counts=class_counts,
+            ours_count=ours_count,
+            all_url=_filter_url(filters, klass=""),
+            class_urls={key: _filter_url(filters, klass=key) for key in ("A", "B", "C", "S")},
+            tagged_url=_toggle_url(filters, "tagged"),
+            ours_url=_toggle_url(filters, "ours"),
             page=page,
             pages=pages,
             pager=_pager(page, pages, filters),
@@ -472,8 +498,13 @@ def _policy_page(request: Request, name: str) -> HTMLResponse:
 @app.get("/tasks", response_class=HTMLResponse)
 def task_board(request: Request) -> HTMLResponse:
     board = tasks.board()
-    # A task that has been published links straight to its policy page.
+    # A task WE published links straight to its policy page. Somebody else's policy
+    # trained on the same task is worth showing too, but it is not ours to call
+    # "已上架": the board is the trail from "queued" to "on our shelf".
     links = {t.task_id: tasks.published_for(t.task_id) for column in board.values() for t in column}
+    community = {
+        t.task_id: tasks.community_for(t.task_id) for column in board.values() for t in column
+    }
     return templates.TemplateResponse(
         request,
         "tasks.html",
@@ -482,6 +513,7 @@ def task_board(request: Request) -> HTMLResponse:
             nav="tasks",
             board=board,
             links=links,
+            community=community,
             statuses=list(db.TASK_STATUSES),
         ),
     )

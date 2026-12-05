@@ -576,6 +576,23 @@ pre,
   background: var(--lavender);
 }
 
+/* Ours: a policy this site trained and published. The class chip owns the
+   top-left corner, so this sits opposite it and is deliberately neutral --
+   it must not read as a fifth install class. */
+.card__badge {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+  color: #14141c;
+  background: var(--cream);
+  box-shadow: 0 0 0 1px rgba(20, 20, 28, 0.2);
+}
+
 .card__body {
   padding: 1.1rem 1.25rem 1.35rem;
   display: flex;
@@ -1365,6 +1382,11 @@ pre,
 
 .task__live {
   color: var(--cyan);
+}
+
+/* Somebody else's policy for the same task: shown, but never as ours. */
+.task__community {
+  color: var(--on-surface-muted);
 }
 
 .column__empty {

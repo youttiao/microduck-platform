@@ -163,17 +163,32 @@ def board() -> dict[str, list[Task]]:
 
 
 def published_for(task_id: str) -> str | None:
-    """The site URL of a policy published from this task, if there is one.
+    """The site URL of a policy WE published from this task, if there is one.
 
     Lets the board link a finished task straight to its policy page -- the
     board becomes the trail from "queued" to "on the shelf".
+
+    Only our own account counts. A stranger's policy trained on the same task id
+    is a different thing and `community_for` is where it goes: a board that
+    called somebody else's repo "已上架" would be claiming work we did not do.
     """
     from . import catalog  # imported here to avoid a cycle at module load
 
     for entry in catalog.load_catalogue():
-        if entry.task_id == task_id:
-            return f"/p/{entry.name}"
+        if entry.task_id == task_id and entry.ours:
+            return f"/p/{entry.slug}"
     return None
+
+
+def community_for(task_id: str) -> list[dict]:
+    """Policies other people published that name this task, as {name, owner, url}."""
+    from . import catalog
+
+    return [
+        {"name": entry.name, "owner": entry.owner, "url": f"/p/{entry.slug}"}
+        for entry in catalog.load_catalogue()
+        if entry.task_id == task_id and not entry.ours
+    ]
 
 
 def counts() -> dict[str, int]:
