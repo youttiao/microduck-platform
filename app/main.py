@@ -769,9 +769,12 @@ def llms_txt() -> str:
         "给训练的人的说明书，从挑任务到发布上架。",
         f"- [策略目录（JSON）]({SITE_ORIGIN}/api/catalogue): "
         f"现在目录里有 {status['count']} 条策略。",
-        "- [安装计划（JSON）]({SITE_ORIGIN}/api/policy/<策略名>/install.json): "
+        # Every line that names the origin needs the f prefix. A plain string
+        # here ships the literal {SITE_ORIGIN} to the agent, and the agent
+        # then goes looking for a URL that does not exist.
+        f"- [安装计划（JSON）]({SITE_ORIGIN}/api/policy/<策略名>/install.json): "
         "一条策略怎么装：argv 数组、前置条件、成功标志、失败长什么样。",
-        "- [训练任务板（JSON）]({SITE_ORIGIN}/api/tasks): "
+        f"- [训练任务板（JSON）]({SITE_ORIGIN}/api/tasks): "
         f"{task_counts['total']} 个训练任务，每个带一条能直接跑的命令。",
         "",
         "## 给人的页面",

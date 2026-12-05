@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""The map for agents must be a map, not a list of wishes.
+
+`/llms.txt` is the thing an agent reads when it lands on the site and wants to
+know where things are. Every link in it has to be a link that opens.
+
+It used to contain two links whose URL still had the template placeholder in
+it -- `{SITE_ORIGIN}/api/tasks` -- because those two lines were plain strings
+where the lines around them were f-strings. An agent following the map went
+looking for a URL that cannot exist, and the map said nothing about it.
+
+So: no unresolved placeholders, and every link in the map actually opens.
+
+The app runs in-process, so no server is needed:
+
+    .venv/bin/python tools/test_agent_map.py
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app import catalog, db  # noqa: E402
+from app.config import SITE_ORIGIN  # noqa: E402
+from app.main import app  # noqa: E402
+
+failed = 0
+
+
+def show(label: str, ok: bool, detail: str = "") -> None:
+    global failed
+    if not ok:
+        failed += 1
+    print(f"  {'✔' if ok else '✘'} {label}{('  ' + detail) if detail else ''}")
+
+
+def links_in(text: str) -> list[str]:
+    """Every markdown link target in the text."""
+    return re.findall(r"\]\(([^)\s]+)\)", text)
+
+
+def test_no_placeholder_leaks(client) -> None:
+    print("1. 地图里不能留着没替换的占位符")
+    for path in ("/llms.txt", "/prompts/install.md", "/prompts/train.md", "/api/prompts"):
+        r = client.get(path)
+        show(f"{path} -> 200", r.status_code == 200, f"got {r.status_code}")
+        # A leftover template placeholder is a brace that did not get filled in.
+        leftovers = re.findall(r"\{[A-Za-z_][A-Za-z_0-9]*\}", r.text)
+        show(f"{path} 里没有没替换的占位符", not leftovers, "; ".join(leftovers[:3]))
+
+
+def test_every_link_opens(client) -> None:
+    print("2. 地图里的每条链接都得能打开")
+    r = client.get("/llms.txt")
+    links = links_in(r.text)
+    show("地图里确实有链接", bool(links), f"{len(links)} 条")
+
+    entries = catalog.load_catalogue()
+    slug = entries[0].slug if entries else "microduck-walk"
+
+    origin = SITE_ORIGIN.rstrip("/")
+    broken = []
+    checked = 0
+    for raw in links:
+        if not raw.startswith(origin):
+            continue
+        path = raw[len(origin) :]
+        if not path.startswith("/"):
+            continue
+        # `<策略名>` is meant to be filled in by the reader. Fill it in.
+        path = re.sub(r"<[^>]+>", slug, path)
+        checked += 1
+        resp = client.get(path)
+        if resp.status_code >= 400:
+            broken.append(f"{path} -> {resp.status_code}")
+    show(f"地图里 {checked} 条站内链接全部打得开", not broken, "; ".join(broken[:4]))
+    show("站内链接至少查了 5 条", checked >= 5, f"{checked} 条")
+
+
+def test_the_map_points_at_real_things(client) -> None:
+    print("3. 地图上写的接口都存在")
+    wanted = {
+        "/api/catalogue": "策略目录",
+        "/api/tasks": "训练任务板",
+        "/prompts/install.md": "装策略的说明书",
+        "/prompts/train.md": "训策略的说明书",
+    }
+    text = client.get("/llms.txt").text
+    missing = [what for path, what in wanted.items() if path not in text]
+    show("地图上写着的几个入口都在", not missing, "; ".join(missing))
+
+    for path in wanted:
+        r = client.get(path)
+        show(f"{path} -> 200", r.status_code == 200, f"got {r.status_code}")
+
+
+def main() -> int:
+    db.init_db()
+    with TestClient(app) as client:
+        test_no_placeholder_leaks(client)
+        test_every_link_opens(client)
+        test_the_map_points_at_real_things(client)
+
+    print()
+    print("失败", failed, "项" if failed else "项 —— 全过")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
