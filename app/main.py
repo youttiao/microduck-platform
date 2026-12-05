@@ -754,6 +754,7 @@ def llms_txt() -> str:
     difference between an agent reading the site and an agent guessing at it.
     """
     status = catalog.catalogue_status()
+    task_counts = tasks.counts()
     lines = [
         "# MicroDuck 策略库",
         "",
@@ -771,7 +772,7 @@ def llms_txt() -> str:
         "- [安装计划（JSON）]({SITE_ORIGIN}/api/policy/<策略名>/install.json): "
         "一条策略怎么装：argv 数组、前置条件、成功标志、失败长什么样。",
         "- [训练任务板（JSON）]({SITE_ORIGIN}/api/tasks): "
-        "91 个训练任务，每个带一条能直接跑的命令。",
+        f"{task_counts['total']} 个训练任务，每个带一条能直接跑的命令。",
         "",
         "## 给人的页面",
         "",

@@ -10,13 +10,16 @@ The site keeps the canonical copy here and serves it three ways:
   · ``/prompts/train.md``   — raw markdown, stable URL
   · the homepage cards     — the same text, with a one-click copy button
 
-``{{SITE}}`` is replaced with the site's own origin at render time. It is a
-plain string replacement rather than ``str.format`` because the prompts are
-full of JSON braces.
+``{{SITE}}`` is replaced with the site's own origin at render time, and
+``{{TASK_COUNT}}`` with the number of tasks actually on the board -- a number
+that moves every time a task is added, so it must not be written into the
+text. It is a plain string replacement rather than ``str.format`` because the
+prompts are full of JSON braces.
 """
 
 from __future__ import annotations
 
+from . import tasks
 from .config import SITE_ORIGIN
 
 # --------------------------------------------------------------------------- install
@@ -141,7 +144,7 @@ TRAIN_PROMPT = """\
   表达性/踏步环境、人体动作重定向工具链、CMU 动作库（22 个 CSV）
 - **契约：观测固定 61 维（48 本体感知 + 13 指令），动作固定 14 维，控制 50 Hz。
   这套布局不能改。** 所有策略共享它，所以真机上走路 / 站立 / 把戏之间才能热切换。
-- 任务板：{{SITE}}/tasks 上有 91 个任务，每个都带一条能直接跑的命令。
+- 任务板：{{SITE}}/tasks 上有 {{TASK_COUNT}} 个任务，每个都带一条能直接跑的命令。
   机器可读：`GET {{SITE}}/api/tasks`
 
 ## 1. 装环境
@@ -282,8 +285,14 @@ PROMPTS = {
 
 
 def render(body: str) -> str:
-    """Fill in the site's own origin."""
-    return body.replace("{{SITE}}", SITE_ORIGIN.rstrip("/"))
+    """Fill in the site's own origin, and the board's current task count."""
+    text = body.replace("{{SITE}}", SITE_ORIGIN.rstrip("/"))
+    if "{{TASK_COUNT}}" in text:
+        # Read from the board rather than writing a number down: the board
+        # grows, and a prompt that says the wrong number is worse than one
+        # that says none at all.
+        text = text.replace("{{TASK_COUNT}}", str(tasks.counts()["total"]))
+    return text
 
 
 def prompt_text(key: str) -> str | None:
