@@ -96,6 +96,18 @@
    "duration_s": 18.25,
    "duck_time_s": 18.26
   },
+  "flamingo-cycle-hard": {
+   "file": "flamingo-cycle-hard.json",
+   "bin": "flamingo-cycle-hard.bin",
+   "scene": "walk",
+   "frames": 151,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 67648,
+   "fell_over": false,
+   "duration_s": 6.0,
+   "duck_time_s": 6.0
+  },
   "groundpick-flat": {
    "file": "groundpick-flat.json",
    "bin": "groundpick-flat.bin",
