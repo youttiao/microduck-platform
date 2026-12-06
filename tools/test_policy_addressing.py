@@ -120,6 +120,38 @@ def test_missing_policy_page_is_404(client) -> None:
          "/?q=definitely-not-a-policy-xyz" in r.text)
 
 
+def test_the_page_says_when_a_name_is_shared(entries, client) -> None:
+    """A visitor who searched for a name should see that the name is shared.
+
+    The catalogue has thirty-odd names that more than one repository uses. The
+    page a visitor lands on says nothing about it: the slug in the URL is
+    unique, so the page looks unambiguous -- and the alternatives are one
+    search away, but nobody says where.
+    """
+    print("6. 名字不唯一时，页面得说清楚")
+    by_name: dict[str, list] = {}
+    for entry in entries:
+        by_name.setdefault(entry.name, []).append(entry)
+    shared = [group for group in by_name.values() if len(group) > 1]
+    show("目录里确实有重名的策略", bool(shared), f"{len(shared)} 组")
+
+    if shared:
+        group = shared[0]
+        entry = group[0]
+        r = client.get(f"/p/{entry.slug}")
+        show("重名策略的页面 -> 200", r.status_code == 200, f"got {r.status_code}")
+        show("页面上说了这个名字不唯一", "这个名字不唯一" in r.text)
+        for other in group:
+            if other.slug != entry.slug:
+                show(f"页面上给了同名的另一条（{other.owner}）",
+                     f"/p/{other.slug}" in r.text)
+
+    unique = next((e for e in entries if len(by_name.get(e.name, [])) == 1), None)
+    if unique:
+        r = client.get(f"/p/{unique.slug}")
+        show("名字唯一的页面不该说这句话", "这个名字不唯一" not in r.text)
+
+
 def main() -> int:
     db.init_db()
     entries = catalog.load_catalogue()
@@ -133,6 +165,7 @@ def main() -> int:
         test_install_json_by_slug_is_this_policy(entries, client)
         test_missing_policy_is_404(client)
         test_missing_policy_page_is_404(client)
+        test_the_page_says_when_a_name_is_shared(entries, client)
 
     print()
     print("失败", failed, "项" if failed else "项 —— 全过")

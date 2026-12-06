@@ -33,6 +33,18 @@
     </div>
     <p class="lede">{{ policy.description or '这条策略还没有人写说明。' }}</p>
 
+    {% set others = same_name_policies(policy) %}
+    {% if others %}
+      {# A name is not an address. Several people published a policy with this
+         name, and whoever searched for the name may have meant one of the
+         others -- so say so here, where they landed, and link the others. #}
+      <p class="muted" style="margin-top: 0.7rem">
+        这个名字不唯一：目录里还有 {{ others|length }} 条策略也叫「{{ policy.name }}」——
+        {% for other in others %}<a href="/p/{{ other.slug }}">{{ other.owner }} 的那条</a>{% if not loop.last %}、{% endif %}{% endfor %}。
+        你现在看的是 {{ policy.owner }} 发布的这一条。
+      </p>
+    {% endif %}
+
     {% if problems %}
       {# The daemon's parser is `unwrap_or_default()`: one field of the wrong
          type and the whole manifest reads as empty -- the policy still runs,

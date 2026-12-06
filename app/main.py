@@ -252,6 +252,12 @@ def _same_name_policies(entry: catalog.PolicyEntry) -> list[dict[str, str]]:
     return others
 
 
+# The policy page asks for it by name too: a visitor who searched for a name
+# that several people use should be able to see the others from the page they
+# landed on, not only from the JSON an agent reads.
+templates.env.globals["same_name_policies"] = _same_name_policies
+
+
 def _no_such_policy(name: str) -> Response:
     """The JSON answer for a policy that is not in the catalogue.
 
