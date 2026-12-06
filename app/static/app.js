@@ -151,7 +151,11 @@
     detail.style.margin = "0";
     detail.style.fontSize = "0.9rem";
     detail.className = "muted";
-    detail.textContent = "仓库里那个文件不是能播放的视频。";
+    // The code cannot know why the video failed: the file may not be a video,
+    // the Hub may have been unreachable, the browser may not be able to
+    // decode it. Naming one of those states it as a fact -- and on a bad
+    // connection it tells the visitor their policy is broken when it is not.
+    detail.textContent = "可能是文件不是能播放的视频，也可能是这次没拉下来。";
     inner.appendChild(headline);
     inner.appendChild(detail);
     box.appendChild(inner);

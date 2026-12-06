@@ -135,6 +135,14 @@ def main() -> int:
 
     server2.shutdown()
 
+    print("4. 预览打不开的时候，文案不能把原因说死")
+    source = (Path(__file__).resolve().parent.parent / "app" / "static" / "app.js").read_text(
+        encoding="utf-8"
+    )
+    show("没有把「文件不是视频」写成事实",
+         "仓库里那个文件不是能播放的视频" not in source)
+    show("说了另一种可能（这次没拉下来）", "没拉下来" in source)
+
     print()
     print("失败", failed, "项" if failed else "项 —— 全过")
     return 1 if failed else 0
