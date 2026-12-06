@@ -119,6 +119,9 @@ def test_the_map_explains_how_to_address_a_policy(client) -> None:
 
     show("地图里有策略页的地址", "/p/<slug>" in text)
     show("地图里有按名字查安装计划的地址", "/api/policy?policy=" in text)
+    # The catalogue is the one endpoint an agent pages through, so the map
+    # has to say how -- and `limit=0` means "all of it", not "none of it".
+    show("地图里说了目录怎么分页", "limit=0" in text and "offset" in text)
 
     for path in (f"/p/{slug}", f"/api/policy?policy={slug}"):
         resp = client.get(path)

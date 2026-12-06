@@ -791,7 +791,8 @@ def llms_txt() -> str:
         f"- [训一条策略的 prompt]({SITE_ORIGIN}/prompts/train.md): "
         "给训练的人的说明书，从挑任务到发布上架。",
         f"- [策略目录（JSON）]({SITE_ORIGIN}/api/catalogue): "
-        f"现在目录里有 {status['count']} 条策略。",
+        f"现在目录里有 {status['count']} 条策略。"
+        "分页用 `limit` 和 `offset`；`limit=0`（或不传）表示不限，整份都给你。",
         # The map has to say how to address one policy, not just where the
         # catalogue is. A name is not an address: 32 names in this catalogue
         # belong to more than one repository, and following a name lands on
@@ -1081,11 +1082,22 @@ def api_catalogue(request: Request) -> dict:
     elif offset:
         entries = entries[offset:]
 
+    count = len(entries)
     return {
-        "count": len(entries),
+        "count": count,
         "total": total,
         "offset": offset,
         "limit": limit,
+        # What those two numbers mean, written down. `limit=0` is not "zero
+        # policies" -- it is "no limit": the whole catalogue comes back. An
+        # agent that reads `limit: 0` as an empty page stops right there and
+        # has seen nothing, and there is no way to tell that from a catalogue
+        # that really is empty.
+        "has_more": offset + count < total,
+        "pagination_note": (
+            "limit=0 或不传 limit 表示不限（剩下的全给）；"
+            "limit 不是数字或小于 0 时同样按不限处理；没有硬上限，目录一共 total 条。"
+        ),
         "site": SITE_ORIGIN,
         "policies": [
             {
