@@ -40,9 +40,21 @@ INSTALL_PROMPT = """\
 它给你两个机器可读的接口，**先读 JSON 再动手**：
 
 ```
-GET {{SITE}}/api/catalogue                    # 目录：有哪些策略、各属哪一类
-GET {{SITE}}/api/policy/<名字>/install.json   # 这一条具体怎么装
+GET {{SITE}}/api/catalogue                          # 目录：有哪些策略、各属哪一类
+GET {{SITE}}/api/policy/install.json?policy=<名字>   # 这一条具体怎么装
 ```
+
+**策略名放在查询参数里（`policy=`），不要拼进路径。** 目录里的策略名有带空格和括号的
+（"Amour Impossible"、"Kick (right foot)"），这种名字不是合法的路径段，
+拼进 URL 会被 curl 直接拒绝：
+
+```
+curl: (3) URL rejected: Malformed input to a URL function
+```
+
+请求根本没离开机器。查询参数由客户端自己编码（`requests(params=...)`、`fetch`、
+curl 的 `--get --data-urlencode`），你不用管转义。
+拿到 slug 之后也可以用路径形式 `/api/policy/<slug>/install.json` —— slug 是全站唯一的。
 
 `install.json` 是写给机器读的：
 
@@ -53,6 +65,7 @@ GET {{SITE}}/api/policy/<名字>/install.json   # 这一条具体怎么装
 | `steps[].check` | 怎么算成功 |
 | `steps[].on_fail` | 失败会长什么样 —— 先读它，别等失败了再猜 |
 | `period_text` | 相位类策略要写进机器人配置的那个周期。**原样抄，一个字符都别改** |
+| `same_name` | 跟这条策略**同名**的别人家的策略（目录里名字不唯一时才有）。**非空就先问用户要哪一条**，别自己挑 |
 | `safety` | 安全提示，读它 |
 | `class` | A / B / C / S，下一节 |
 

@@ -139,6 +139,15 @@ def test_the_map_explains_how_to_address_a_policy(client) -> None:
     )
     show("这个数是算出来的，不是写死的", "{duplicate_names}" in source)
 
+    # The prompt is the other thing an agent reads: the human pastes it into
+    # their agent and the agent follows it. It used to show the path form,
+    # which cannot carry a name with a space in it.
+    prompt = client.get("/prompts/install.md").text
+    show("安装说明书指向查询参数形式", "/api/policy/install.json?policy=" in prompt)
+    show("安装说明书不再指向把名字拼进路径的形式",
+         "/api/policy/<名字>/install.json" not in prompt)
+    show("安装说明书提到了 same_name", "same_name" in prompt)
+
 
 def main() -> int:
     db.init_db()
