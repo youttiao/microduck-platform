@@ -578,6 +578,7 @@ def index(request: Request) -> HTMLResponse:
             request,
             nav="catalogue",
             policies=visible,
+            replay_slugs=replays.slugs_with_replay(),
             behaviours=behaviours,
             walks_options=walks_options,
             filters=filters,
@@ -646,6 +647,11 @@ def _policy_page(request: Request, name: str) -> HTMLResponse:
         )
     period = _period_for(entry)
     plan = entry.plan(period_s=period)
+    # The 3D replay recorded from the same rollout as the clip, when one exists.
+    # A policy without one keeps its clip and gets no 3D section -- but one of
+    # ours without one is a gap in the pipeline rather than a fact about the
+    # policy, so the page says so instead of the section silently vanishing.
+    replay = replays.for_policy(entry.slug)
     # The owner's ducks, so the policy page can offer to install itself on one.
     ducks = []
     if owner_enabled() and owner_ok(request):
@@ -669,9 +675,8 @@ def _policy_page(request: Request, name: str) -> HTMLResponse:
         phase_fit=phase_fit(entry.manifest),
         ducks=ducks,
         block=plan.block,
-        # The 3D replay recorded from the same rollout as the clip, when one
-        # exists. A policy without one keeps its clip and gets no 3D section.
-        replay=replays.for_policy(entry.slug),
+        replay=replay,
+        replay_missing=entry.ours and replay is None,
         **_sim_context(entry),
     )
     return templates.TemplateResponse(request, "policy.html", context)
@@ -1152,6 +1157,11 @@ def api_catalogue(request: Request) -> dict:
                 "slot": e.plan().slot,
                 "tagged": e.tagged,
                 "owner": e.owner,
+                # `ours` is the site's own answer to "did we publish this", not
+                # something a caller should have to infer from the owner name.
+                "ours": e.ours,
+                "preview_url": e.preview_url,
+                "task_id": e.task_id,
                 "licence": e.licence,
                 "problems": e.problems,
             }

@@ -277,6 +277,10 @@
                 {% if p.meta.get('behaviour') %}<span>{{ p.meta.get('behaviour') }}</span>{% endif %}
                 {% if p.manifest.get('duration_s') %}<span>{{ p.manifest.get('duration_s') }} 秒</span>{% endif %}
                 {% if p.plan().slot %}<span>槽位 {{ p.plan().slot }}</span>{% endif %}
+                {# One of ours with no replay recorded yet is a gap in the
+                   pipeline, not a fact about the policy -- but a visitor cannot
+                   tell a missing section from a policy that has none, so say it. #}
+                {% if p.ours and p.slug not in replay_slugs %}<span>还没有三维回放</span>{% endif %}
               </div>
               <div class="card__foot">
                 <span class="card__go">{{ CLASS_INFO[p.klass].short }}</span>

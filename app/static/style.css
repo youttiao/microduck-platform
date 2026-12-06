@@ -1171,6 +1171,19 @@ pre,
   max-width: 52rem;
 }
 
+/* One of our policies with no replay recorded yet. It is a note about the
+   pipeline rather than a section that failed to load, so it is a quiet outlined
+   paragraph -- no stage, no controls, nothing that looks broken. */
+.replay-missing {
+  margin: 0;
+  padding: 0.9rem 1.1rem;
+  max-width: 52rem;
+  font-size: 0.9rem;
+  color: var(--on-surface-muted);
+  border: 1px dashed var(--rule);
+  border-radius: 12px;
+}
+
 @media (max-width: 620px) {
   .replay__stage {
     aspect-ratio: 4 / 3;

@@ -21,6 +21,7 @@
  "geoms": [
   {
    "name": "geom1",
+   "mjcfIndex": 1,
    "body": 1,
    "pos": [
     0.006,
@@ -43,6 +44,7 @@
   },
   {
    "name": "geom2",
+   "mjcfIndex": 2,
    "body": 1,
    "pos": [
     -0.010306,
@@ -65,6 +67,7 @@
   },
   {
    "name": "geom3",
+   "mjcfIndex": 3,
    "body": 1,
    "pos": [
     -0.031279,
@@ -87,6 +90,7 @@
   },
   {
    "name": "geom4",
+   "mjcfIndex": 4,
    "body": 1,
    "pos": [
     0.000181,
@@ -109,6 +113,7 @@
   },
   {
    "name": "geom5",
+   "mjcfIndex": 5,
    "body": 1,
    "pos": [
     -0.00091,
@@ -131,28 +136,7 @@
   },
   {
    "name": "geom6",
-   "body": 1,
-   "pos": [
-    -0.024357,
-    5e-06,
-    0.002892
-   ],
-   "quat": [
-    9e-05,
-    -0.006932,
-    0.000581,
-    0.999976
-   ],
-   "rgba": [
-    0.6745,
-    0.6392,
-    0.6039,
-    1.0
-   ],
-   "mesh": 5
-  },
-  {
-   "name": "geom7",
+   "mjcfIndex": 6,
    "body": 1,
    "pos": [
     -0.024357,
@@ -175,28 +159,7 @@
   },
   {
    "name": "geom8",
-   "body": 1,
-   "pos": [
-    -0.035593,
-    -7e-06,
-    -0.004094
-   ],
-   "quat": [
-    0.009019,
-    0.00034,
-    -0.999959,
-    -0.000116
-   ],
-   "rgba": [
-    0.302,
-    0.302,
-    0.302,
-    1.0
-   ],
-   "mesh": 6
-  },
-  {
-   "name": "geom9",
+   "mjcfIndex": 8,
    "body": 1,
    "pos": [
     -0.035593,
@@ -219,6 +182,7 @@
   },
   {
    "name": "geom10",
+   "mjcfIndex": 10,
    "body": 1,
    "pos": [
     -0.00091,
@@ -241,6 +205,7 @@
   },
   {
    "name": "geom11",
+   "mjcfIndex": 11,
    "body": 1,
    "pos": [
     -0.010311,
@@ -263,6 +228,7 @@
   },
   {
    "name": "geom12",
+   "mjcfIndex": 12,
    "body": 1,
    "pos": [
     0.006,
@@ -285,6 +251,7 @@
   },
   {
    "name": "geom13",
+   "mjcfIndex": 13,
    "body": 2,
    "pos": [
     -0.0,
@@ -307,6 +274,7 @@
   },
   {
    "name": "geom14",
+   "mjcfIndex": 14,
    "body": 2,
    "pos": [
     0.0,
@@ -329,6 +297,7 @@
   },
   {
    "name": "geom15",
+   "mjcfIndex": 15,
    "body": 2,
    "pos": [
     0.0,
@@ -351,6 +320,7 @@
   },
   {
    "name": "geom16",
+   "mjcfIndex": 16,
    "body": 2,
    "pos": [
     -0.0,
@@ -373,6 +343,7 @@
   },
   {
    "name": "geom17",
+   "mjcfIndex": 17,
    "body": 3,
    "pos": [
     0.023,
@@ -395,28 +366,7 @@
   },
   {
    "name": "geom18",
-   "body": 3,
-   "pos": [
-    0.01146,
-    2e-06,
-    -0.006718
-   ],
-   "quat": [
-    0.661855,
-    -0.248893,
-    -0.248893,
-    0.661855
-   ],
-   "rgba": [
-    0.6745,
-    0.6392,
-    0.6039,
-    1.0
-   ],
-   "mesh": 10
-  },
-  {
-   "name": "geom19",
+   "mjcfIndex": 18,
    "body": 3,
    "pos": [
     0.01146,
@@ -439,6 +389,7 @@
   },
   {
    "name": "geom20",
+   "mjcfIndex": 20,
    "body": 4,
    "pos": [
     0.001918,
@@ -461,6 +412,7 @@
   },
   {
    "name": "geom21",
+   "mjcfIndex": 21,
    "body": 4,
    "pos": [
     0.01509,
@@ -483,6 +435,7 @@
   },
   {
    "name": "geom22",
+   "mjcfIndex": 22,
    "body": 4,
    "pos": [
     0.005485,
@@ -505,6 +458,7 @@
   },
   {
    "name": "geom23",
+   "mjcfIndex": 23,
    "body": 4,
    "pos": [
     0.022,
@@ -527,6 +481,7 @@
   },
   {
    "name": "geom24",
+   "mjcfIndex": 24,
    "body": 4,
    "pos": [
     0.0,
@@ -549,28 +504,7 @@
   },
   {
    "name": "geom25",
-   "body": 5,
-   "pos": [
-    0.0,
-    0.017258,
-    0.001867
-   ],
-   "quat": [
-    0.492539,
-    0.507352,
-    0.507352,
-    -0.492539
-   ],
-   "rgba": [
-    0.6745,
-    0.6392,
-    0.6039,
-    1.0
-   ],
-   "mesh": 13
-  },
-  {
-   "name": "geom26",
+   "mjcfIndex": 25,
    "body": 5,
    "pos": [
     0.0,
@@ -593,6 +527,7 @@
   },
   {
    "name": "geom27",
+   "mjcfIndex": 27,
    "body": 5,
    "pos": [
     -0.0,
@@ -615,28 +550,7 @@
   },
   {
    "name": "geom28",
-   "body": 6,
-   "pos": [
-    -0.006832,
-    -0.018218,
-    -0.015741
-   ],
-   "quat": [
-    0.492398,
-    -0.50811,
-    -0.489824,
-    0.509353
-   ],
-   "rgba": [
-    0.9569,
-    0.6863,
-    0.1373,
-    1.0
-   ],
-   "mesh": 14
-  },
-  {
-   "name": "left_foot_collision",
+   "mjcfIndex": 28,
    "body": 6,
    "pos": [
     -0.006832,
@@ -659,6 +573,7 @@
   },
   {
    "name": "geom30",
+   "mjcfIndex": 30,
    "body": 6,
    "pos": [
     -0.007135,
@@ -681,6 +596,7 @@
   },
   {
    "name": "geom31",
+   "mjcfIndex": 31,
    "body": 6,
    "pos": [
     -1e-06,
@@ -703,6 +619,7 @@
   },
   {
    "name": "geom32",
+   "mjcfIndex": 32,
    "body": 6,
    "pos": [
     -0.000626,
@@ -725,6 +642,7 @@
   },
   {
    "name": "geom33",
+   "mjcfIndex": 33,
    "body": 7,
    "pos": [
     -0.0,
@@ -747,6 +665,7 @@
   },
   {
    "name": "geom34",
+   "mjcfIndex": 34,
    "body": 7,
    "pos": [
     -0.0,
@@ -769,6 +688,7 @@
   },
   {
    "name": "geom35",
+   "mjcfIndex": 35,
    "body": 7,
    "pos": [
     0.0,
@@ -791,6 +711,7 @@
   },
   {
    "name": "geom36",
+   "mjcfIndex": 36,
    "body": 7,
    "pos": [
     -0.0,
@@ -813,6 +734,7 @@
   },
   {
    "name": "geom37",
+   "mjcfIndex": 37,
    "body": 8,
    "pos": [
     0.0,
@@ -835,6 +757,7 @@
   },
   {
    "name": "geom38",
+   "mjcfIndex": 38,
    "body": 8,
    "pos": [
     0.0,
@@ -857,6 +780,7 @@
   },
   {
    "name": "geom39",
+   "mjcfIndex": 39,
    "body": 9,
    "pos": [
     -0.000669,
@@ -879,6 +803,7 @@
   },
   {
    "name": "geom40",
+   "mjcfIndex": 40,
    "body": 9,
    "pos": [
     -0.0,
@@ -901,6 +826,7 @@
   },
   {
    "name": "geom41",
+   "mjcfIndex": 41,
    "body": 9,
    "pos": [
     -0.018,
@@ -923,6 +849,7 @@
   },
   {
    "name": "geom42",
+   "mjcfIndex": 42,
    "body": 9,
    "pos": [
     0.016,
@@ -945,6 +872,7 @@
   },
   {
    "name": "geom43",
+   "mjcfIndex": 43,
    "body": 10,
    "pos": [
     0.0155,
@@ -967,6 +895,7 @@
   },
   {
    "name": "geom44",
+   "mjcfIndex": 44,
    "body": 10,
    "pos": [
     0.015166,
@@ -989,6 +918,7 @@
   },
   {
    "name": "geom45",
+   "mjcfIndex": 45,
    "body": 10,
    "pos": [
     0.003,
@@ -1011,6 +941,7 @@
   },
   {
    "name": "geom46",
+   "mjcfIndex": 46,
    "body": 10,
    "pos": [
     -0.011464,
@@ -1033,6 +964,7 @@
   },
   {
    "name": "geom47",
+   "mjcfIndex": 47,
    "body": 10,
    "pos": [
     0.006303,
@@ -1055,28 +987,7 @@
   },
   {
    "name": "geom48",
-   "body": 10,
-   "pos": [
-    0.018532,
-    2e-06,
-    -0.021558
-   ],
-   "quat": [
-    5.8e-05,
-    0.998034,
-    7e-06,
-    0.062669
-   ],
-   "rgba": [
-    0.851,
-    0.851,
-    0.8392,
-    1.0
-   ],
-   "mesh": 25
-  },
-  {
-   "name": "geom49",
+   "mjcfIndex": 48,
    "body": 10,
    "pos": [
     0.018532,
@@ -1099,6 +1010,7 @@
   },
   {
    "name": "geom50",
+   "mjcfIndex": 50,
    "body": 10,
    "pos": [
     -0.0,
@@ -1121,6 +1033,7 @@
   },
   {
    "name": "geom51",
+   "mjcfIndex": 51,
    "body": 10,
    "pos": [
     0.003201,
@@ -1143,6 +1056,7 @@
   },
   {
    "name": "geom52",
+   "mjcfIndex": 52,
    "body": 10,
    "pos": [
     0.016783,
@@ -1165,6 +1079,7 @@
   },
   {
    "name": "geom53",
+   "mjcfIndex": 53,
    "body": 10,
    "pos": [
     -0.007315,
@@ -1187,6 +1102,7 @@
   },
   {
    "name": "geom54",
+   "mjcfIndex": 54,
    "body": 10,
    "pos": [
     0.0155,
@@ -1209,28 +1125,7 @@
   },
   {
    "name": "geom55",
-   "body": 10,
-   "pos": [
-    -0.00902,
-    -0.000234,
-    -0.045215
-   ],
-   "quat": [
-    -0.698989,
-    0.706177,
-    -0.0789,
-    -0.080642
-   ],
-   "rgba": [
-    1.0,
-    0.4039,
-    0.1216,
-    1.0
-   ],
-   "mesh": 29
-  },
-  {
-   "name": "geom56",
+   "mjcfIndex": 55,
    "body": 10,
    "pos": [
     -0.00902,
@@ -1253,28 +1148,7 @@
   },
   {
    "name": "geom57",
-   "body": 10,
-   "pos": [
-    -0.009131,
-    -0.001532,
-    -0.01299
-   ],
-   "quat": [
-    0.001424,
-    0.999846,
-    0.002743,
-    0.017246
-   ],
-   "rgba": [
-    1.0,
-    0.4039,
-    0.1216,
-    1.0
-   ],
-   "mesh": 30
-  },
-  {
-   "name": "geom58",
+   "mjcfIndex": 57,
    "body": 10,
    "pos": [
     -0.009131,
@@ -1297,6 +1171,7 @@
   },
   {
    "name": "geom59",
+   "mjcfIndex": 59,
    "body": 10,
    "pos": [
     0.015498,
@@ -1319,6 +1194,7 @@
   },
   {
    "name": "geom60",
+   "mjcfIndex": 60,
    "body": 10,
    "pos": [
     0.016982,
@@ -1341,6 +1217,7 @@
   },
   {
    "name": "geom61",
+   "mjcfIndex": 61,
    "body": 10,
    "pos": [
     0.0135,
@@ -1363,6 +1240,7 @@
   },
   {
    "name": "geom62",
+   "mjcfIndex": 62,
    "body": 11,
    "pos": [
     -0.0,
@@ -1385,6 +1263,7 @@
   },
   {
    "name": "geom63",
+   "mjcfIndex": 63,
    "body": 11,
    "pos": [
     0.0,
@@ -1407,6 +1286,7 @@
   },
   {
    "name": "geom64",
+   "mjcfIndex": 64,
    "body": 11,
    "pos": [
     -0.0,
@@ -1429,6 +1309,7 @@
   },
   {
    "name": "geom65",
+   "mjcfIndex": 65,
    "body": 11,
    "pos": [
     0.0,
@@ -1451,28 +1332,7 @@
   },
   {
    "name": "geom66",
-   "body": 12,
-   "pos": [
-    0.01146,
-    2e-06,
-    -0.006718
-   ],
-   "quat": [
-    0.661855,
-    -0.248893,
-    -0.248893,
-    0.661855
-   ],
-   "rgba": [
-    0.6745,
-    0.6392,
-    0.6039,
-    1.0
-   ],
-   "mesh": 10
-  },
-  {
-   "name": "geom67",
+   "mjcfIndex": 66,
    "body": 12,
    "pos": [
     0.01146,
@@ -1495,6 +1355,7 @@
   },
   {
    "name": "geom68",
+   "mjcfIndex": 68,
    "body": 12,
    "pos": [
     0.023,
@@ -1517,6 +1378,7 @@
   },
   {
    "name": "geom69",
+   "mjcfIndex": 69,
    "body": 13,
    "pos": [
     -0.01509,
@@ -1539,6 +1401,7 @@
   },
   {
    "name": "geom70",
+   "mjcfIndex": 70,
    "body": 13,
    "pos": [
     -0.022,
@@ -1561,6 +1424,7 @@
   },
   {
    "name": "geom71",
+   "mjcfIndex": 71,
    "body": 13,
    "pos": [
     -0.005485,
@@ -1583,6 +1447,7 @@
   },
   {
    "name": "geom72",
+   "mjcfIndex": 72,
    "body": 13,
    "pos": [
     -0.001918,
@@ -1605,6 +1470,7 @@
   },
   {
    "name": "geom73",
+   "mjcfIndex": 73,
    "body": 13,
    "pos": [
     0.0,
@@ -1627,6 +1493,7 @@
   },
   {
    "name": "geom74",
+   "mjcfIndex": 74,
    "body": 14,
    "pos": [
     -0.03509,
@@ -1649,28 +1516,7 @@
   },
   {
    "name": "geom75",
-   "body": 14,
-   "pos": [
-    -0.017258,
-    0.0,
-    0.001867
-   ],
-   "quat": [
-    0.696555,
-    0.0,
-    0.717504,
-    0.0
-   ],
-   "rgba": [
-    0.6745,
-    0.6392,
-    0.6039,
-    1.0
-   ],
-   "mesh": 13
-  },
-  {
-   "name": "geom76",
+   "mjcfIndex": 75,
    "body": 14,
    "pos": [
     -0.017258,
@@ -1693,6 +1539,7 @@
   },
   {
    "name": "geom77",
+   "mjcfIndex": 77,
    "body": 15,
    "pos": [
     0.000626,
@@ -1715,28 +1562,7 @@
   },
   {
    "name": "geom78",
-   "body": 15,
-   "pos": [
-    0.006832,
-    -0.018218,
-    -0.015741
-   ],
-   "quat": [
-    0.509353,
-    0.489824,
-    0.508112,
-    0.492396
-   ],
-   "rgba": [
-    0.9569,
-    0.6863,
-    0.1373,
-    1.0
-   ],
-   "mesh": 36
-  },
-  {
-   "name": "right_foot_collision",
+   "mjcfIndex": 78,
    "body": 15,
    "pos": [
     0.006832,
@@ -1759,6 +1585,7 @@
   },
   {
    "name": "geom80",
+   "mjcfIndex": 80,
    "body": 15,
    "pos": [
     1e-06,
@@ -1781,6 +1608,7 @@
   },
   {
    "name": "geom81",
+   "mjcfIndex": 81,
    "body": 15,
    "pos": [
     0.007135,
@@ -1806,268 +1634,458 @@
   {
    "name": "seeed_bearing__configuration__22x16x4",
    "vertexOffset": 0,
-   "vertexCount": 1232,
+   "vertexCount": 10441,
    "faceOffset": 0,
-   "faceCount": 2516
+   "faceCount": 20970,
+   "sourceVertices": 10441,
+   "sourceFaces": 20970,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "right_shell",
-   "vertexOffset": 1232,
-   "vertexCount": 2074,
-   "faceOffset": 2516,
-   "faceCount": 4168
+   "vertexOffset": 10441,
+   "vertexCount": 10475,
+   "faceOffset": 20970,
+   "faceCount": 20970,
+   "sourceVertices": 10475,
+   "sourceFaces": 20970,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "banana_pcb_locker",
-   "vertexOffset": 3306,
-   "vertexCount": 102,
-   "faceOffset": 6684,
-   "faceCount": 200
+   "vertexOffset": 20916,
+   "vertexCount": 692,
+   "faceOffset": 41940,
+   "faceCount": 1388,
+   "sourceVertices": 692,
+   "sourceFaces": 1388,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "trunk_base",
-   "vertexOffset": 3408,
-   "vertexCount": 634,
-   "faceOffset": 6884,
-   "faceCount": 1264
+   "vertexOffset": 21608,
+   "vertexCount": 1837,
+   "faceOffset": 43328,
+   "faceCount": 3698,
+   "sourceVertices": 1837,
+   "sourceFaces": 3698,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "xl330",
-   "vertexOffset": 4042,
-   "vertexCount": 1953,
-   "faceOffset": 8148,
-   "faceCount": 3918
+   "vertexOffset": 23445,
+   "vertexCount": 2057,
+   "faceOffset": 47026,
+   "faceCount": 4126,
+   "sourceVertices": 2057,
+   "sourceFaces": 4126,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "power_support",
-   "vertexOffset": 5995,
-   "vertexCount": 3050,
-   "faceOffset": 12066,
-   "faceCount": 6132
+   "vertexOffset": 25502,
+   "vertexCount": 6384,
+   "faceOffset": 51152,
+   "faceCount": 12832,
+   "sourceVertices": 6384,
+   "sourceFaces": 12832,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "np_f970",
-   "vertexOffset": 9045,
-   "vertexCount": 7024,
-   "faceOffset": 18198,
-   "faceCount": 14044
+   "vertexOffset": 31886,
+   "vertexCount": 10487,
+   "faceOffset": 63984,
+   "faceCount": 20970,
+   "sourceVertices": 10487,
+   "sourceFaces": 20970,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "left_shell",
-   "vertexOffset": 16069,
-   "vertexCount": 1792,
-   "faceOffset": 32242,
-   "faceCount": 3600
+   "vertexOffset": 42373,
+   "vertexCount": 10475,
+   "faceOffset": 84954,
+   "faceCount": 20970,
+   "sourceVertices": 10475,
+   "sourceFaces": 20970,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "yaw2roll",
-   "vertexOffset": 17861,
-   "vertexCount": 1534,
-   "faceOffset": 35842,
-   "faceCount": 3100
+   "vertexOffset": 52848,
+   "vertexCount": 6186,
+   "faceOffset": 105924,
+   "faceCount": 12404,
+   "sourceVertices": 6186,
+   "sourceFaces": 12404,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "bearing_roll",
-   "vertexOffset": 19395,
-   "vertexCount": 597,
-   "faceOffset": 38942,
-   "faceCount": 1210
+   "vertexOffset": 59034,
+   "vertexCount": 1202,
+   "faceOffset": 118328,
+   "faceCount": 2420,
+   "sourceVertices": 1202,
+   "sourceFaces": 2420,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "hip_l",
-   "vertexOffset": 19992,
-   "vertexCount": 2383,
-   "faceOffset": 40152,
-   "faceCount": 4790
+   "vertexOffset": 60236,
+   "vertexCount": 10471,
+   "faceOffset": 120748,
+   "faceCount": 20970,
+   "sourceVertices": 10471,
+   "sourceFaces": 20970,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "upper_leg_left",
-   "vertexOffset": 22375,
-   "vertexCount": 2427,
-   "faceOffset": 44942,
-   "faceCount": 4858
+   "vertexOffset": 70707,
+   "vertexCount": 6123,
+   "faceOffset": 141718,
+   "faceCount": 12250,
+   "sourceVertices": 6123,
+   "sourceFaces": 12250,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "upper_leg_rigidity_plate",
-   "vertexOffset": 24802,
-   "vertexCount": 210,
-   "faceOffset": 49800,
-   "faceCount": 432
+   "vertexOffset": 76830,
+   "vertexCount": 1784,
+   "faceOffset": 153968,
+   "faceCount": 3600,
+   "sourceVertices": 1784,
+   "sourceFaces": 3600,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "leg",
-   "vertexOffset": 25012,
-   "vertexCount": 1952,
-   "faceOffset": 50232,
-   "faceCount": 3932
+   "vertexOffset": 78614,
+   "vertexCount": 7374,
+   "faceOffset": 157568,
+   "faceCount": 14776,
+   "sourceVertices": 7374,
+   "sourceFaces": 14776,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "sole_left",
-   "vertexOffset": 26964,
-   "vertexCount": 949,
-   "faceOffset": 54164,
-   "faceCount": 1894
+   "vertexOffset": 85988,
+   "vertexCount": 7896,
+   "faceOffset": 172344,
+   "faceCount": 15788,
+   "sourceVertices": 7896,
+   "sourceFaces": 15788,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "foot_left",
-   "vertexOffset": 27913,
-   "vertexCount": 2397,
-   "faceOffset": 56058,
-   "faceCount": 4832
+   "vertexOffset": 93884,
+   "vertexCount": 9939,
+   "faceOffset": 188132,
+   "faceCount": 19922,
+   "sourceVertices": 9939,
+   "sourceFaces": 19922,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "seeed_bearing__configuration_default",
-   "vertexOffset": 30310,
-   "vertexCount": 1221,
-   "faceOffset": 60890,
-   "faceCount": 2516
+   "vertexOffset": 103823,
+   "vertexCount": 10441,
+   "faceOffset": 208054,
+   "faceCount": 20970,
+   "sourceVertices": 10441,
+   "sourceFaces": 20970,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "ankle_left",
-   "vertexOffset": 31531,
-   "vertexCount": 286,
-   "faceOffset": 63406,
-   "faceCount": 596
+   "vertexOffset": 114264,
+   "vertexCount": 2477,
+   "faceOffset": 229024,
+   "faceCount": 4978,
+   "sourceVertices": 2477,
+   "sourceFaces": 4978,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "neck",
-   "vertexOffset": 31817,
-   "vertexCount": 96,
-   "faceOffset": 64002,
-   "faceCount": 198
+   "vertexOffset": 116741,
+   "vertexCount": 728,
+   "faceOffset": 234002,
+   "faceCount": 1468,
+   "sourceVertices": 728,
+   "sourceFaces": 1468,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "neck_pitch",
-   "vertexOffset": 31913,
-   "vertexCount": 2230,
-   "faceOffset": 64200,
-   "faceCount": 4516
+   "vertexOffset": 117469,
+   "vertexCount": 3532,
+   "faceOffset": 235470,
+   "faceCount": 7120,
+   "sourceVertices": 3532,
+   "sourceFaces": 7120,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "yaw_roll_motion",
-   "vertexOffset": 34143,
-   "vertexCount": 1433,
-   "faceOffset": 68716,
-   "faceCount": 2906
+   "vertexOffset": 121001,
+   "vertexCount": 2887,
+   "faceOffset": 242590,
+   "faceCount": 5814,
+   "sourceVertices": 2887,
+   "sourceFaces": 5814,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "lens",
-   "vertexOffset": 35576,
-   "vertexCount": 114,
-   "faceOffset": 71622,
-   "faceCount": 224
+   "vertexOffset": 123888,
+   "vertexCount": 938,
+   "faceOffset": 248404,
+   "faceCount": 1872,
+   "sourceVertices": 938,
+   "sourceFaces": 1872,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "face_part",
-   "vertexOffset": 35690,
-   "vertexCount": 2903,
-   "faceOffset": 71846,
-   "faceCount": 5806
+   "vertexOffset": 124826,
+   "vertexCount": 5698,
+   "faceOffset": 250276,
+   "faceCount": 11412,
+   "sourceVertices": 5698,
+   "sourceFaces": 11412,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "jaw_soft",
-   "vertexOffset": 38593,
-   "vertexCount": 936,
-   "faceOffset": 77652,
-   "faceCount": 1868
+   "vertexOffset": 130524,
+   "vertexCount": 3365,
+   "faceOffset": 261688,
+   "faceCount": 6726,
+   "sourceVertices": 3365,
+   "sourceFaces": 6726,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "motor_support",
-   "vertexOffset": 39529,
-   "vertexCount": 217,
-   "faceOffset": 79520,
-   "faceCount": 432
+   "vertexOffset": 133889,
+   "vertexCount": 1800,
+   "faceOffset": 268414,
+   "faceCount": 3616,
+   "sourceVertices": 1800,
+   "sourceFaces": 3616,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "top_head_shell",
-   "vertexOffset": 39746,
-   "vertexCount": 2017,
-   "faceOffset": 79952,
-   "faceCount": 4030
+   "vertexOffset": 135689,
+   "vertexCount": 8062,
+   "faceOffset": 272030,
+   "faceCount": 16120,
+   "sourceVertices": 8062,
+   "sourceFaces": 16120,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "elec_rpi_robot_hat_pcb",
-   "vertexOffset": 41763,
-   "vertexCount": 1014,
-   "faceOffset": 83982,
-   "faceCount": 2262
+   "vertexOffset": 143751,
+   "vertexCount": 9308,
+   "faceOffset": 288150,
+   "faceCount": 18856,
+   "sourceVertices": 9308,
+   "sourceFaces": 18856,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "soft_mouth_top",
-   "vertexOffset": 42777,
-   "vertexCount": 998,
-   "faceOffset": 86244,
-   "faceCount": 1992
+   "vertexOffset": 153059,
+   "vertexCount": 3937,
+   "faceOffset": 307006,
+   "faceCount": 7870,
+   "sourceVertices": 3937,
+   "sourceFaces": 7870,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "noenoeil",
-   "vertexOffset": 43775,
-   "vertexCount": 100,
-   "faceOffset": 88236,
-   "faceCount": 200
+   "vertexOffset": 156996,
+   "vertexCount": 492,
+   "faceOffset": 314876,
+   "faceCount": 984,
+   "sourceVertices": 492,
+   "sourceFaces": 984,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "jaw",
-   "vertexOffset": 43875,
-   "vertexCount": 2234,
-   "faceOffset": 88436,
-   "faceCount": 4488
+   "vertexOffset": 157488,
+   "vertexCount": 4949,
+   "faceOffset": 315860,
+   "faceCount": 9918,
+   "sourceVertices": 4949,
+   "sourceFaces": 9918,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "bottom_head_shell",
-   "vertexOffset": 46109,
-   "vertexCount": 2058,
-   "faceOffset": 92924,
-   "faceCount": 4128
+   "vertexOffset": 162437,
+   "vertexCount": 10477,
+   "faceOffset": 325778,
+   "faceCount": 20970,
+   "sourceVertices": 10477,
+   "sourceFaces": 20970,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "m12_lens_holder",
-   "vertexOffset": 48167,
-   "vertexCount": 2567,
-   "faceOffset": 97052,
-   "faceCount": 5140
+   "vertexOffset": 172914,
+   "vertexCount": 5490,
+   "faceOffset": 346748,
+   "faceCount": 10992,
+   "sourceVertices": 5490,
+   "sourceFaces": 10992,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "pcb__raspberry_pi_zero_2_w",
-   "vertexOffset": 50734,
-   "vertexCount": 2537,
-   "faceOffset": 102192,
-   "faceCount": 5242
+   "vertexOffset": 178404,
+   "vertexCount": 10399,
+   "faceOffset": 357740,
+   "faceCount": 20970,
+   "sourceVertices": 10399,
+   "sourceFaces": 20970,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "speaker",
-   "vertexOffset": 53271,
+   "vertexOffset": 188803,
    "vertexCount": 8,
-   "faceOffset": 107434,
-   "faceCount": 12
+   "faceOffset": 378710,
+   "faceCount": 12,
+   "sourceVertices": 8,
+   "sourceFaces": 12,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "upper_leg_right",
-   "vertexOffset": 53279,
-   "vertexCount": 2509,
-   "faceOffset": 107446,
-   "faceCount": 5022
+   "vertexOffset": 188811,
+   "vertexCount": 6123,
+   "faceOffset": 378722,
+   "faceCount": 12250,
+   "sourceVertices": 6123,
+   "sourceFaces": 12250,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "ankle_right",
-   "vertexOffset": 55788,
-   "vertexCount": 286,
-   "faceOffset": 112468,
-   "faceCount": 596
+   "vertexOffset": 194934,
+   "vertexCount": 2476,
+   "faceOffset": 390972,
+   "faceCount": 4976,
+   "sourceVertices": 2476,
+   "sourceFaces": 4976,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "sole_right",
-   "vertexOffset": 56074,
-   "vertexCount": 956,
-   "faceOffset": 113064,
-   "faceCount": 1908
+   "vertexOffset": 197410,
+   "vertexCount": 7953,
+   "faceOffset": 395948,
+   "faceCount": 15902,
+   "sourceVertices": 7953,
+   "sourceFaces": 15902,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   },
   {
    "name": "foot_right",
-   "vertexOffset": 57030,
-   "vertexCount": 2596,
-   "faceOffset": 114972,
-   "faceCount": 5226
+   "vertexOffset": 205363,
+   "vertexCount": 9954,
+   "faceOffset": 411850,
+   "faceCount": 19952,
+   "sourceVertices": 9954,
+   "sourceFaces": 19952,
+   "decimated": false,
+   "outlineM": 0.0,
+   "volumeRatio": 1.0
   }
  ],
  "floor": {
@@ -2090,13 +2108,18 @@
   ]
  },
  "meshFile": "scene-walk.bin",
- "vertexBytes": 715512,
- "faceBytes": 721188,
- "vertexCount": 59626,
- "faceCount": 120198,
+ "vertexBytes": 2583804,
+ "faceBytes": 2590812,
+ "vertexCount": 215317,
+ "faceCount": 431802,
  "faceIndexBytes": 2,
+ "sourceSha256": "bd4ba4a72c4288b8",
+ "worstOutlineM": 0.0,
+ "worstVolumeRatio": 1.0,
+ "exportFormat": 2,
+ "decimate": null,
  "mujoco": "3.10.0",
  "licence": "CC BY-NC-SA 4.0",
  "attribution": "Pollen Robotics — https://github.com/pollen-robotics/microduck_rl",
- "modified": "decimated and converted from STL"
+ "modified": "converted from STL into a flat vertex/index buffer"
 }

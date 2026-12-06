@@ -328,14 +328,16 @@
     </div>
 
     {% if replay %}
-      {# The same rollout as the clip above, rebuilt in 3D. It is an addition,
-         never a replacement: the clip stays, because a video plays everywhere
-         and this needs WebGL and a megabyte of meshes. #}
+      {# The same published weights and the same robot, run again in our own
+         simulator so the rollout can be turned around. It is an addition, never
+         a replacement: the clip stays, because a video plays everywhere and
+         this needs WebGL and a few megabytes of meshes. #}
       <div class="replay" id="replay">
         <div class="replay__head">
           <h3>三维回放</h3>
           <p class="muted">
-            上面那段视频是同一次仿真的一个机位。这里是同一段仿真的三维重建 ——
+            上面的视频是发布者自己渲染的一段仿真。这里是用同一份策略权重、同一套
+            机器人模型在本站的模拟器里重新跑的一段 ——
             可以拖着转、滚轮放大、慢放，看清腿是怎么动的、走了多远、脚有没有离地。
           </p>
         </div>
@@ -383,11 +385,19 @@
           地面每格 10 厘米，浅色线每半米一条 —— 格子走过了多少，就是它走了多远。
           机器人的模型文件来自
           <a href="https://github.com/pollen-robotics/microduck_rl" rel="noopener">Pollen Robotics</a>，
-          按 CC BY-NC-SA 4.0 授权（<strong>非商用</strong>），这里用的是减面后的版本。
+          按 CC BY-NC-SA 4.0 授权（<strong>非商用</strong>），这里用的就是它本身的模型文件。
           <noscript>这一段需要 JavaScript 才能显示。</noscript>
         </p>
       </div>
       <script type="application/json" id="replay-config">{{ replay|tojson }}</script>
+    {% elif replay_missing %}
+      {# One of ours with no replay yet. A section that simply is not there reads
+         as "this policy has no 3D view"; the truth is that nobody has recorded
+         it yet, and the clip above is unaffected. #}
+      <p class="replay-missing">
+        这条策略还没有三维回放 —— 上面的视频照常可以看。三维回放是模拟器按同一次
+        仿真录下来的，发布新策略后跑一遍录制流程就会补上。
+      </p>
     {% endif %}
   </div>
 </section>

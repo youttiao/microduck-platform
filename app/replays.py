@@ -102,6 +102,15 @@ def for_policy(slug: str) -> dict | None:
     }
 
 
+def slugs_with_replay() -> set[str]:
+    """Every slug that has one, for the pages that mark the ones that do not.
+
+    Cheap enough to call on the catalogue page: the index is already cached, and
+    this is a set of names rather than a stat per policy.
+    """
+    return set((_index().get("policies") or {}).keys())
+
+
 def scene_url(scene: str) -> str:
     """The scene document, for anything that needs it without a policy."""
     name = f"scene-{scene}.json"
