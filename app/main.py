@@ -223,6 +223,35 @@ def _find_policy(name: str) -> catalog.PolicyEntry | None:
     return None
 
 
+def _same_name_policies(entry: catalog.PolicyEntry) -> list[dict[str, str]]:
+    """The other policies that go by the same name.
+
+    Names are not addresses. Thirty-odd names in this catalogue belong to more
+    than one repository, and a plan fetched by name says nothing about that:
+    the agent that asked for "backroll" gets one repository's plan, and has no
+    way to know that three other people published a "backroll" too.
+
+    So the plan says so, and names the alternatives. That is the difference
+    between "here is the plan for the policy called backroll" and "here is the
+    plan for the policy called backroll -- and here are the three others, in
+    case you meant one of those".
+    """
+    others = []
+    for other in catalog.load_catalogue():
+        if other.slug == entry.slug or other.name != entry.name:
+            continue
+        others.append(
+            {
+                "name": other.name,
+                "slug": other.slug,
+                "repo": other.repo_id,
+                "owner": other.owner,
+                "url": f"{SITE_ORIGIN}/p/{other.slug}",
+            }
+        )
+    return others
+
+
 def _no_such_policy(name: str) -> Response:
     """The JSON answer for a policy that is not in the catalogue.
 
@@ -948,6 +977,8 @@ def api_policy(name: str) -> Response:
     # The slug is the policy's address. The name is not: the catalogue has
     # names with spaces in them, and a link built from the name is not a link.
     payload["slug"] = entry.slug
+    # And the name is not unique either. Say who else goes by it.
+    payload["same_name"] = _same_name_policies(entry)
     return payload
 
 
@@ -1037,6 +1068,9 @@ def api_policy_install(name: str) -> Response:
         # rather than install it silently.
         "manifest_problems": entry.problems,
         "class_mismatch": entry.class_mismatch,
+        # Who else goes by this name. The agent that fetched this plan by name
+        # cannot tell that the name was ambiguous -- unless the plan says so.
+        "same_name": _same_name_policies(entry),
         "safety": SAFETY_NOTE,
         "notes": data["notes"],
         "block": plan.block,

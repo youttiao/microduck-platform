@@ -307,6 +307,50 @@ def test_installer_end_to_end() -> None:
          out.strip().splitlines()[-1][:120] if out.strip() else "")
 
 
+def test_the_plan_says_who_else_shares_the_name(entries, client) -> None:
+    """A plan fetched by name has to say that the name was ambiguous.
+
+    Thirty-odd names in this catalogue belong to more than one repository.
+    The agent that asked for one of them gets one repository's plan and no
+    hint that there were others -- so the plan says it, and names them.
+    """
+    print("5. 同名的策略，计划里得说清楚还有谁")
+    by_name: dict[str, list] = {}
+    for entry in entries:
+        by_name.setdefault(entry.name, []).append(entry)
+    shared = [group for group in by_name.values() if len(group) > 1]
+    show("目录里确实有重名的策略", bool(shared), f"{len(shared)} 组")
+
+    if shared:
+        group = shared[0]
+        r = client.get("/api/policy", params={"policy": group[0].name})
+        show("按名字查得到", r.status_code == 200, f"got {r.status_code}")
+        same = r.json().get("same_name")
+        show("计划里有 same_name", isinstance(same, list), str(type(same)))
+        # The name may resolve to a policy whose *slug* is that name (the slug
+        # wins over the name -- it is the unique address), so compare against
+        # the policy that was actually resolved, not against the first entry
+        # that happens to carry the name.
+        resolved_slug = r.json().get("slug")
+        resolved = next((e for e in entries if e.slug == resolved_slug), None)
+        listed = {other.get("slug") for other in (same or [])}
+        expected = {
+            other.slug
+            for other in entries
+            if resolved is not None
+            and other.name == resolved.name
+            and other.slug != resolved.slug
+        }
+        show("列出来的正是同名的其它几条", listed == expected,
+             f"{sorted(listed)} vs {sorted(expected)}")
+        show("每一条都带自己的地址和仓库",
+             all(other.get("url") and other.get("repo") for other in (same or [])))
+
+    if entries:
+        r = client.get(f"/api/policy/{entries[0].slug}/install.json")
+        show("install.json 那份也有 same_name", "same_name" in r.json())
+
+
 def main() -> int:
     db.init_db()
     entries = catalog.load_catalogue()
@@ -316,6 +360,7 @@ def main() -> int:
 
     test_query_form(entries, TestClient(app))
     test_install_json_query_form(entries, TestClient(app))
+    test_the_plan_says_who_else_shares_the_name(entries, TestClient(app))
     test_installer_source()
     test_installer_end_to_end()
 
