@@ -159,6 +159,32 @@ SERVO_INFO: dict[str, dict[str, str]] = {
 #: policy as `...`.
 SERVO_SUFFIXES: tuple[str, ...] = tuple(f"-{s}" for s in SERVOS)
 
+#: A version tag on a policy name: `flamingo-cycle-hard-hd1910-v2` is the second
+#: version of the HD-1910 flamingo, trained again with a different reward.
+#:
+#: It only counts as a version when the servo is in the name as well.
+#: `expressive-tremendous-v3` is a family of its own -- the "-v3" is part of
+#: the name, not a version of `expressive-tremendous`, and treating it as one
+#: would merge two different families into one.
+VERSION_RE = re.compile(r"^(?P<base>.+)-v(?P<number>\d+)$")
+SERVO_SUFFIX_RE = re.compile("|".join(re.escape(s) for s in SERVO_SUFFIXES))
+
+
+def version_of(text: str) -> str | None:
+    """The version tag in a policy name, or None when there is not one.
+
+    `flamingo-cycle-hard-hd1910-v2` -> `v2`;
+    `expressive-tremendous-v3` -> None (that "-v3" is part of the name).
+    """
+    if not isinstance(text, str):
+        return None
+    match = VERSION_RE.match(text.strip().lower())
+    if match is None:
+        return None
+    if SERVO_SUFFIX_RE.search(match.group("base")) is None:
+        return None
+    return f"v{match.group('number')}"
+
 
 def normalise_servos(value) -> str | None:
     """The servo a manifest names, or None when it names one we do not have.

@@ -75,6 +75,7 @@ from .policy import (
     servo_problem,
     strip_servo_suffix,
     validate_manifest,
+    version_of,
 )
 
 log = logging.getLogger("catalog")
@@ -199,8 +200,15 @@ class PolicyEntry:
 
     @property
     def servo_label(self) -> str:
-        """The servo, as a reader would name it."""
-        return SERVO_INFO.get(self.servos, {}).get("label", self.servos)
+        """The servo, as a reader would name it.
+
+        A policy that carries a version tag says so here: two versions of the
+        same action against the same servo are two different weights, and a
+        reader has to be able to tell them apart before picking one.
+        """
+        label = SERVO_INFO.get(self.servos, {}).get("label", self.servos)
+        version = version_of(self.name)
+        return f"{label} {version}" if version else label
 
     @property
     def servo_note(self) -> str:

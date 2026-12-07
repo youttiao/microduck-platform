@@ -45,6 +45,7 @@ from app.policy import (  # noqa: E402
     servo_problem,
     strip_servo_suffix,
     validate_manifest,
+    version_of,
 )
 
 failed = 0
@@ -129,6 +130,20 @@ def test_the_family_key() -> None:
     )
 
 
+def test_the_version_label() -> None:
+    print("3b. 同一个动作的第几版")
+    show("HD-1910 的第二版认得出来", version_of("flamingo-cycle-hard-hd1910-v2") == "v2")
+    show("没有版本号就是没有", version_of("flamingo-cycle-hard-hd1910") is None)
+    show(
+        "Tremendous-V3 是它自己的一族，不是 V3 版",
+        version_of("expressive-tremendous-v3") is None,
+    )
+    show(
+        "带舵机后缀的 V3 仍然是它自己的一族",
+        version_of("expressive-tremendous-v3-hd1910") is None,
+    )
+
+
 def _entry(repo_id: str, manifest: dict):
     return catalog.PolicyEntry(repo_id=repo_id, manifest=manifest, meta={})
 
@@ -151,6 +166,35 @@ def test_the_linking() -> None:
     show(
         "同一个舵机的两条不算版本",
         _entry("a/x", _manifest("xl330", "n", "t")).variants == [],
+    )
+
+
+def test_a_second_version() -> None:
+    print("4b. 同一个动作的第二个版本")
+    xl = _entry("tester/microduck-flamingo-cycle",
+                _manifest("xl330", "flamingo-cycle-hard",
+                          "Mjlab-FlamingoCycleHard-Flat-MicroDuck"))
+    hd1 = _entry("tester/microduck-flamingo-cycle-hd1910",
+                 _manifest("hd1910", "flamingo-cycle-hard-hd1910",
+                           "Mjlab-FlamingoCycleHard-Flat-MicroDuck-HD1910"))
+    hd2 = _entry("tester/microduck-flamingo-cycle-hd1910-v2",
+                 _manifest("hd1910", "flamingo-cycle-hard-hd1910-v2",
+                           "Mjlab-FlamingoCycleHard-Flat-MicroDuck-HD1910"))
+    catalog._link_variants([xl, hd1, hd2])
+
+    show(
+        "XL330 那条找得到两个 HD-1910 版",
+        [v.name for v in xl.variants]
+        == ["flamingo-cycle-hard-hd1910", "flamingo-cycle-hard-hd1910-v2"],
+        str([v.name for v in xl.variants]),
+    )
+    show("第一版标着 HD-1910", hd1.servo_label == "HD-1910", hd1.servo_label)
+    show("第二版标着 HD-1910 v2", hd2.servo_label == "HD-1910 v2", hd2.servo_label)
+    show(
+        "同一舵机的两版之间不算「别的舵机版本」",
+        [v.name for v in hd1.variants] == ["flamingo-cycle-hard"]
+        and [v.name for v in hd2.variants] == ["flamingo-cycle-hard"],
+        f"v1={[v.name for v in hd1.variants]} v2={[v.name for v in hd2.variants]}",
     )
 
 
@@ -271,7 +315,9 @@ def main() -> int:
     test_the_vocabulary()
     test_the_manifest_check()
     test_the_family_key()
+    test_the_version_label()
     test_the_linking()
+    test_a_second_version()
 
     _seed()
     try:
