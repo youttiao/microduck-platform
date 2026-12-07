@@ -56,9 +56,21 @@
                   <span>约 {{ t.est_hours }}</span>
                   {% if href %}<a class="task__live" href="{{ href }}">已上架</a>{% endif %}
                 </div>
-                {% if t.klass == 'C' and t.ground_pick_period_s %}
+                {% set exact = periods.get(t.task_id) %}
+                {% if t.klass == 'C' and (exact or t.ground_pick_period_s) %}
                   <div class="task__meta">
-                    <span>相位周期 {{ t.ground_pick_period_s }} 秒</span>
+                    {% if exact %}
+                      {# The manifest's own number. This is the one that goes into the
+                         robot's config, and it is not the same as the estimate below. #}
+                      <span>相位周期 {{ exact }} 秒</span>
+                      <span class="muted">manifest 的 command.period_s，原样抄</span>
+                    {% else %}
+                      {# No manifest yet -- the task is not published. This number is
+                         TASKS.json's, rounded to three decimals, so say so rather than
+                         let it be read as the number to copy. #}
+                      <span>相位周期 ≈{{ t.ground_pick_period_s }} 秒</span>
+                      <span class="muted">估算值：发布后以策略页里 manifest 的 command.period_s 为准</span>
+                    {% endif %}
                   </div>
                 {% endif %}
                 <div class="task__cmd">{{ t.train_command }}</div>

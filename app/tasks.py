@@ -191,6 +191,33 @@ def community_for(task_id: str) -> list[dict]:
     ]
 
 
+def exact_periods(task_ids: set[str]) -> dict[str, str]:
+    """The manifest's own period, for the tasks whose policy is already published.
+
+    The board's number comes out of TASKS.json, and that file carries the
+    period rounded to three decimals -- 38.457 where the manifest says
+    38.457143. This site is loud about that number being the one number that
+    must not be rounded: `ground_pick_period` has no validation on the robot,
+    so a value that is not the manifest's own is a policy running at a phase
+    rate nobody trained it at.
+
+    So once the policy is on the shelf, its manifest is the number to show,
+    and the board and the policy page stop giving two different answers for
+    the same thing. Tasks that are not published yet have no manifest to
+    read, and their number stays an estimate -- labelled as one.
+    """
+    from . import catalog  # imported here to avoid a cycle at module load
+    from .policy import manifest_period_text
+
+    out: dict[str, str] = {}
+    for entry in catalog.load_catalogue():
+        if entry.task_id in task_ids and entry.ours:
+            text = manifest_period_text(entry.manifest)
+            if text:
+                out.setdefault(entry.task_id, text)
+    return out
+
+
 def counts() -> dict[str, int]:
     """How many tasks per class -- the number the homepage hero shows."""
     tally = {k: 0 for k in ("A", "B", "C", "S")}

@@ -764,6 +764,12 @@ def task_board(request: Request) -> HTMLResponse:
     community = {
         t.task_id: tasks.community_for(t.task_id) for column in board.values() for t in column
     }
+    # The phase period is the one number on this site that must not be rounded
+    # -- it goes into the robot's config verbatim. The board's own copy comes
+    # out of TASKS.json, which rounds it to three decimals, so once the policy
+    # is published the manifest's number is the one to show.
+    task_ids = {t.task_id for column in board.values() for t in column}
+    periods = tasks.exact_periods(task_ids)
     return templates.TemplateResponse(
         request,
         "tasks.html",
@@ -773,6 +779,7 @@ def task_board(request: Request) -> HTMLResponse:
             board=board,
             links=links,
             community=community,
+            periods=periods,
             statuses=list(db.TASK_STATUSES),
         ),
     )
