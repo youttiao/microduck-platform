@@ -1012,7 +1012,7 @@ def llms_txt() -> str:
         1 for entry in entries if not entry.name or set(entry.name) - safe_chars
     )
     # How many policies share their name with somebody else's. Names are not
-    # addresses -- 32 of them belong to two or more repositories -- so the map
+    # addresses -- some of them belong to two or more repositories -- so the map
     # has to say so, and has to say how many, counted now rather than written
     # down once.
     seen_names: set[str] = set()
@@ -1040,14 +1040,16 @@ def llms_txt() -> str:
         "给一起做这个站的人的说明书：仓库在哪、代码怎么跑、哪些线不能碰、怎么提 PR。",
         f"- [策略目录（JSON）]({SITE_ORIGIN}/api/catalogue): "
         f"现在目录里有 {status['count']} 条策略。"
-        "分页用 `limit` 和 `offset`；`limit=0`（或不传）表示不限，整份都给你。"
+        "分页用 `limit` 和 `offset`；`limit=0`（或不传）表示不限，整份都给你"
+        "—— 那是整个目录的 JSON，一次全拉够把你自己的上下文吃光。"
+        "知道自己要哪几条就给 `limit=`，或者先用 `q=` 筛一下，别默认全量拉。"
         "筛选和目录页一样：`q=` 搜名字、slug、说明和训练任务，`class=A|B|C|S` 按安装类别，"
         "`ours=1` 只看本站已发布，`tagged=1` 只看打了标签的，"
         "`servo=xl330|hd1910` 按策略是按哪种舵机训的筛。",
         # The map has to say how to address one policy, not just where the
-        # catalogue is. A name is not an address: 32 names in this catalogue
-        # belong to more than one repository, and following a name lands on
-        # whichever one claimed it first -- somebody else's duck.
+        # catalogue is. A name is not an address: several names in this
+        # catalogue belong to more than one repository, and following a name
+        # lands on whichever one claimed it first -- somebody else's duck.
         f"- [策略页]({SITE_ORIGIN}/p/<slug>): 一条策略的页面（给人看的）。"
         f"slug 全站唯一：目录里有 {duplicate_names} 组策略重名（{duplicate_policies} 条），"
         "用名字找会落到别人家的仓库，用 slug 不会。",
@@ -1057,7 +1059,8 @@ def llms_txt() -> str:
         f"- [安装计划（JSON）]({SITE_ORIGIN}/api/policy/install.json?policy=<策略名>): "
         "一条策略怎么装：argv 数组、前置条件、成功标志、失败长什么样。"
         f"策略名用查询参数传（`policy=`），别把名字拼进路径：目录里有 {unsafe_names} 条策略的名字带空格或括号，"
-        "直接拼进 URL 会被 curl 拒绝（URL rejected: Malformed input to a URL function）。",
+        "直接拼进 URL 会被 curl 拒绝（URL rejected: Malformed input to a URL function）。"
+        "答案里的 `manifest_problems` 非空 = 这份 manifest 真机读不出来，**先别装**（见下面「契约」）。",
         # The map says a name is not an address -- and then hands out two URLs
         # that take a name. An agent that follows the map lands on whichever
         # repository claimed that name first. The slug form is the same plan
@@ -1070,7 +1073,8 @@ def llms_txt() -> str:
         f"**名字不唯一时用它** —— 上面两个按名字查的会落到别人家的仓库，"
         f"slug 全站唯一（目录里有 {duplicate_names} 组重名、{duplicate_policies} 条）。",
         f"- [安装计划（命令块）]({SITE_ORIGIN}/api/policy?policy=<策略名>): "
-        "同一条策略的另一种形状：一段能直接粘到终端的命令，加上这条策略自己的 slug。",
+        "同一条策略的另一种形状：一段能直接粘到终端的命令，加上这条策略自己的 slug。"
+        "命令块里也带 `manifest_problems`：非空就是真机读不出来，别直接粘到终端跑。",
         f"- [训练任务板（JSON）]({SITE_ORIGIN}/api/tasks): "
         f"{task_counts['total']} 个训练任务，每个带一条能直接跑的命令。",
         # The servo is the one thing an agent cannot infer from a policy name.
@@ -1092,6 +1096,15 @@ def llms_txt() -> str:
         "",
         "- 观测固定 61 维（48 本体感知 + 13 指令），动作固定 14 维，控制 50 Hz。",
         "- 策略仓库里必须有 `policy.onnx` 和 `manifest.json`；manifest 是契约。",
+        # A manifest the robot reads as blank is not a broken policy -- it is a
+        # policy that runs with every field of it silently gone. The map is
+        # where an agent looks before it installs, so the map has to say this.
+        # The install prompt says it; the map did not.
+        "- 装之前先看安装计划里的 `manifest_problems`（目录 JSON 里同一个列表叫 `problems`）："
+        "非空说明这份 manifest 真机读不出来 —— 真机会把**整个** manifest 读成空的，"
+        "策略照跑，但每个字段都悄悄没了。**这时候先别装**，把那几个问题跟用户说清楚。",
+        "- `class_mismatch` 是 true，说明 manifest 自己前后不一致 —— 这时候听 `class`，"
+        "并且跟用户说一声。",
         "- 四类装法：A 一次性技巧（`policy add`）、B 步态（`policy load <slot>`）、"
         "C 相位把戏（先 `policy load ground_pick` 再设周期）、"
         "S 官方槽位（`policy load sitstand`）。",
@@ -1380,7 +1393,7 @@ def api_catalogue(request: Request) -> dict:
     slugs, descriptions and training tasks, `class` picks an install class,
     `ours=1` keeps only what this site published, `tagged=1` keeps only what
     somebody tagged. Without them an agent that wants one policy has to pull
-    the whole catalogue -- 770 KB of it -- and sift it there.
+    the whole catalogue -- every policy in one JSON -- and sift it there.
     """
     entries = catalog.load_catalogue()
     catalogue_total = len(entries)
