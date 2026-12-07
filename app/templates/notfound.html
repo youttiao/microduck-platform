@@ -13,7 +13,9 @@
 <section class="section theme-dark" style="padding-top: 6rem">
   <div class="wrap">
     <div class="empty">
-      <h3>{{ code }} · {{ what }}</h3>
+      {# The page's one heading, so it is an h1. It is still a sentence, not a
+         display title -- .empty h1 keeps the size it had as an h3. #}
+      <h1>{{ code }} · {{ what }}</h1>
       {% if name %}
         <p>没有叫 <code>{{ name }}</code> 的策略。也许它还没发布，或者名字不一样。</p>
       {% else %}

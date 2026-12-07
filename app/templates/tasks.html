@@ -37,7 +37,9 @@
         {% set items = board.get(status, []) %}
         <div class="column">
           <div class="column__head">
-            <h3>{{ status }}</h3>
+            {# One of the board's columns -- a section of the page, so an h2.
+               The outline used to jump from the page's h1 straight to h3. #}
+            <h2>{{ status }}</h2>
             <span class="column__count">{{ items|length }}</span>
           </div>
           <div class="column__body">

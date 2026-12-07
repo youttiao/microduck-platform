@@ -883,9 +883,18 @@ pre,
   color: var(--on-surface-muted);
 }
 
+.empty h1,
 .empty h3 {
   color: var(--on-surface);
   margin-bottom: 0.75rem;
+}
+
+/* The empty state's heading is the page's main heading now. It is still a
+   sentence, not a display title -- so it keeps the size it had as an h3.
+   The tag carries the outline; this rule carries the look. */
+.empty h1 {
+  font-size: 1.25rem;
+  line-height: 1.25;
 }
 
 .empty p {
@@ -1104,8 +1113,10 @@ pre,
   margin-bottom: 1.25rem;
 }
 
+.replay__head h2,
 .replay__head h3 {
   font-size: 1.6rem;
+  line-height: 1.25;
   margin-bottom: 0.5rem;
 }
 
@@ -1261,8 +1272,16 @@ pre,
   padding: 1.5rem;
 }
 
+.panel h2,
 .panel h3 {
   margin-bottom: 0.9rem;
+}
+
+/* A heading inside a panel keeps the size it always had, whatever tag it
+   wears -- the tag carries the outline, this rule carries the look. */
+.panel h2 {
+  font-size: 1.25rem;
+  line-height: 1.25;
 }
 
 .panel p:last-child {
@@ -1759,10 +1778,12 @@ pre,
   gap: 0.75rem;
 }
 
+.column__head h2,
 .column__head h3 {
   font-family: var(--font-body);
   font-weight: 700;
   font-size: 1rem;
+  line-height: 1.25;
 }
 
 .column__count {
@@ -1880,10 +1901,12 @@ pre,
   border-bottom: 1px solid var(--rule);
 }
 
+.guide__step h2,
 .guide__step h3 {
   font-family: var(--font-body);
   font-weight: 700;
   font-size: 1.15rem;
+  line-height: 1.25;
   margin-bottom: 0.6rem;
 }
 

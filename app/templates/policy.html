@@ -330,7 +330,9 @@
       </div>
 
       <div class="panel">
-        <h3>怎么装</h3>
+        {# A section of the page, so an h2 -- the outline used to jump from the
+           policy's h1 straight to h3 and skip a level. #}
+        <h2>怎么装</h2>
         <p class="muted" style="font-size: 0.95rem">
           {{ CLASS_INFO[policy.klass].short }} —— {{ CLASS_INFO[policy.klass].form }}
         </p>
@@ -396,7 +398,7 @@
          this needs WebGL and a few megabytes of meshes. #}
       <div class="replay" id="replay">
         <div class="replay__head">
-          <h3>三维回放</h3>
+          <h2>三维回放</h2>
           <p class="muted">
             上面的视频是发布者自己渲染的一段仿真。这里是用同一份策略权重、同一套
             机器人模型在本站的模拟器里重新跑的一段 ——
