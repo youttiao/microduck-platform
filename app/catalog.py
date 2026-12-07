@@ -64,7 +64,18 @@ from .config import (
     HF_TAG,
     HF_TOKEN,
 )
-from .policy import InstallPlan, build_plan, derive_class, validate_manifest
+from .policy import (
+    DEFAULT_SERVOS,
+    SERVO_INFO,
+    InstallPlan,
+    build_plan,
+    derive_class,
+    normalise_servos,
+    servo_of,
+    servo_problem,
+    strip_servo_suffix,
+    validate_manifest,
+)
 
 log = logging.getLogger("catalog")
 
@@ -171,6 +182,47 @@ class PolicyEntry:
     meta: dict = field(default_factory=dict)
     # The URL-safe name, made unique across the catalogue by `load_catalogue`.
     slug: str = ""
+    # The same policy trained against another servo. Filled in by
+    # `load_catalogue`, which is the only place that sees the whole catalogue.
+    variants: list["PolicyEntry"] = field(default_factory=list)
+
+    @property
+    def servos(self) -> str:
+        """The servo this policy was trained against.
+
+        The duck's body is the same for both, so everything else about the
+        policy is unchanged -- but the plant is not, and a policy trained
+        against one servo is not the same policy on a duck with the other one.
+        A manifest that says nothing is read as the servo the duck ships with.
+        """
+        return servo_of(self.manifest)
+
+    @property
+    def servo_label(self) -> str:
+        """The servo, as a reader would name it."""
+        return SERVO_INFO.get(self.servos, {}).get("label", self.servos)
+
+    @property
+    def servo_note(self) -> str:
+        return SERVO_INFO.get(self.servos, {}).get("note", "")
+
+    @property
+    def family_keys(self) -> set[str]:
+        """The keys that say "this is the same policy, a different servo".
+
+        Two of them, because either one can carry the answer: the training
+        task id (`...-MicroDuck` vs `...-MicroDuck-HD1910`) and the policy name
+        (`flamingo-cycle` vs `flamingo-cycle-hd1910`). A policy that has
+        neither is its own family.
+        """
+        keys: set[str] = set()
+        task = self.task_id.strip()
+        if task:
+            keys.add(f"task:{strip_servo_suffix(task)}")
+        name = self.name.strip()
+        if name:
+            keys.add(f"name:{strip_servo_suffix(name)}")
+        return keys
 
     @property
     def name(self) -> str:
@@ -234,6 +286,17 @@ class PolicyEntry:
     def problems(self) -> list[str]:
         """What the daemon would make of this manifest. Empty list = it survives."""
         return validate_manifest(self.manifest)
+
+    @property
+    def servo_problem(self) -> str | None:
+        """The servo named in the manifest, when it names one nobody has.
+
+        Separate from `problems` on purpose: the daemon does not read
+        `robot.servos`, so a manifest with a servo this site does not know is
+        perfectly loadable. It just does not say which duck the weights are
+        for, and that is worth saying.
+        """
+        return servo_problem(self.manifest)
 
     @property
     def render(self) -> dict:
@@ -881,8 +944,37 @@ def load_catalogue() -> list[PolicyEntry]:
             taken.add(slug)
 
         entries.sort(key=lambda e: (e.klass, e.name.lower(), e.repo_id))
+        _link_variants(entries)
         _CATALOGUE_CACHE = (time.monotonic(), entries)
         return entries
+
+
+def _link_variants(entries: list[PolicyEntry]) -> None:
+    """Give every policy the siblings it shares a family with.
+
+    A family is one policy trained against more than one servo: the same
+    task, the same reward, two sets of motors. The two are separate weights
+    and separate pages -- the reader has to pick the one that matches the
+    duck in front of them -- but they belong together, and a page that knows
+    about the other one can say so instead of leaving the reader to guess.
+
+    Only the same owner counts. Two strangers who happened to train the same
+    task are not two versions of one policy, and merging them would be a
+    claim the catalogue cannot support.
+    """
+    buckets: dict[str, list[PolicyEntry]] = {}
+    for entry in entries:
+        for key in entry.family_keys:
+            buckets.setdefault(f"{entry.owner}|{key}", []).append(entry)
+
+    for entry in entries:
+        found: dict[str, PolicyEntry] = {}
+        for key in entry.family_keys:
+            for other in buckets.get(f"{entry.owner}|{key}", []):
+                if other is entry or other.servos == entry.servos:
+                    continue
+                found[other.repo_id] = other
+        entry.variants = sorted(found.values(), key=lambda e: (e.servos, e.name.lower()))
 
 
 def catalogue_status() -> dict[str, Any]:

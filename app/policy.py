@@ -124,6 +124,89 @@ CLASS_INFO: dict[str, dict[str, str]] = {
     },
 }
 
+#: The servos a MicroDuck policy can be trained against.
+#:
+#: The duck's BODY is the same for all of them -- same geometry, same masses,
+#: same inertias, same 61-D observation, same 14-D action, same 50 Hz. But the
+#: PLANT is not: the firmware stiffness, the voltage floor and the whole motor
+#: parameter set differ, so a policy trained against one servo is not the same
+#: policy on a duck with another one. It has to be stated, because the reader
+#: cannot tell it from the weights.
+SERVOS: tuple[str, ...] = ("xl330", "hd1910")
+
+#: The servo a duck ships with, and therefore the one a manifest that says
+#: nothing is read as.
+DEFAULT_SERVOS = "xl330"
+
+SERVO_INFO: dict[str, dict[str, str]] = {
+    "xl330": {
+        "label": "XL330",
+        "full": "Dynamixel XL330",
+        "note": "鸭子出厂自带的舵机。",
+    },
+    "hd1910": {
+        "label": "HD-1910",
+        "full": "飞特 Feetech HD-1910 M6",
+        "note": "换成飞特 HD-1910 之后要重新训一套 —— 电机参数不一样，同一份权重跑不动。",
+    },
+}
+
+#: How the servo is spelled in a task id or a policy name, so a family can be
+#: recognised across the servos: `...-HD1910` and `...-hd1910` are the same
+#: policy as `...`.
+SERVO_SUFFIXES: tuple[str, ...] = tuple(f"-{s}" for s in SERVOS)
+
+
+def normalise_servos(value) -> str | None:
+    """The servo a manifest names, or None when it names one we do not have.
+
+    `None` is not the same as "xl330": it means the manifest says something
+    this site does not recognise, which is a fact worth reporting rather than
+    quietly rounding to the default.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        return None
+    text = value.strip().lower()
+    if not text:
+        return None
+    if text in SERVOS:
+        return text
+    # The spellings that show up in the wild: "xl-330", "xl_330", "HD 1910".
+    squashed = text.replace("-", "").replace("_", "").replace(" ", "")
+    for servo in SERVOS:
+        if squashed == servo.replace("-", ""):
+            return servo
+    return None
+
+
+def servo_of(manifest: dict) -> str:
+    """The servo a manifest says its policy was trained against.
+
+    A manifest that says nothing is read as the servo the duck ships with --
+    the same rule the simulator uses, so the preview on this site and the
+    preview in the simulator are about the same machine.
+    """
+    robot = manifest.get("robot")
+    value = robot.get("servos") if isinstance(robot, dict) else None
+    return normalise_servos(value) or DEFAULT_SERVOS
+
+
+def strip_servo_suffix(text: str) -> str:
+    """A name or a task id with the servo suffix taken off.
+
+    `Mjlab-FlamingoCycleHard-Flat-MicroDuck-HD1910` and
+    `Mjlab-FlamingoCycleHard-Flat-MicroDuck` are the same policy trained
+    against two servos -- which is what makes them one family with two
+    versions rather than two unrelated policies.
+    """
+    out = text.strip().lower()
+    for suffix in SERVO_SUFFIXES:
+        if out.endswith(suffix):
+            return out[: -len(suffix)]
+    return out
+
 SAFETY_NOTE = (
     "第一次请把鸭子放支架上。"
     "陌生人发布的东西没有任何人验证过；真正让它敢试的是关节限位、摔倒反射和形状检查，不是这段说明。"
@@ -203,6 +286,14 @@ class InstallPlan:
     # installer compares against the period it is about to install.
     trained_period_s: float | None = None
     end_phase: float = END_PHASE
+    servos: str = DEFAULT_SERVOS
+    """The servo this policy was trained against.
+
+    The installer's first question is "which duck is this for". A policy
+    trained against the HD-1910 on a duck with XL330s is a different machine
+    with different motors, and the install does not fail -- it just behaves
+    differently. So the plan carries it.
+    """
     trigger: str = ""
     bind: str = ""
     bind_note: str = ""
@@ -387,6 +478,28 @@ def validate_manifest(manifest: dict) -> list[str]:
         problems.append(f"`robot.model` 是 `{_text(model)}` —— 不是这只鸭子。")
 
     return problems
+
+
+def servo_problem(manifest: dict) -> str | None:
+    """The servo the manifest names, when it names one this site does not have.
+
+    NOT part of `validate_manifest`, and that is not an oversight. The list
+    there answers "what would the daemon make of this manifest", and the
+    daemon does not read `robot.servos` at all -- it is a field for the
+    reader. A manifest that names a servo nobody has is perfectly loadable;
+    it just does not say which duck the weights are for. So it gets its own
+    sentence, and it does not get to claim the robot will drop the manifest.
+    """
+    robot = manifest.get("robot")
+    if not isinstance(robot, dict) or robot.get("servos") is None:
+        return None
+    stated = robot.get("servos")
+    if normalise_servos(stated) is not None:
+        return None
+    return (
+        f"`robot.servos` 写的是 `{_text(stated)}` —— "
+        f"这只鸭子现在认的舵机只有 {' / '.join(SERVOS)}。"
+    )
 
 
 def _slot_of(manifest: dict, slot_hint: str | None = None) -> str | None:
@@ -672,6 +785,7 @@ def build_plan(
         period_s=period,
         period_text=period_text,
         trained_period_s=trained_period(manifest),
+        servos=servo_of(manifest),
     )
 
     if klass == "A":
@@ -833,6 +947,11 @@ def build_plan(
     plan.notes.append(f"触发：{plan.trigger}")
     if plan.bind:
         plan.notes.append(f"绑键：{plan.bind}")
+    servo_note = SERVO_INFO.get(plan.servos, {}).get("full", plan.servos)
+    plan.notes.append(
+        f"这条策略是按 **{servo_note}** 训的 —— 鸭子上的舵机跟它不一样的话，"
+        f"装得上但跑出来的不是这个动作。"
+    )
     return plan
 
 
@@ -850,6 +969,7 @@ def as_dict(plan: InstallPlan) -> dict:
         "period_text": plan.period_text,
         "trained_period_s": plan.trained_period_s,
         "end_phase": plan.end_phase,
+        "servos": plan.servos,
         "trigger": plan.trigger,
         "bind": plan.bind,
         "steps": [

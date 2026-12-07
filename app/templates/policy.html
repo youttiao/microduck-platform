@@ -33,6 +33,57 @@
     </div>
     <p class="lede">{{ policy.description or '这条策略还没有人写说明。' }}</p>
 
+    {# Which servo this policy was trained against, and the same policy trained
+       against the others. The reader has to pick the version that matches the
+       duck in front of them -- the install succeeds either way, and the robot
+       simply behaves differently -- so the alternatives are named here rather
+       than left to be discovered. #}
+    <div class="servos">
+      <span class="servos__label">舵机版本</span>
+      <span class="servos__current">
+        <b>{{ policy.servo_label }}</b>
+        <span class="muted">{{ SERVO_INFO[policy.servos].full }}</span>
+      </span>
+      {% if variants %}
+        <span class="servos__others">
+          同一个动作，别的舵机版本：
+          {% for v in variants %}
+            <a href="/p/{{ v.slug }}">{{ v.servo_label }} 版</a>{% if not loop.last %}、{% endif %}
+          {% endfor %}
+        </span>
+      {% endif %}
+    </div>
+
+    {% if servo_problem %}
+      {# The servo is a field for the READER, not for the daemon -- the robot
+         does not read it, so this manifest loads fine. What it does not say is
+         which duck the weights are for, and that is worth saying out loud.
+         It deliberately does NOT go into the callout above: that one is about
+         manifests the robot reads as empty, and this is not one. #}
+      <div class="callout callout--warn" style="margin-top: 1.2rem">
+        <div class="callout__title">舵机写错了</div>
+        <p style="margin: 0.4rem 0 0">
+          {{ servo_problem|markup }}
+          真机不读这个字段，所以装得上；但这条策略是给哪种舵机训的就说不清了。
+        </p>
+      </div>
+    {% endif %}
+
+    {% if policy.servos != DEFAULT_SERVOS %}
+      <div class="callout callout--warn" style="margin-top: 1.2rem">
+        <div class="callout__title">这条策略是按 {{ SERVO_INFO[policy.servos].full }} 训的</div>
+        <p style="margin: 0.4rem 0 0">
+          {{ SERVO_INFO[policy.servos].note }}
+          鸭子上的电机跟训练时不一样的话，权重装得上也会跑出别的样子 ——
+          {% if variants %}
+            所以先看清楚你的鸭子用的是哪种舵机；需要另一种的话，上面那一条就是。
+          {% else %}
+            所以先看清楚你的鸭子用的是哪种舵机。
+          {% endif %}
+        </p>
+      </div>
+    {% endif %}
+
     {% set others = same_name_policies(policy) %}
     {% if others %}
       {# A name is not an address. Several people published a policy with this

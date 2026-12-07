@@ -121,7 +121,7 @@
 <div class="filters" id="catalogue">
   {# Whether anything is filtered at all: it decides whether the way out is
      offered, and which empty state the catalogue shows. #}
-  {% set filtered = filters.q or filters.klass or filters.behaviour or filters.walks or filters.tagged or filters.ours %}
+  {% set filtered = filters.q or filters.klass or filters.behaviour or filters.walks or filters.servo or filters.tagged or filters.ours %}
   <div class="wrap filters__inner">
     {# Row one is the install class -- what a policy *is* -- plus, at the far
        end, the one filter this site exists for: the policies we trained and
@@ -152,6 +152,32 @@
         <span class="pill__dot"></span>只看本站已发布 <span class="pill__n">{{ ours_count }}</span>
       </a>
     </div>
+
+    {# Which servo the weights were trained against. The duck's BODY is the same
+       for both, so everything else about a policy is unchanged -- but the plant
+       is not, and a policy trained against one servo is not the same policy on
+       a duck with the other one. A visitor whose duck has been re-fitted has to
+       be able to find the matching one without reading every page. #}
+    {% if servo_counts %}
+      <div class="filters__row filters__row--more">
+        <span class="filters__label">舵机</span>
+        <a class="pill" href="{{ all_servos_url }}" {% if not filters.servo %}aria-current="true"{% endif %}>
+          全部 <span class="pill__n">{{ servo_counts.values()|sum }}</span>
+        </a>
+        {% for s in SERVOS %}
+          {% if servo_counts.get(s) %}
+            <a
+              class="pill"
+              href="{{ servo_urls[s] }}"
+              {% if filters.servo == s %}aria-current="true"{% endif %}
+              title="按 {{ SERVO_INFO[s].full }} 训的策略"
+            >
+              {{ SERVO_INFO[s].label }} <span class="pill__n">{{ servo_counts[s] }}</span>
+            </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
 
     {# Row two is the rest of the filters. It is a row of its own rather than
        the tail of the first one because the two say different things -- and
@@ -275,6 +301,18 @@
               <p class="card__desc">{{ p.description or '还没写说明。' }}</p>
               <div class="card__meta">
                 {% if p.owner and p.owner != HF_OWNER %}<span>{{ p.owner }}</span>{% endif %}
+                {# Which servo the weights were trained against. It is a fact
+                   about the policy that the reader cannot see in the weights,
+                   and it decides whether the policy is the right one for the
+                   duck in front of them. #}
+                <span class="card__servo" title="这条策略是按 {{ SERVO_INFO[p.servos].full }} 训的">
+                  {{ p.servo_label }}
+                </span>
+                {% if p.variants %}
+                  <span class="card__variant">
+                    另有 {{ p.variants|map(attribute='servo_label')|join(' / ') }} 版
+                  </span>
+                {% endif %}
                 {% if p.meta.get('behaviour') %}<span>{{ p.meta.get('behaviour') }}</span>{% endif %}
                 {% if p.manifest.get('duration_s') %}<span>{{ p.manifest.get('duration_s') }} 秒</span>{% endif %}
                 {% if p.plan().slot %}<span>槽位 {{ p.plan().slot }}</span>{% endif %}
@@ -311,7 +349,7 @@
         {% if filters.q %}
           <h3>没有搜到「{{ filters.q }}」</h3>
           <p class="empty__lead">
-            {% if filters.klass or filters.behaviour or filters.walks or filters.tagged or filters.ours %}
+            {% if filters.klass or filters.behaviour or filters.walks or filters.servo or filters.tagged or filters.ours %}
               在这套筛选条件里没有匹配的策略。搜索只认名字、作者、仓库名、说明和训练任务，
               换个词，或者 <a href="{{ clear_q_url }}">只清掉搜索词</a>，
               或者 <a href="/">重置全部</a> 回到 {{ total_policies }} 条。

@@ -48,9 +48,12 @@ from .config import (
 )
 from .policy import (
     CLASS_INFO,
+    DEFAULT_SERVOS,
     END_PHASE,
     PERIOD_RESOLUTION,
     SAFETY_NOTE,
+    SERVO_INFO,
+    SERVOS,
     SLOTS,
     as_dict,
     format_number,
@@ -123,6 +126,9 @@ def asset(name: str) -> str:
 templates.env.globals["asset"] = asset
 templates.env.globals["SITE_ORIGIN"] = SITE_ORIGIN
 templates.env.globals["CLASS_INFO"] = CLASS_INFO
+templates.env.globals["SERVO_INFO"] = SERVO_INFO
+templates.env.globals["SERVOS"] = SERVOS
+templates.env.globals["DEFAULT_SERVOS"] = DEFAULT_SERVOS
 templates.env.globals["SLOTS"] = SLOTS
 templates.env.globals["SAFETY_NOTE"] = SAFETY_NOTE
 templates.env.globals["HF_OWNER"] = HF_OWNER
@@ -418,7 +424,7 @@ def _query_string(filters: dict, page: int | None = None) -> str:
     # `filters.get("class")` here silently matched nothing, so no link ever
     # carried the class: every class pill pointed at the unfiltered catalogue,
     # and the only way to filter by install class was to edit the URL by hand.
-    for key, param in (("klass", "class"), ("behaviour", "behaviour"), ("walks", "walks")):
+    for key, param in (("klass", "class"), ("behaviour", "behaviour"), ("walks", "walks"), ("servo", "servo")):
         value = filters.get(key)
         if value:
             parts.append(f"{param}={quote(str(value))}")
@@ -476,6 +482,8 @@ def _form_filters(filters: dict) -> list[tuple[str, str]]:
         out.append(("behaviour", filters["behaviour"]))
     if filters.get("walks"):
         out.append(("walks", filters["walks"]))
+    if filters.get("servo"):
+        out.append(("servo", filters["servo"]))
     if filters.get("tagged"):
         out.append(("tagged", "1"))
     if filters.get("ours"):
@@ -516,6 +524,12 @@ def index(request: Request) -> HTMLResponse:
     klass = (request.query_params.get("class") or "").strip().upper()
     behaviour = (request.query_params.get("behaviour") or "").strip()
     walks = (request.query_params.get("walks") or "").strip()
+    servo = (request.query_params.get("servo") or "").strip().lower()
+    if servo not in SERVOS:
+        # A servo this site does not know is not a filter -- it is a typo or a
+        # link from the future. Dropping it shows the whole catalogue, which is
+        # honest; an empty page would not be.
+        servo = ""
     tagged_only = request.query_params.get("tagged") == "1"
     ours_only = request.query_params.get("ours") == "1"
     # A catalogue of a thousand strangers' repos without a search box is a
@@ -531,6 +545,8 @@ def index(request: Request) -> HTMLResponse:
     entries = everything
     if klass:
         entries = [e for e in entries if e.klass == klass]
+    if servo:
+        entries = [e for e in entries if e.servos == servo]
     if tagged_only:
         entries = [e for e in entries if e.tagged]
     if ours_only:
@@ -569,6 +585,7 @@ def index(request: Request) -> HTMLResponse:
         "klass": klass,
         "behaviour": behaviour,
         "walks": walks,
+        "servo": servo,
         "tagged": tagged_only,
         "ours": ours_only,
     }
@@ -591,6 +608,8 @@ def index(request: Request) -> HTMLResponse:
         out = everything
         if klass and skip != "klass":
             out = [e for e in out if e.klass == klass]
+        if servo and skip != "servo":
+            out = [e for e in out if e.servos == servo]
         if tagged_only:
             out = [e for e in out if e.tagged]
         if ours_only and skip != "ours":
@@ -609,6 +628,12 @@ def index(request: Request) -> HTMLResponse:
         class_counts[entry.klass] = class_counts.get(entry.klass, 0) + 1
     all_count = len(without_class)
     ours_count = sum(1 for entry in narrowed("ours") if entry.ours)
+
+    # The servo counts, the same way: how many policies are on the other side
+    # of that click, with every other filter applied.
+    servo_counts: dict[str, int] = {}
+    for entry in narrowed("servo"):
+        servo_counts[entry.servos] = servo_counts.get(entry.servos, 0) + 1
 
     return templates.TemplateResponse(
         request,
@@ -631,6 +656,9 @@ def index(request: Request) -> HTMLResponse:
             ours_count=ours_count,
             all_url=_filter_url(filters, klass=""),
             class_urls={key: _filter_url(filters, klass=key) for key in ("A", "B", "C", "S")},
+            servo_counts=servo_counts,
+            servo_urls={key: _filter_url(filters, servo=key) for key in SERVOS},
+            all_servos_url=_filter_url(filters, servo=""),
             tagged_url=_toggle_url(filters, "tagged"),
             ours_url=_toggle_url(filters, "ours"),
             page=page,
@@ -709,7 +737,12 @@ def _policy_page(request: Request, name: str) -> HTMLResponse:
         period_text=plan.period_text,
         period_from_manifest=manifest_period(entry.manifest) is not None,
         problems=entry.problems,
+        servo_problem=entry.servo_problem,
         class_mismatch=entry.class_mismatch,
+        # The same policy trained against another servo. The reader has to
+        # pick the version that matches the duck in front of them, so the
+        # alternatives are named here rather than left to be discovered.
+        variants=entry.variants,
         command_prose=entry.command_prose,
         phase_fit=phase_fit(entry.manifest),
         ducks=ducks,
@@ -873,7 +906,9 @@ def llms_txt() -> str:
         "给一起做这个站的人的说明书：仓库在哪、代码怎么跑、哪些线不能碰、怎么提 PR。",
         f"- [策略目录（JSON）]({SITE_ORIGIN}/api/catalogue): "
         f"现在目录里有 {status['count']} 条策略。"
-        "分页用 `limit` 和 `offset`；`limit=0`（或不传）表示不限，整份都给你。",
+        "分页用 `limit` 和 `offset`；`limit=0`（或不传）表示不限，整份都给你。"
+        "筛选和目录页一样：`q=` 搜名字、slug、说明和训练任务，`class=A|B|C|S` 按安装类别，"
+        "`ours=1` 只看本站已发布，`tagged=1` 只看打了标签的。",
         # The map has to say how to address one policy, not just where the
         # catalogue is. A name is not an address: 32 names in this catalogue
         # belong to more than one repository, and following a name lands on
@@ -892,6 +927,14 @@ def llms_txt() -> str:
         "同一条策略的另一种形状：一段能直接粘到终端的命令，加上这条策略自己的 slug。",
         f"- [训练任务板（JSON）]({SITE_ORIGIN}/api/tasks): "
         f"{task_counts['total']} 个训练任务，每个带一条能直接跑的命令。",
+        # The servo is the one thing an agent cannot infer from a policy name.
+        # The duck's body is the same for both, but the plant is not, and the
+        # weights of one are not the weights of the other -- so an agent that
+        # picks a policy for a robot has to check which servo it is.
+        "- 舵机：同一只鸭子可以装两套舵机（出厂的 XL330，或者飞特 HD-1910 M6）。"
+        "策略是按其中一种训的，目录 JSON 里每条都有 `servos` 字段，"
+        f"同一动作的另一个版本在 `variants` 里。目录页可以按 `?servo=xl330` 或 "
+        "`?servo=hd1910` 筛。",
         "",
         "## 给人的页面",
         "",
@@ -1101,6 +1144,15 @@ def api_policy_install(name: str) -> Response:
             "trigger": plan.trigger,
             "bind": plan.bind,
             "slug": entry.slug,
+            # The servo this policy was trained against, and the same policy
+            # trained against the others. An agent installing this on a robot
+            # has to check which servo that robot has -- the install succeeds
+            # either way, and the robot simply behaves differently.
+            "servos": entry.servos,
+            "variants": [
+                {"repo": v.repo_id, "slug": v.slug, "servos": v.servos}
+                for v in entry.variants
+            ],
         },
         "steps": data["steps"],
         "verify": [
@@ -1157,8 +1209,47 @@ def api_catalogue(request: Request) -> dict:
     `limit` and `offset` page it; without them the whole catalogue comes back,
     which is what a small agent wants. Each entry carries the two URLs an
     agent needs next: the page, and the install plan.
+
+    The filters the catalogue page has work here too: `q` searches names,
+    slugs, descriptions and training tasks, `class` picks an install class,
+    `ours=1` keeps only what this site published, `tagged=1` keeps only what
+    somebody tagged. Without them an agent that wants one policy has to pull
+    the whole catalogue -- 770 KB of it -- and sift it there.
     """
     entries = catalog.load_catalogue()
+    catalogue_total = len(entries)
+
+    # The same filters the page applies, in the same order. `_search_text` is
+    # the page's own matcher, so "backroll" finds the same policies here as
+    # it does there -- the two must not drift apart.
+    query = (request.query_params.get("q") or "").strip()
+    terms = [term for term in query.casefold().split() if term]
+    klass = (request.query_params.get("class") or "").strip().upper()
+    ours_only = request.query_params.get("ours") == "1"
+    tagged_only = request.query_params.get("tagged") == "1"
+    servo = (request.query_params.get("servo") or "").strip().lower()
+    if servo not in SERVOS:
+        servo = ""
+
+    if terms:
+        entries = [
+            e for e in entries if all(term in _search_text(e) for term in terms)
+        ]
+    if klass:
+        entries = [e for e in entries if e.klass == klass]
+    if servo:
+        entries = [e for e in entries if e.servos == servo]
+    if ours_only:
+        entries = [e for e in entries if e.ours]
+    if tagged_only:
+        entries = [e for e in entries if e.tagged]
+
+    # After a filter, `total` is how many entries the filter selected -- that
+    # is the number paging has to be compared against. If it stayed the size
+    # of the whole catalogue, `has_more` would say "there is more" long after
+    # the matches ran out, and an agent paging by `q` would loop forever
+    # asking for the next slice. The unfiltered size is still there, under its
+    # own name.
     total = len(entries)
 
     limit = _int_param(request.query_params.get("limit"), default=0, minimum=0)
@@ -1172,8 +1263,18 @@ def api_catalogue(request: Request) -> dict:
     return {
         "count": count,
         "total": total,
+        "catalogue_total": catalogue_total,
         "offset": offset,
         "limit": limit,
+        # Which filters were applied, so a caller can tell "the catalogue is
+        # empty" from "my filter matched nothing".
+        "filters": {
+            "q": query,
+            "class": klass,
+            "ours": ours_only,
+            "tagged": tagged_only,
+            "servo": servo,
+        },
         # What those two numbers mean, written down. `limit=0` is not "zero
         # policies" -- it is "no limit": the whole catalogue comes back. An
         # agent that reads `limit: 0` as an empty page stops right there and
@@ -1183,6 +1284,12 @@ def api_catalogue(request: Request) -> dict:
         "pagination_note": (
             "limit=0 或不传 limit 表示不限（剩下的全给）；"
             "limit 不是数字或小于 0 时同样按不限处理；没有硬上限，目录一共 total 条。"
+        ),
+        "filter_note": (
+            "q 搜名字、slug、说明和训练任务（空格分词，每个词都要命中）；"
+            "class=A|B|C|S 按安装类别筛；ours=1 只看本站已发布；tagged=1 只看打了标签的；"
+            "servo=xl330|hd1910 按策略是按哪种舵机训的筛。"
+            "total 是筛选后剩下的条数，catalogue_total 是目录一共多少条。"
         ),
         "site": SITE_ORIGIN,
         "policies": [
@@ -1203,6 +1310,16 @@ def api_catalogue(request: Request) -> dict:
                 "ours": e.ours,
                 "preview_url": e.preview_url,
                 "task_id": e.task_id,
+                # Which servo the weights were trained against. The duck's body
+                # is the same for all of them, but the plant is not, and an
+                # agent picking a policy for a robot has to know which one it
+                # is picking.
+                "servos": e.servos,
+                # The same policy trained against another servo, if there is one.
+                "variants": [
+                    {"repo": v.repo_id, "slug": v.slug, "servos": v.servos}
+                    for v in e.variants
+                ],
                 "licence": e.licence,
                 "problems": e.problems,
             }

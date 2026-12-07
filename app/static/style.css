@@ -825,6 +825,24 @@ pre,
   color: var(--on-surface-muted);
 }
 
+/* Which servo the weights were trained against. The other facts in this row
+   (the owner, the behaviour) are decoration; this one decides whether the
+   policy is the right one for the duck in front of the reader, so it is drawn
+   as a chip rather than as another grey word. */
+.card__servo {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--cream);
+}
+
+/* The same policy, another servo. It is a pointer to another page, so it says
+   that there IS another one -- the link itself is on the policy's page, where
+   it can be a link without nesting one link inside another. */
+.card__variant {
+  color: var(--yellow);
+}
+
 .card__foot {
   margin-top: 0.4rem;
   display: flex;
@@ -979,6 +997,36 @@ pre,
 .badge--bad {
   background: var(--red);
   color: var(--cream);
+}
+
+/* Which servo a policy was trained against, and the other versions of the same
+   policy. On the policy page this is the answer to "is this the one for my
+   duck", so the version being read is plain and the alternatives are links. */
+.servos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.1rem;
+  margin-top: 1.1rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.servos__label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--on-surface-muted);
+}
+
+.servos__current b {
+  font-weight: 700;
+}
+
+.servos__others a {
+  color: var(--yellow);
 }
 
 /* The duck page's key/value list. Same shape as the simulator's numbers. */
