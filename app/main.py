@@ -491,8 +491,28 @@ def _form_filters(filters: dict) -> list[tuple[str, str]]:
     return out
 
 
+def _page_url(filters: dict, page: int) -> str:
+    """The URL of one page of the catalogue.
+
+    Page one is spelled without a `page=` parameter -- but it still starts at
+    the site root. An empty href means "this very page", and that is exactly
+    what the "previous" link on page two used to be: clicking it reloaded page
+    two instead of going back to page one. The "1" in the middle of the window
+    had the same problem.
+    """
+    if page <= 1:
+        return "/" + _query_string(filters)
+    return "/" + _query_string(filters, page)
+
+
 def _pager(page: int, pages: int, filters: dict) -> list[dict]:
-    """The page links: previous, a window of numbers, next."""
+    """The page links: first, previous, a window of numbers, next, last.
+
+    The window is seven numbers wide, so on a catalogue of a thousand policies
+    the two ends were out of reach: getting to the last page meant clicking
+    "next" twenty-odd times, and there was no way back but doing it again.
+    Both ends have a link of their own now.
+    """
     if pages <= 1:
         return []
     window = 7
@@ -500,19 +520,28 @@ def _pager(page: int, pages: int, filters: dict) -> list[dict]:
     end = min(pages, start + window - 1)
     start = max(1, end - window + 1)
 
+    def link(label: str, number: int) -> dict:
+        return {"label": label, "url": _page_url(filters, number), "current": False}
+
     out: list[dict] = []
+    # The first page gets a link of its own only when the window does not
+    # already show it -- otherwise there would be two "1"s side by side.
+    if page > 1 and start > 1:
+        out.append(link("首页", 1))
     if page > 1:
-        out.append({"label": "上一页", "url": _query_string(filters, page - 1), "current": False})
+        out.append(link("上一页", page - 1))
     for number in range(start, end + 1):
         out.append(
             {
                 "label": str(number),
-                "url": _query_string(filters, number),
+                "url": _page_url(filters, number),
                 "current": number == page,
             }
         )
     if page < pages:
-        out.append({"label": "下一页", "url": _query_string(filters, page + 1), "current": False})
+        out.append(link("下一页", page + 1))
+    if page < pages and end < pages:
+        out.append(link("末页", pages))
     return out
 
 
@@ -915,7 +944,8 @@ def llms_txt() -> str:
         f"现在目录里有 {status['count']} 条策略。"
         "分页用 `limit` 和 `offset`；`limit=0`（或不传）表示不限，整份都给你。"
         "筛选和目录页一样：`q=` 搜名字、slug、说明和训练任务，`class=A|B|C|S` 按安装类别，"
-        "`ours=1` 只看本站已发布，`tagged=1` 只看打了标签的。",
+        "`ours=1` 只看本站已发布，`tagged=1` 只看打了标签的，"
+        "`servo=xl330|hd1910` 按策略是按哪种舵机训的筛。",
         # The map has to say how to address one policy, not just where the
         # catalogue is. A name is not an address: 32 names in this catalogue
         # belong to more than one repository, and following a name lands on
@@ -940,8 +970,8 @@ def llms_txt() -> str:
         # picks a policy for a robot has to check which servo it is.
         "- 舵机：同一只鸭子可以装两套舵机（出厂的 XL330，或者飞特 HD-1910 M6）。"
         "策略是按其中一种训的，目录 JSON 里每条都有 `servos` 字段，"
-        f"同一动作的另一个版本在 `variants` 里。目录页可以按 `?servo=xl330` 或 "
-        "`?servo=hd1910` 筛。",
+        f"同一动作的另一个版本在 `variants` 里。目录页和目录 JSON 都可以按 "
+        "`servo=xl330` 或 `servo=hd1910` 筛。",
         "",
         "## 给人的页面",
         "",

@@ -79,7 +79,14 @@ robotctl robot do &lt;名字&gt;</code></pre>
             <div class="callout__title">C · 相位把戏</div>
             <p>
               相位是真机自己生成的，周期得在机器人配置里设。
-              <strong>策略的 manifest 里写了不算数</strong> —— 真机的解码器把那个字段丢掉了。
+              <strong>manifest 里写了不会自动配好机器人</strong> —— 真机的解码器把那个字段丢掉了，
+              所以还得手动写进配置。
+            </p>
+            <p style="margin-top: 0.75rem">
+              <strong>写哪个数？</strong>策略页上「相位周期」那一行里的数。要抄的是标着
+              「manifest 的 <code>command.period_s</code>」的那一个，<strong>原样抄，别圆整</strong> ——
+              真机对这个数没有任何校验，抄错一个尾数，机器人就跑在错的相位速度上。
+              （标着「估算值」的说明 manifest 里没写，不能抄。）
             </p>
             <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl policy load ground_pick &lt;仓库&gt;
 sudo robotctl configure
