@@ -598,41 +598,49 @@ allow_community = true</code></pre>
     </div>
 
     <table class="prov">
+      {# A screen reader reads a table by its headers. Without a caption it
+         has no name to announce, and without `scope` it cannot tell that the
+         left-hand cell is the label of the cell next to it -- so it reads
+         "训练任务", then a pause, then the value. The caption is hidden
+         from sight (`.sr-only`): this table has a heading of its own two
+         paragraphs above ("它是怎么来的"), and a visible caption would
+         say the same thing twice. #}
+      <caption class="sr-only">这条策略的来源和参数</caption>
       <tr>
-        <th>训练任务</th>
+        <th scope="row">训练任务</th>
         <td>{{ policy.training.get('task_id', '—') }}</td>
       </tr>
       <tr>
-        <th>checkpoint</th>
+        <th scope="row">checkpoint</th>
         <td>{{ policy.training.get('checkpoint', '—') }}</td>
       </tr>
       <tr>
-        <th>代码</th>
+        <th scope="row">代码</th>
         <td>{{ policy.training.get('repo', '—') }}{% if policy.training.get('commit') %} @ {{ policy.training.get('commit') }}{% endif %}{% if policy.training.get('branch') %} ({{ policy.training.get('branch') }}){% endif %}</td>
       </tr>
       <tr>
-        <th>训练 run</th>
+        <th scope="row">训练 run</th>
         <td>{{ policy.training.get('run', '—') }}</td>
       </tr>
       <tr>
-        <th>导出时间</th>
+        <th scope="row">导出时间</th>
         <td>{{ policy.training.get('exported', '—') }}</td>
       </tr>
       <tr>
-        <th>仓库</th>
+        <th scope="row">仓库</th>
         <td><a href="https://huggingface.co/{{ policy.repo_id }}" rel="noopener">{{ policy.repo_id }}</a></td>
       </tr>
       {% if command_prose %}
         {% for label, text in command_prose %}
           <tr>
-            <th>{{ label }}通道</th>
+            <th scope="row">{{ label }}通道</th>
             <td>{{ text }}</td>
           </tr>
         {% endfor %}
       {% endif %}
       {% if period %}
         <tr>
-          <th>相位周期</th>
+          <th scope="row">相位周期</th>
           <td>
             {{ period_text or period }} 秒
             {% if period_from_manifest %}
@@ -645,7 +653,7 @@ allow_community = true</code></pre>
       {% endif %}
       {% if policy.eval %}
         <tr>
-          <th>评测</th>
+          <th scope="row">评测</th>
           <td>
             {% for key, value in policy.eval.items() %}
               {{ key }}: {{ value }}{% if not loop.last %} · {% endif %}
@@ -654,12 +662,12 @@ allow_community = true</code></pre>
         </tr>
       {% endif %}
       <tr>
-        <th>许可</th>
+        <th scope="row">许可</th>
         <td>{{ policy.licence or '还没标' }}</td>
       </tr>
       {% if policy.meta.get('_tags') %}
         <tr>
-          <th>标签</th>
+          <th scope="row">标签</th>
           <td>{{ policy.meta.get('_tags')|join(', ') }}</td>
         </tr>
       {% endif %}

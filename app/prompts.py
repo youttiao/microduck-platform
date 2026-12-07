@@ -11,16 +11,17 @@ The site keeps the canonical copy here and serves it three ways:
   · ``/prompts/dev.md``     — for a colleague helping us build the site
   · the homepage cards     — the same text, with a one-click copy button
 
-``{{SITE}}`` is replaced with the site's own origin at render time, and
-``{{TASK_COUNT}}`` with the number of tasks actually on the board -- a number
-that moves every time a task is added, so it must not be written into the
-text. It is a plain string replacement rather than ``str.format`` because the
-prompts are full of JSON braces.
+``{{SITE}}`` is replaced with the site's own origin at render time,
+``{{TASK_COUNT}}`` with the number of tasks actually on the board, and
+``{{POLICY_COUNT}}`` with the number of policies in the catalogue -- numbers
+that move every time a task is added or a policy is published, so they must
+not be written into the text. It is a plain string replacement rather than
+``str.format`` because the prompts are full of JSON braces.
 """
 
 from __future__ import annotations
 
-from . import tasks
+from . import catalog, tasks
 from .config import SITE_ORIGIN
 
 # The repository the site lives in. The development prompt has to name it:
@@ -46,9 +47,14 @@ INSTALL_PROMPT = """\
 它给你两个机器可读的接口，**先读 JSON 再动手**：
 
 ```
-GET {{SITE}}/api/catalogue                          # 目录：有哪些策略、各属哪一类
 GET {{SITE}}/api/policy/install.json?policy=<名字>   # 这一条具体怎么装
+GET {{SITE}}/api/catalogue?q=<关键词>&limit=<条数>   # 不知道名字时，才去目录里找
 ```
+
+**知道要装哪一条，就直接取那一条的计划** —— 不用先拉目录。
+不知道名字才用目录接口，而且**要筛**：`q=` 搜名字、slug、说明和训练任务，
+`limit=` 给条数。目录现在有 {{POLICY_COUNT}} 条策略，一次全拉是整份目录的 JSON，
+够把你自己的上下文吃光。`limit=0`（或不传）表示不限 —— 别这么用。
 
 **策略名放在查询参数里（`policy=`），不要拼进路径。** 目录里的策略名有带空格和括号的
 （"Amour Impossible"、"Kick (right foot)"），这种名字不是合法的路径段，
@@ -62,8 +68,9 @@ curl: (3) URL rejected: Malformed input to a URL function
 curl 的 `--get --data-urlencode`），你不用管转义。
 拿到 slug 之后也可以用路径形式 `/api/policy/<slug>/install.json` —— slug 是全站唯一的。
 
-`install.json` 是写给机器读的。**字段分两层**：`steps`、`same_name`、`safety`
-在顶层；`period_text`、`servos`、`variants`、`class` 在 `policy` 对象里 ——
+`install.json` 是写给机器读的。**字段分两层**：`steps`、`same_name`、`safety`、
+`manifest_problems`、`class_mismatch`、`verify`、`warnings` 在顶层；
+`period_text`、`servos`、`variants`、`class` 在 `policy` 对象里 ——
 也就是 `install.json["policy"]["period_text"]`。
 
 | 字段 | 是什么 |
@@ -77,6 +84,9 @@ curl 的 `--get --data-urlencode`），你不用管转义。
 | `variants` | 同一个动作、另一种舵机的版本。非空就说明鸭子上的舵机决定了装哪一条 |
 | `same_name` | 跟这条策略**同名**的别人家的策略（目录里名字不唯一时才有）。**非空就先问用户要哪一条**，别自己挑 |
 | `manifest_problems` | 真机读这份 manifest 会出什么问题。**非空就别装** —— 下一段说 |
+| `class_mismatch` | manifest 自己前后不一致时是 true —— 这时候听 `class`，并且跟用户说一声 |
+| `warnings` | 这条策略特有的坑（写错哪个键会怎样）。读它 |
+| `verify` | 装完怎么验。每条有 `cmd`、`expect`、`expect_value` —— **第 5 节说** |
 | `safety` | 安全提示，读它 |
 | `class` | A / B / C / S，**站点判定的安装类别**，下一节。**别自己从 manifest 推** |
 
@@ -148,12 +158,26 @@ curl 的 `--get --data-urlencode`），你不用管转义。
 
 ## 5. 装完要验
 
+**以安装计划里的 `verify` 为准** —— 那是这一条策略该验的东西。每条一个
+`cmd`、一个 `expect`、一个 `expect_value`：
+
+```
+{"cmd": [...], "expect": "policy.ground_pick_period", "expect_value": "<period_text>"}
+{"cmd": ["robotctl", "health"], "expect": "not degraded"}
+```
+
+相位类（C）那条的 `expect_value` 就是 `period_text` —— **要核对机器人上那个键
+的字面量跟它一模一样**。真机对周期没有任何校验，差一位就是策略跑在错误的相位
+速率上；`expect_value` 是 `null` 表示这条策略不设这个键。
+
+下面这两条是最少要自己跑的：
+
 ```
 robotctl policy list      # 技能表 / 槽位表里有它
 robotctl health           # 不是 degraded
 ```
 
-两条都过了才算装好。装完**不要**顺手触发一次动作 —— 让用户自己按手柄，
+都过了才算装好。装完**不要**顺手触发一次动作 —— 让用户自己按手柄，
 或者由用户明确说"跑一下"再跑。
 
 ## 6. 出错了怎么办
@@ -531,6 +555,13 @@ def render(body: str) -> str:
         # grows, and a prompt that says the wrong number is worse than one
         # that says none at all.
         text = text.replace("{{TASK_COUNT}}", str(tasks.counts()["total"]))
+    if "{{POLICY_COUNT}}" in text:
+        # Same reason as the task count. The catalogue grows every day too,
+        # and the install prompt tells the agent how big it is -- so that
+        # number has to be the one the catalogue has today.
+        text = text.replace(
+            "{{POLICY_COUNT}}", str(catalog.catalogue_status()["count"])
+        )
     return text
 
 

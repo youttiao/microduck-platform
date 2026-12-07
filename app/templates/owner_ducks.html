@@ -118,9 +118,13 @@
         {% if duck.history %}
           <div class="code__label" style="margin-top: 1.25rem">最近收到的命令</div>
           <table class="prov">
+            {# Same table as the policy page: the left-hand cell is the label
+               of the cell next to it, and `scope="row"` is what tells a
+               screen reader that. #}
+            <caption class="sr-only">最近收到的命令</caption>
             {% for row in duck.history %}
               <tr>
-                <th>{{ row.op }}</th>
+                <th scope="row">{{ row.op }}</th>
                 <td>
                   <span class="badge badge--{{ 'good' if row.status == 'ok' else 'outline' }}">
                     {{ row.status }}
