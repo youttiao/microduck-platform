@@ -1049,8 +1049,19 @@ def llms_txt() -> str:
         # then goes looking for a URL that does not exist.
         f"- [安装计划（JSON）]({SITE_ORIGIN}/api/policy/install.json?policy=<策略名>): "
         "一条策略怎么装：argv 数组、前置条件、成功标志、失败长什么样。"
-        f"策略名用查询参数传（`policy=`），不要拼进路径：目录里有 {unsafe_names} 条策略的名字带空格或括号，"
+        f"策略名用查询参数传（`policy=`），别把名字拼进路径：目录里有 {unsafe_names} 条策略的名字带空格或括号，"
         "直接拼进 URL 会被 curl 拒绝（URL rejected: Malformed input to a URL function）。",
+        # The map says a name is not an address -- and then hands out two URLs
+        # that take a name. An agent that follows the map lands on whichever
+        # repository claimed that name first. The slug form is the same plan
+        # under an address that cannot be ambiguous, and a slug has no space
+        # in it, so it goes in the path perfectly well. The install prompt
+        # already says so; the map did not.
+        f"- [安装计划（按 slug）]({SITE_ORIGIN}/api/policy/<slug>/install.json): "
+        "同一条计划的另一种寻址方式，`<slug>` 取目录 JSON 里的 `slug` 字段；"
+        f"命令块也有 slug 形式（{SITE_ORIGIN}/api/policy/<slug>）。"
+        f"**名字不唯一时用它** —— 上面两个按名字查的会落到别人家的仓库，"
+        f"slug 全站唯一（目录里有 {duplicate_names} 组重名、{duplicate_policies} 条）。",
         f"- [安装计划（命令块）]({SITE_ORIGIN}/api/policy?policy=<策略名>): "
         "同一条策略的另一种形状：一段能直接粘到终端的命令，加上这条策略自己的 slug。",
         f"- [训练任务板（JSON）]({SITE_ORIGIN}/api/tasks): "

@@ -119,11 +119,23 @@ def test_the_map_explains_how_to_address_a_policy(client) -> None:
 
     show("地图里有策略页的地址", "/p/<slug>" in text)
     show("地图里有按名字查安装计划的地址", "/api/policy?policy=" in text)
+    # The map says a name is not an address -- and then hands out two URLs
+    # that take a name. An agent that follows it lands on whichever
+    # repository claimed that name first. The slug form is the same plan
+    # under an address that cannot be ambiguous, and the install prompt
+    # already points at it; the map did not.
+    show("地图里有按 slug 查安装计划的地址", "/api/policy/<slug>/install.json" in text)
+    show("地图里有按 slug 查命令块的地址", "/api/policy/<slug>" in text)
     # The catalogue is the one endpoint an agent pages through, so the map
     # has to say how -- and `limit=0` means "all of it", not "none of it".
     show("地图里说了目录怎么分页", "limit=0" in text and "offset" in text)
 
-    for path in (f"/p/{slug}", f"/api/policy?policy={slug}"):
+    for path in (
+        f"/p/{slug}",
+        f"/api/policy?policy={slug}",
+        f"/api/policy/{slug}/install.json",
+        f"/api/policy/{slug}",
+    ):
         resp = client.get(path)
         show(f"{path} -> 200", resp.status_code == 200, f"got {resp.status_code}")
 

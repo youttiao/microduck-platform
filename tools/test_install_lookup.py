@@ -329,6 +329,17 @@ def test_installer_end_to_end() -> None:
     show("最后那个链接不是同名的别人的",
          "/p/amour-impossible-final" not in out)
 
+    # The name is shared, and the plan says so in `same_name`. The policy
+    # page says so too, and the prompt tells an agent to ask the user which
+    # one they meant -- but a person running the script is nobody to ask. The
+    # script has to say it out loud, or it installs the first one in the
+    # catalogue and says nothing about the other three.
+    show("脚本说了这个名字不唯一", "名字不唯一" in out)
+    show("说了还有几条同名", "还有 1 条策略也叫" in out)
+    show("说了这次装的是哪一个", "apirrone/microduck-amour-impossible" in out)
+    show("给了换一条的办法", "--repo" in out)
+    show("指了策略页（那几条在页上列着）", "/p/amour-impossible" in out)
+
 
 def test_the_plan_says_who_else_shares_the_name(entries, client) -> None:
     """A plan fetched by name has to say that the name was ambiguous.

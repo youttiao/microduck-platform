@@ -41,6 +41,8 @@ REPO=""
 CLASS=""
 SLOT=""
 PERIOD=""
+API=""
+SAME_COUNT="0"
 
 USER_CONFIG="${MICRODUCK_USER_CONFIG:-/var/lib/robot/robotd.toml}"
 BASE_CONFIG="/etc/robot/robotd.toml"
@@ -165,6 +167,19 @@ json_num() {
         | grep -o '"'"$2"'":[[:space:]]*[0-9][0-9.]*' \
         | head -n 1 \
         | sed -n 's/^[^:]*:[[:space:]]*\([0-9][0-9.]*\)$/\1/p'
+}
+
+# 答案里 `same_name` 装的是**同名的别人家**的策略，每一条都带自己的 repo。
+# 它是答案的最后一个键，所以取它的尾巴再数里面的 repo —— 顶层那个 repo
+# 在它前面，不会被算进来。数出来的就是「别的几条」。
+#
+# 答案的形状变了就数不出数来（0），那时候就不出声：宁可不说，也不能说错。
+same_name_count() {
+    printf '%s' "$1" \
+        | sed -n 's/.*"same_name":[[:space:]]*\[\(.*\)/\1/p' \
+        | grep -o '"repo":[[:space:]]*"[^"]*"' \
+        | wc -l \
+        | tr -d ' '
 }
 
 run() {
@@ -441,6 +456,10 @@ if [ -z "$REPO" ]; then
         if [ -z "$POLICY_SLUG" ]; then
             POLICY_SLUG="$POLICY_NAME"
         fi
+        # 这个名字是不是唯一的。目录里有一批名字不唯一（几十组、八十来条
+        # 策略）—— 策略页上写着「这个名字不唯一」并给出别的几条，给 agent 的
+        # 说明书也让 agent 先问用户要哪一条。但人跑这个脚本的时候没有人问。
+        SAME_COUNT="$(same_name_count "$API")"
     fi
 fi
 
@@ -458,6 +477,16 @@ esac
 printf '策略：%s\n' "$POLICY_NAME"
 printf '仓库：%s\n' "$REPO"
 printf '类别：%s\n' "$CLASS"
+
+# 这个名字不唯一，脚本得自己说：策略页上写着「这个名字不唯一」并给出别的
+# 几条，给 agent 的说明书也让 agent 先问用户要哪一条 —— 但人跑这个脚本的
+# 时候没有人问，脚本一声不吭就装上了目录里的那一条。
+if [ -n "$SAME_COUNT" ] && [ "$SAME_COUNT" -gt 0 ]; then
+    printf '\n'
+    printf '⚠ 这个名字不唯一：目录里还有 %s 条策略也叫「%s」。\n' "$SAME_COUNT" "$POLICY_NAME"
+    printf '  这次装的是 %s。要装其中另一条，用 --repo <仓库> --class A|B|C|S 明确指定。\n' "$REPO"
+    printf '  那几条在策略页上列着：%s/p/%s\n' "$SITE" "$POLICY_SLUG"
+fi
 
 # --- 3. 社区策略开关 -------------------------------------------------------------
 
