@@ -431,17 +431,24 @@ def freshness(report: dict | None) -> dict | None:
     }
 
 
-def policy_ids() -> list[str]:
+def policy_ids(timeout: float | None = None) -> list[str]:
     """The policies the simulator has, by its own ids.
 
     Used to pick something to measure the live stream against -- the site's own
     catalogue may be empty while the simulator already has policies on disk.
+
+    `timeout` is here because this list is fetched from two places with two
+    different appetites: the background thread that measures the live stream
+    can wait, and the page-render path cannot.
     """
     base = SIM_INTERNAL_URL or SIM_URL
     if not base:
         return []
     try:
-        resp = httpx.get(f"{base}/policies.json", timeout=SIM_TIMEOUT_S)
+        resp = httpx.get(
+            f"{base}/policies.json",
+            timeout=SIM_TIMEOUT_S if timeout is None else timeout,
+        )
         data = resp.json() if resp.status_code < 400 else None
     except Exception:
         return []
@@ -452,6 +459,64 @@ def policy_ids() -> list[str]:
         if isinstance(item, dict) and item.get("policy_id"):
             ids.append(str(item["policy_id"]))
     return ids
+
+
+# --------------------------------------------------------------------------- what the simulator has
+#
+# The task board used to print a link to a render for every task that had no
+# published policy yet, on the assumption that the simulator would have one.
+# It does not: the simulator serves the policies that have been published, and
+# a training task id is not one of those. Every one of those links was a 404 --
+# a JSON error page where the visitor expected a video.
+#
+# So the board asks the simulator what it has before it prints a link. The
+# simulator is the only one that knows: it may have synced a policy the site
+# has not catalogued yet, and it may not have synced one the site has.
+#
+# The answer is cached. It only changes when the simulator syncs new work off
+# the Hub, and the board is a public page that crawlers hit.
+
+_known_cache: dict = {"at": 0.0, "ids": frozenset()}
+_known_lock = threading.Lock()
+KNOWN_TTL_S = 60.0
+# A short one, on purpose: this is on the page-render path, and a simulator
+# that has wedged must not hold the board open.
+KNOWN_TIMEOUT_S = float(os.environ.get("SIM_KNOWN_TIMEOUT_S", "5"))
+
+
+def known_ids() -> frozenset[str]:
+    """The ids the simulator actually has, as it last told us.
+
+    An empty set means "we do not know" -- the simulator is down, or it did not
+    answer in time. It is not the same as "it has nothing", but the two lead
+    to the same thing on the page: no link.
+    """
+    now = time.monotonic()
+    with _known_lock:
+        hit = _known_cache.get("ids")
+        if hit is not None and now - _known_cache["at"] < KNOWN_TTL_S:
+            return hit
+
+    ids = frozenset(policy_ids(timeout=KNOWN_TIMEOUT_S))
+
+    with _known_lock:
+        _known_cache["ids"] = ids
+        _known_cache["at"] = time.monotonic()
+    return ids
+
+
+def knows(policy_id_value: str) -> bool:
+    """Whether the simulator has this id -- and so whether a link to it opens."""
+    if not policy_id_value:
+        return False
+    return policy_id_value in known_ids()
+
+
+def forget_known() -> None:
+    """Drop the cached answer, so the next question goes to the simulator again."""
+    with _known_lock:
+        _known_cache["ids"] = frozenset()
+        _known_cache["at"] = 0.0
 
 
 # --------------------------------------------------------------------------- the live stream

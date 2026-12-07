@@ -136,6 +136,9 @@ templates.env.globals["HF_TAG"] = HF_TAG
 templates.env.globals["PERIOD_RESOLUTION"] = PERIOD_RESOLUTION
 templates.env.globals["END_PHASE"] = END_PHASE
 templates.env.globals["sim_task_url"] = sim.task_url
+# A link to a render the simulator does not have opens an error page, so the
+# board asks it first. See app/sim.py.
+templates.env.globals["sim_knows"] = sim.knows
 
 # `**bold**` and `` `code` `` in the prose that comes from app/policy.py. The
 # filter escapes everything else, so it is safe on any string.

@@ -88,7 +88,10 @@
                     {% for other in others %}
                       <a class="task__community" href="{{ other.url }}" title="{{ other.owner }} 发布的同任务策略">社区已发布 · {{ other.owner }}</a>
                     {% endfor %}
-                  {% elif sim_enabled %}
+                  {% elif sim_enabled and sim_knows(t.task_id) %}
+                    {# Only a render the simulator actually has gets a link. It
+                       serves the published policies; a training task id is not
+                       one of them, and a link to it opens a JSON error page. #}
                     <a class="task__live" href="{{ sim_task_url(t.task_id) }}" target="_blank" rel="noopener">
                       先看看模拟
                     </a>

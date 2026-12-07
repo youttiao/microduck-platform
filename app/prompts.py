@@ -339,15 +339,24 @@ DEV_PROMPT = """\
 | 地方 | 是什么 |
 |---|---|
 | `app/main.py` | 所有路由。每个页面都有一个 JSON 双胞胎（`/api/*`） |
-| `app/templates/` | Jinja2 模板。`base.html` 是骨架和页脚 |
+| `app/templates/` | Jinja2 模板。`base.html` 是骨架和页脚，`policy.html` 是策略页（最大的一页） |
 | `app/static/style.css` | 全部样式。**手写的，没有构建步骤，没有 npm** |
-| `app/static/app.js` | 全部 JS：筛选、复制按钮、视频悬停才播。百来行 |
+| `app/static/app.js` | 筛选、复制按钮、视频滚到屏内才播。两百来行 |
+| `app/static/replay-viewer.js` | 三维回放：把录制下来的位姿摆回机器人身上，能转、能拉、能拖时间轴 |
+| `app/static/replay/` | 三维回放的数据（位姿、网格、索引） |
+| `app/static/vendor/` | 第三方库（three.js）。别再引一份 |
+| `app/static/i.sh` | 一行安装脚本，站上的 `/i.sh` 就是它 |
 | `app/catalog.py` | 从 Hugging Face 发现策略、缓存、增量刷新 |
 | `app/policy.py` | **四类安装策略的模型 —— 动这个要当心，见第 4 节** |
 | `app/prompts.py` | 首页那三段 prompt 的正文 |
 | `app/db.py` | SQLite：策略元数据、任务板、目录缓存、鸭子、命令队列 |
 | `app/tasks.py` | 训练任务板，读 `TASKS.json` |
-| `app/sim.py` / `app/agent.py` | 模拟器那一半 / 鸭子端 agent 的协议 |
+| `app/sim.py` | 模拟器那一半（另一个服务，不在这个仓库里） |
+| `app/agent.py` | 鸭子端 agent 的协议 |
+| `app/hub.py` | 代取 Hub 的预览视频。**不是开放代理** —— 只服务目录里点名的那一个文件 |
+| `app/replays.py` | 三维回放的索引：这条策略有没有回放、文件在哪 |
+| `app/cli.py` | 管理用的命令行（`python -m app.cli …`） |
+| `app/config.py` | 全部环境变量。**仓库里没有密钥，都在这儿** |
 | `tools/` | 验收脚本，见第 3 节 |
 
 ## 2. 跑起来
@@ -370,13 +379,44 @@ python3 -m venv .venv
 
 ## 3. 改完要跑的东西
 
+`tools/` 下是回归脚本，**一个脚本管一件事**。改了什么就跑对应的：
+
 ```bash
 .venv/bin/python tools/test_install_args.py    # 四类装法、槽位、周期原样传
 .venv/bin/python tools/test_sim_coupling.py    # 相位把戏的相位窗口
 .venv/bin/python tools/test_agent_flow.py       # 鸭子端 agent 的协议（要本地起服务）
 ```
 
-三个都该是「失败 0 项」。改坏了就是改坏了，别改测试来迁就代码。
+这三个都该是「失败 0 项」。改坏了就是改坏了，别改测试来迁就代码。
+
+但**只跑这三个是不够的** —— 目录、任务板、地图、三维回放各有自己的脚本，
+漏掉一个就等于没测。全跑一遍：
+
+```bash
+for t in tools/test_*.py; do
+  .venv/bin/python "$t" >/tmp/$(basename "$t").log 2>&1
+  echo "$? $t"
+done
+```
+
+退出码：`0` 过，`1` 有断言没过，**`2` 是这台机器上跑不了**（缺 token、
+缺本地服务）。`2` 不算回归，但要去看它为什么是 2。
+
+改了哪儿，就重点看哪几个：
+
+| 你动了 | 至少要看这几个 |
+|---|---|
+| `app/policy.py`、安装计划 | `test_install_args.py` `test_install_lookup.py` `test_install_contract.py` `test_policy_addressing.py` |
+| `app/catalog.py`、目录页、翻页 | `test_catalogue_filters.py` `test_catalogue_paging.py` `test_catalogue_pager.py` |
+| `app/tasks.py`、任务板 | `test_task_card_dom.py` `test_task_period.py` `test_dynamic_task_count.py` `test_task_sim_links.py` |
+| 文案、说明书、prompt | `test_agent_map.py` `test_install_period_docs.py` `test_meta_tags.py` `test_sitemap.py` |
+| `app/hub.py`、模拟器 | `test_hub_proxy.py` `test_sim_coupling.py` |
+| 三维回放 | `test_replays.py` |
+| 舵机版本 | `test_servo_versions.py` |
+| HTTP 行为（HEAD、404、车主页） | `test_head_requests.py` `test_owner_page.py` |
+
+`tools/test_installer.sh` 另算 —— 它是 shell 脚本，要 bash，
+测的是 `i.sh` 自己。
 
 ## 4. 几条不能碰的线
 
@@ -429,7 +469,7 @@ python3 -m venv .venv
 - **一个人一件事**：一个分支一件事。**别两个人改同一个文件** ——
   尤其 `app/static/style.css` 和 `app/templates/index.html`。
   冲突了先说一声，别各改各的。
-- **提 PR 之前**：第 3 节那几个脚本跑一遍，浏览器里看过，
+- **提 PR 之前**：第 3 节那些脚本跑一遍，浏览器里看过，
   commit message 用中文写清楚**为什么**，不只是「改了什么」。
 - **部署**：push 到 `main` 会自动部署到服务器（GitHub Actions 里的那个 workflow），
   部署完自己看一眼 {SITE} 。**别直接 SSH 上去改服务器上的代码** ——
