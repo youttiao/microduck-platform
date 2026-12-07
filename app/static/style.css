@@ -844,6 +844,17 @@ pre,
   color: var(--yellow);
 }
 
+/* The robot reads this manifest as blank: the policy runs, but every field of
+   it is silently gone. It is drawn like the servo chip above -- it is a fact
+   the reader has to act on before installing, not a decoration -- but in the
+   warning colour, because the action it asks for is "do not install this". */
+.card__warn {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--orange);
+  border-radius: 4px;
+  color: var(--orange);
+}
+
 .card__foot {
   margin-top: 0.4rem;
   display: flex;

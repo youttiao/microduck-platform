@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -38,6 +39,10 @@ from app.main import app  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 I_SH = ROOT / "app" / "static" / "i.sh"
+
+# The marker on a catalogue card. Matched as a whole class name, not as a
+# substring -- "card__warn--gone" must not pass for it.
+CLASS_WARN = 'class="card__warn"'
 
 failed = 0
 
@@ -101,6 +106,44 @@ def test_the_prompt_says_so(client) -> None:
     show("说了非空就别装", "别装" in text)
     show("说了真机会把 manifest 读成空的",
          "读成空的" in text or "当成空的" in text)
+
+
+def test_the_catalogue_says_it_on_the_card(entries, client) -> None:
+    """The catalogue has to say it too, not only the policy page.
+
+    Ninety-nine of the policies in the catalogue have a manifest the robot
+    reads as blank. The policy page says so in a red box -- but the card in
+    the catalogue is what the reader chooses from, and a card that looks fine
+    gets installed.
+    """
+    print("3. 目录卡片上得标出来")
+    r = client.get("/")
+    show("目录页 -> 200", r.status_code == 200, f"got {r.status_code}")
+    html = r.text
+
+    # Each card is an <a class="card" href="/p/<slug>"> ... </a>.
+    parts = re.split(r'<a class="card" href="/p/([^"]+)"', html)
+    pairs = list(zip(parts[1::2], parts[2::2]))
+    show("目录页上有卡片", bool(pairs), f"{len(pairs)} 张")
+
+    by_slug = {e.slug: e for e in entries}
+    mismatched = []
+    for slug, body in pairs:
+        entry = by_slug.get(slug)
+        if entry is None:
+            continue
+        flagged = CLASS_WARN in body
+        if flagged != bool(entry.problems):
+            mismatched.append(
+                f"{slug}: 标了={flagged}，实际有问题={bool(entry.problems)}"
+            )
+    show("每张卡片的标记跟策略自己的 manifest 对得上", not mismatched,
+         "; ".join(mismatched[:3]))
+
+    flagged_count = sum(1 for _, body in pairs if CLASS_WARN in body)
+    show("页面上确实标出了有问题的那些", flagged_count > 0, f"{flagged_count} 张")
+    show("标记上写的是人话，不是代码",
+         "manifest 真机读不出来" in html)
 
 
 # --------------------------------------------------------------------------- i.sh
@@ -201,7 +244,7 @@ def _run_installer(shell: str, tmp: str, port: int) -> tuple[str, int]:
 
 
 def test_the_installer_says_it_out_loud() -> None:
-    print("3. i.sh 装之前得说 manifest 有问题")
+    print("4. i.sh 装之前得说 manifest 有问题")
     text = I_SH.read_text(encoding="utf-8")
     show("i.sh 读的是 manifest_problems 这个字段", "manifest_problems" in text)
     show("i.sh 里有 manifest_broken 这个判断", "manifest_broken" in text)
@@ -246,6 +289,7 @@ def main() -> int:
     client = TestClient(app)
     test_command_block_carries_the_problems(entries, client)
     test_the_prompt_says_so(client)
+    test_the_catalogue_says_it_on_the_card(entries, client)
     test_the_installer_says_it_out_loud()
 
     print()

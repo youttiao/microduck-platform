@@ -319,6 +319,20 @@
                 <span class="card__servo" title="这条策略是按 {{ SERVO_INFO[p.servos].full }} 训的">
                   {{ p.servo_label }}
                 </span>
+                {# The robot reads this manifest as blank -- the policy runs, but
+                   every field of it is silently gone. It is a fact about the
+                   installer, not about the policy, and it is the one that stops
+                   the duck from getting the policy somebody wanted. The policy
+                   page says which ones and why; the card has to say it too, or
+                   the reader finds out after the install. #}
+                {% if p.problems %}
+                  <span
+                    class="card__warn"
+                    title="真机会把整个 manifest 读成空的 —— 策略照跑，但每个字段都悄悄没了。装之前先看策略页。"
+                  >
+                    manifest 真机读不出来
+                  </span>
+                {% endif %}
                 {% if p.variants %}
                   <span class="card__variant">
                     另有 {{ p.variants|map(attribute='servo_label')|join(' / ') }} 版

@@ -231,7 +231,10 @@ def _start_live_rate_measurement() -> None:
 def _base_context(request: Request, **extra: Any) -> dict:
     context = {
         "request": request,
-        "nav": "catalogue",
+        # Which nav item is the current page. Empty means none of them is --
+        # the default, because a page that forgets to say where it lives is
+        # better off pointing at nothing than at the wrong thing.
+        "nav": "",
         "counts": tasks.counts(),
         "catalogue_status": catalog.catalogue_status(),
         "sim_enabled": sim.enabled(),
@@ -826,10 +829,14 @@ def policy_detail_by_repo(request: Request, owner: str, repo: str) -> HTMLRespon
 def _policy_page(request: Request, name: str) -> HTMLResponse:
     entry = _find_policy(name)
     if entry is None:
+        # No nav item is the current page here: this page is a dead end, and
+        # the nav highlighted "catalogue" would tell a reader -- and a screen
+        # reader -- that they were on the catalogue. They are not; they are on
+        # an address that does not exist.
         return templates.TemplateResponse(
             request,
             "notfound.html",
-            _base_context(request, nav="catalogue", name=name, code=404, what="没有这个策略"),
+            _base_context(request, nav="", name=name, code=404, what="没有这个策略"),
             status_code=404,
         )
     period = _period_for(entry)
@@ -1922,10 +1929,13 @@ async def owner_install(request: Request) -> Response:
 def not_found(request: Request, exc: Exception) -> Response:
     if request.url.path.startswith("/api/"):
         return Response('{"error": "not found"}', status_code=404, media_type="application/json")
+    # Nothing in the nav is the current page: this address does not exist, so
+    # highlighting one of the nav items would point the reader at a page they
+    # are not on.
     return templates.TemplateResponse(
         request,
         "notfound.html",
-        _base_context(request, nav="catalogue", code=404, what="没有这一页"),
+        _base_context(request, nav="", code=404, what="没有这一页"),
         status_code=404,
     )
 
