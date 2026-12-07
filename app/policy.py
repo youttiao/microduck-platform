@@ -61,6 +61,9 @@ PHASE_SLOT = "ground_pick"
 # The slot the daemon owns for posture policies: `robot do sitstand` plays it.
 POSTURE_SLOT = "sitstand"
 
+#: What a manifest says about its twist channels when they carry nothing.
+DEFAULT_TWIST_PROSE = "unused (zeros)"
+
 # The phase window. Hardcoded in the daemon; there is no config key for it.
 END_PHASE = 0.7
 
@@ -831,6 +834,16 @@ def build_plan(
             )
         plan.notes.append(f"装进 {slot} 槽之后，鸭子走路这件事就换成了这个策略。")
         plan.notes.append("槽位里的策略拿的是手柄的实时转向指令 —— 这是它和一次性技巧最大的区别。")
+        # A slot policy is fed [vx, vy, yaw], but not every policy reads those
+        # three numbers as a velocity: the flamingo's slots carry a posture flag
+        # and a stance side instead. The manifest says so; without it the reader
+        # has to work out that "推杆推上去" is what makes the duck lift a foot.
+        twist_prose = _text((manifest.get("command") or {}).get("twist"))
+        if twist_prose and twist_prose != DEFAULT_TWIST_PROSE:
+            plan.notes.append(
+                "**这三个槽对这条策略不是速度** —— manifest 里对它们的说明是："
+                f"「{twist_prose}」。"
+            )
         plan.notes.append("这个选择写在 robotd.toml 里，重启和升级都还在。")
         if slot == "walk":
             plan.notes.append("换掉的是官方走路策略。想换回来：sudo robotctl policy reset walk")
