@@ -54,7 +54,12 @@
                   <span class="task__class task__class--{{ t.klass|lower }}">{{ t.klass }}</span>
                   <span>{{ t.behaviour }}</span>
                   <span>约 {{ t.est_hours }}</span>
-                  {% if href %}<a class="task__live" href="{{ href }}">已上架</a>{% endif %}
+                  {# The card itself is already a link to this policy, so the badge
+                     is only a label. An <a> inside an <a> is invalid HTML and the
+                     browser answers it by closing the outer one -- which used to
+                     cut the card in half and leave the rest of it loose in the
+                     column. #}
+                  {% if href %}<span class="task__live">已上架</span>{% endif %}
                 </div>
                 {% set exact = periods.get(t.task_id) %}
                 {% if t.klass == 'C' and (exact or t.ground_pick_period_s) %}
@@ -76,7 +81,7 @@
                 <div class="task__cmd">{{ t.train_command }}</div>
                 <div class="task__meta">
                   {% if href %}
-                    <a class="task__live" href="{{ href }}">已上架</a>
+                    <span class="task__live">已上架</span>
                   {% elif others %}
                     {# Somebody else trained this task. Worth knowing, but it is not
                        ours and the card must not claim it as 已上架. #}
