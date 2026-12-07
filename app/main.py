@@ -1211,9 +1211,23 @@ def api_policy(name: str) -> Response:
     # The slug is the policy's address. The name is not: the catalogue has
     # names with spaces in them, and a link built from the name is not a link.
     payload["slug"] = entry.slug
+    # What the daemon would make of this manifest. Empty means it survives.
+    # Non-empty means the robot reads the whole file as blank -- the policy
+    # runs, but every field of it is silently gone. The install plan says so
+    # (install.json carries the same list); this shape has to say it too,
+    # because this is what i.sh reads, and what an agent gets when it only
+    # wants the commands.
+    payload["manifest_problems"] = entry.problems
+    # The manifest disagrees with itself about the install class. The class is
+    # still the site's call -- but the reader has to be told about it.
+    payload["class_mismatch"] = entry.class_mismatch
     # And the name is not unique either. Say who else goes by it.
+    # This stays the last key: the installer reads the answer by taking the
+    # tail from `same_name` on, and the shape of that tail is a promise.
     payload["same_name"] = _same_name_policies(entry)
     return payload
+
+
 
 
 @app.get("/api/policy")

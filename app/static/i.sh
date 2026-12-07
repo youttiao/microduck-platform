@@ -43,6 +43,7 @@ SLOT=""
 PERIOD=""
 API=""
 SAME_COUNT="0"
+MANIFEST_BROKEN="0"
 
 USER_CONFIG="${MICRODUCK_USER_CONFIG:-/var/lib/robot/robotd.toml}"
 BASE_CONFIG="/etc/robot/robotd.toml"
@@ -180,6 +181,25 @@ same_name_count() {
         | grep -o '"repo":[[:space:]]*"[^"]*"' \
         | wc -l \
         | tr -d ' '
+}
+
+# 这份 manifest 真机读不出来吗。答案是 1（有问题）或 0（没问题）。
+#
+# 站点的答案里 `manifest_problems` 装的是真机解码器读这份 manifest 会出的问题。
+# 非空 = 真机会把整个 manifest 读成空的 —— 策略照跑，但每个字段都悄悄没了。
+#
+# 只判断有没有，不数有几处：要数就得切开 JSON 里的那些句子，而句子将来也许会
+# 冒出引号，切错了就会报出一个错的数目。宁可不说个数，也不能说错。
+#
+# 字段不在答案里（老的站点）算没问题 —— 那样就不出声。
+manifest_broken() {
+    if printf '%s' "$1" \
+        | sed -n 's/.*"manifest_problems":[[:space:]]*\[\([^]]\{1,\}\)\].*/\1/p' \
+        | grep -q '[^[:space:]]'; then
+        printf '1'
+    else
+        printf '0'
+    fi
 }
 
 run() {
@@ -460,6 +480,9 @@ if [ -z "$REPO" ]; then
         # 策略）—— 策略页上写着「这个名字不唯一」并给出别的几条，给 agent 的
         # 说明书也让 agent 先问用户要哪一条。但人跑这个脚本的时候没有人问。
         SAME_COUNT="$(same_name_count "$API")"
+        # 这份 manifest 真机读不出来吗。真机会把整个文件读成空的 —— 策略照跑，
+        # 但每个字段都悄悄没了。装上去的可能不是你想装的那个东西。
+        MANIFEST_BROKEN="$(manifest_broken "$API")"
     fi
 fi
 
@@ -486,6 +509,19 @@ if [ -n "$SAME_COUNT" ] && [ "$SAME_COUNT" -gt 0 ]; then
     printf '⚠ 这个名字不唯一：目录里还有 %s 条策略也叫「%s」。\n' "$SAME_COUNT" "$POLICY_NAME"
     printf '  这次装的是 %s。要装其中另一条，用 --repo <仓库> --class A|B|C|S 明确指定。\n' "$REPO"
     printf '  那几条在策略页上列着：%s/p/%s\n' "$SITE" "$POLICY_SLUG"
+fi
+
+# 这份 manifest 真机读不出来。策略页上写着红框，install.json 里也有这份清单，
+# 但装策略的两条路都拿不到它 —— 于是脚本一声不吭就装上了。
+#
+# 这时候装上去的可能不是用户以为的那条策略：真机会把整个 manifest 当成空的，
+# 策略照跑，但每个字段都悄悄没了。
+if [ -n "$MANIFEST_BROKEN" ] && [ "$MANIFEST_BROKEN" -gt 0 ]; then
+    printf '\n'
+    printf '⚠ 这份 manifest 真机读不出来。\n'
+    printf '  真机会把整个 manifest 当成空的 —— 策略照跑，但每个字段都悄悄没了。\n'
+    printf '  装上去的可能不是你想装的那个东西。建议先别装。\n'
+    printf '  哪几处不对，策略页上写着：%s/p/%s\n' "$SITE" "$POLICY_SLUG"
 fi
 
 # --- 3. 社区策略开关 -------------------------------------------------------------
