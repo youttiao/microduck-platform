@@ -62,7 +62,9 @@ curl: (3) URL rejected: Malformed input to a URL function
 curl 的 `--get --data-urlencode`），你不用管转义。
 拿到 slug 之后也可以用路径形式 `/api/policy/<slug>/install.json` —— slug 是全站唯一的。
 
-`install.json` 是写给机器读的：
+`install.json` 是写给机器读的。**字段分两层**：`steps`、`same_name`、`safety`
+在顶层；`period_text`、`servos`、`variants`、`class` 在 `policy` 对象里 ——
+也就是 `install.json["policy"]["period_text"]`。
 
 | 字段 | 是什么 |
 |---|---|
@@ -75,7 +77,10 @@ curl 的 `--get --data-urlencode`），你不用管转义。
 | `variants` | 同一个动作、另一种舵机的版本。非空就说明鸭子上的舵机决定了装哪一条 |
 | `same_name` | 跟这条策略**同名**的别人家的策略（目录里名字不唯一时才有）。**非空就先问用户要哪一条**，别自己挑 |
 | `safety` | 安全提示，读它 |
-| `class` | A / B / C / S，下一节 |
+| `class` | A / B / C / S，**站点判定的安装类别**，下一节。**别自己从 manifest 推** |
+
+顶层的 `class_mismatch` 是 true，说明 manifest 自己前后不一致 —— 这时候听
+`class`，并且跟用户说一声。
 
 ## 2. 先弄清楚鸭子用的是哪种舵机
 

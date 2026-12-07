@@ -1163,6 +1163,12 @@ def api_policy_install(name: str) -> Response:
         "policy": {
             "name": plan.name,
             "repo": plan.repo,
+            # The install class: A / B / C / S. The catalogue and the command
+            # block both call this `class`, and so does the prompt an agent
+            # reads -- so it has to be here under that name. `install_class` is
+            # the older name for the same answer; it stays so that nothing
+            # breaks, but `class` is the one to read.
+            "class": plan.klass,
             "install_class": plan.klass,
             "install_class_label": plan.label,
             "slot": plan.slot,
