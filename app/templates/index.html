@@ -1,6 +1,9 @@
 {% extends "base.html" %}
-{% block title %}MicroDuck 策略库 —— 给小鸭换新动作{% endblock %}
-{% block description %}MicroDuck 策略库：{{ total_policies }} 条用强化学习训出来的小鸭策略，一次性技巧、步态、相位把戏都有，按一行命令装到真机上。{% endblock %}
+{# What this view of the catalogue calls itself. The app builds it, because
+   the filters and the page number live there; page one of the whole
+   catalogue keeps the name the site has always had. #}
+{% block title %}{{ head_title }}{% endblock %}
+{% block description %}{{ head_description }}{% endblock %}
 
 {% block content %}
 <section class="hero theme-dark">
@@ -282,8 +285,16 @@
                    actually on screen and pauses the rest. `preload="metadata"`
                    stays so the first frame is the thumbnail and the card still
                    shows its preview with JavaScript off. #}
-                <video src="/hf/{{ p.repo_id }}/resolve/main/{{ p.preview_url }}"
-                       muted loop playsinline preload="metadata"></video>
+                {% if p.preview_is_image %}
+                  {# A gif cannot be played by a <video>, and the card said the
+                     preview was broken about a file the browser could have
+                     shown. #}
+                  <img src="/hf/{{ p.repo_id }}/resolve/main/{{ p.preview_url }}"
+                       alt="{{ p.name }} 的预览" />
+                {% else %}
+                  <video src="/hf/{{ p.repo_id }}/resolve/main/{{ p.preview_url }}"
+                         muted loop playsinline preload="metadata"></video>
+                {% endif %}
               {% else %}
                 <span class="card__sticker">{% include "_duck.html" %}</span>
                 {# A bare sticker reads as decoration, and a card with no

@@ -548,6 +548,79 @@ def _pager(page: int, pages: int, filters: dict) -> list[dict]:
     return out
 
 
+def _catalogue_head(
+    filters: dict,
+    page: int,
+    pages: int,
+    shown: int,
+    matched: int,
+    total: int,
+    walks_options: list[tuple[str, str]],
+) -> tuple[str, str]:
+    """The title and the description of one view of the catalogue.
+
+    The catalogue is 28 pages long and every one of them used to carry the
+    same title and the same description, so a tab list, a bookmark list or a
+    link pasted into a chat could not tell them apart. The first page of the
+    whole catalogue keeps the name the site has always had -- that is the
+    page people bookmark -- and every other view says which slice of the
+    catalogue it is.
+
+    The canonical tag still points every view at `/`, because a filtered or a
+    paged view is a view of one page rather than a second page of it. So
+    this is for the reader, not for the crawler.
+    """
+    parts: list[str] = []
+    if filters.get("klass"):
+        klass = filters["klass"]
+        label = CLASS_INFO.get(klass, {}).get("label", klass)
+        parts.append(f"{klass} · {label}")
+    if filters.get("servo"):
+        servo = filters["servo"]
+        parts.append("舵机 " + SERVO_INFO.get(servo, {}).get("label", servo))
+    if filters.get("q"):
+        parts.append(f"搜「{filters['q']}」")
+    if filters.get("behaviour"):
+        parts.append(filters["behaviour"])
+    if filters.get("walks"):
+        for value, label in walks_options:
+            if value == filters["walks"]:
+                parts.append(label)
+                break
+    if filters.get("tagged"):
+        parts.append("打了标签")
+    if filters.get("ours"):
+        parts.append("本站已发布")
+
+    # Page one does not say "page one": a book does not put "page 1" on its
+    # first page either, and the first page of the catalogue is the one people
+    # bookmark.
+    page_text = f"第 {page} 页（共 {pages} 页）" if page > 1 else ""
+    where = " · ".join(part for part in (" · ".join(parts), page_text) if part)
+
+    if not where:
+        # The first page of the whole catalogue: the name the site has always
+        # had, and the blurb that goes with it.
+        return (
+            "MicroDuck 策略库 —— 给小鸭换新动作",
+            f"MicroDuck 策略库：{total} 条用强化学习训出来的小鸭策略，"
+            "一次性技巧、步态、相位把戏都有，按一行命令装到真机上。",
+        )
+
+    title = f"MicroDuck 策略库 · {where}"
+    if parts:
+        description = (
+            f"MicroDuck 策略库 · {where}：筛选后 {matched} 条用强化学习训出来的"
+            f"小鸭策略，本页 {shown} 条，按一行命令装到真机上。"
+        )
+    else:
+        description = (
+            f"MicroDuck 策略库 · {page_text}：本页 {shown} 条用强化学习训出来的"
+            f"小鸭策略（目录共 {total} 条），按一行命令装到真机上。"
+        )
+    return title, description
+
+
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request) -> HTMLResponse:
     everything = catalog.load_catalogue()
@@ -631,6 +704,19 @@ def index(request: Request) -> HTMLResponse:
     start = (page - 1) * PAGE_SIZE
     visible = entries[start : start + PAGE_SIZE]
 
+    # What this view of the catalogue calls itself. Every view used to carry
+    # the same title, so a tab list could not tell two pages of the catalogue
+    # apart.
+    head_title, head_description = _catalogue_head(
+        filters,
+        page=page,
+        pages=pages,
+        shown=len(visible),
+        matched=len(entries),
+        total=len(everything),
+        walks_options=walks_options,
+    )
+
     # The number on a pill answers "how much is on the other side of this
     # click", so it has to be counted with every *other* filter applied. Read
     # off the whole catalogue instead, a search that matched three policies
@@ -674,6 +760,8 @@ def index(request: Request) -> HTMLResponse:
             request,
             nav="catalogue",
             policies=visible,
+            head_title=head_title,
+            head_description=head_description,
             replay_slugs=replays.slugs_with_replay(),
             behaviours=behaviours,
             walks_options=walks_options,

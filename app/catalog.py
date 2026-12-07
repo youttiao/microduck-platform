@@ -388,6 +388,16 @@ class PolicyEntry:
         return cached or ""
 
     @property
+    def preview_is_image(self) -> bool:
+        """Whether this policy's preview is a picture rather than a movie.
+
+        A gif is a preview the daemon accepts, so the site has to be able to
+        show it: put it in a `<video>` and the browser gives up and the page
+        says the preview is broken, about a file that was never broken.
+        """
+        return is_image_preview(self.preview_url)
+
+    @property
     def tagged(self) -> bool:
         return HF_TAG in (self.meta.get("_tags") or []) or HF_TAG in (
             self.meta.get("_front_matter_tags") or []
@@ -667,6 +677,18 @@ def resolve_preview(files: list[str] | None = None) -> str | None:
     if gifs:
         return sorted(gifs)[0]
     return None
+
+
+def is_image_preview(url: str) -> bool:
+    """Whether a preview path is a picture rather than a movie.
+
+    The daemon's own convention lets a repo ship a gif as its preview -- "any
+    gif" is the last step of its resolution order -- so a gif IS a preview.
+    A `<video>` element cannot play one, so the templates have to know which
+    kind of thing they are holding. Without this the site said "this preview
+    will not open" about a file the browser could have shown.
+    """
+    return bool(url) and url.lower().endswith(GIF_SUFFIXES)
 
 
 def _fetch_policy(repo: Repo, client: httpx.Client) -> tuple[Repo, dict | None, str | None]:

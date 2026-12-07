@@ -202,9 +202,20 @@
            box with no explanation. So the site asks the simulator first and
            says something honest when the answer is no. #}
         {% if policy.preview_url %}
-          <video class="video" src="/hf/{{ policy.repo_id }}/resolve/main/{{ policy.preview_url }}"
-                 muted loop autoplay playsinline controls preload="metadata"></video>
-          <p class="video__note">跟着策略一起发上来的预览视频，<strong>不是真机</strong>。</p>
+          {% if policy.preview_is_image %}
+            {# A gif is a preview too -- the daemon's own convention ends with
+               "any gif" -- but a <video> element cannot play one. It used to
+               say "this preview will not open" about a file the browser could
+               have shown, which is worse than not having a preview at all:
+               the reader is told the policy is broken when it is not. #}
+            <img class="video" src="/hf/{{ policy.repo_id }}/resolve/main/{{ policy.preview_url }}"
+                 alt="{{ policy.name }} 的预览" />
+            <p class="video__note">跟着策略一起发上来的预览图，<strong>不是真机</strong>。</p>
+          {% else %}
+            <video class="video" src="/hf/{{ policy.repo_id }}/resolve/main/{{ policy.preview_url }}"
+                   muted loop autoplay playsinline controls preload="metadata"></video>
+            <p class="video__note">跟着策略一起发上来的预览视频，<strong>不是真机</strong>。</p>
+          {% endif %}
         {% elif sim_render_url %}
           <video class="video" src="{{ sim_render_url }}"
                  muted loop autoplay playsinline controls preload="metadata"></video>
