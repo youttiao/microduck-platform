@@ -10,7 +10,7 @@ it. That is why three things are here:
 * every page has a JSON twin under `/api/`, with the install plan shaped for
   execution rather than for display (argv arrays, preconditions, success
   checks, what failure looks like);
-* the two prompts we hand out are served as plain markdown at stable URLs, so
+* the three prompts we hand out are served as plain markdown at stable URLs, so
   an agent can fetch one instead of scraping a page;
 * `llms.txt` and `robots.txt` say what the site is and where the interesting
   parts are.
@@ -34,6 +34,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Res
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import markupsafe
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import agent, catalog, db, hub, prompts, replays, sim, tasks
 from .config import (
@@ -67,6 +68,44 @@ TEMPLATE_DIR = BASE_DIR / "app" / "templates"
 
 app = FastAPI(title="MicroDuck 策略库", docs_url=None, redoc_url=None)
 templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
+
+
+class _HeadIsGet:
+    """Answer a HEAD request like the GET it stands for -- minus the body.
+
+    FastAPI registers exactly the methods a route declares: an `@app.get`
+    route does not answer HEAD (Starlette's own routes do). So every page
+    here used to answer 405 to HEAD -- and HEAD is what a link checker, a
+    crawler or an uptime monitor sends when it asks "is this URL alive?".
+    The static files under /assets answered 200 all along, so the same site
+    said two different things about itself depending on the URL.
+
+    HTTP says HEAD is GET without the body (RFC 9110, 9.3.2). So: run the
+    GET, keep the headers -- content-length included, because that is what
+    the GET would have sent -- and drop the body on the way out. Starlette's
+    file responses already drop it; the plain Response does not.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["method"].upper() != "HEAD":
+            await self.app(scope, receive, send)
+            return
+
+        # Route it as a GET, or the router does not find the route at all.
+        scope = {**scope, "method": "GET"}
+
+        async def send_without_body(message: Message) -> None:
+            if message["type"] == "http.response.body":
+                message = {**message, "body": b""}
+            await send(message)
+
+        await self.app(scope, receive, send_without_body)
+
+
+app.add_middleware(_HeadIsGet)
 
 
 def _hash(path: Path) -> str:
@@ -768,7 +807,7 @@ def prompt_markdown(key: str) -> Response:
 
 @app.get("/api/prompts")
 def api_prompts() -> dict:
-    """Both prompts, as JSON, for an agent that would rather not fetch markdown."""
+    """The prompts, as JSON, for an agent that would rather not fetch markdown."""
     return {
         "site": SITE_ORIGIN,
         "prompts": [
