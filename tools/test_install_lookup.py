@@ -215,6 +215,18 @@ class StubSite(BaseHTTPRequestHandler):
             "warnings": [],
             "block": "",
             "site": "https://microduck.20231114.xyz",
+            # The other policies that go by this name -- last, the way the site
+            # sends it. Every one of them has a name, a slug and a repo of its
+            # own, and those keys are the ones the installer reads.
+            "same_name": [
+                {
+                    "name": "Amour Impossible",
+                    "slug": "amour-impossible-final",
+                    "repo": "someone-else/microduck-amour-impossible",
+                    "owner": "someone-else",
+                    "url": "https://microduck.20231114.xyz/p/amour-impossible-final",
+                },
+            ],
         }
         body = json.dumps(payload).encode("utf-8")
         self.send_response(200)
@@ -306,6 +318,17 @@ def test_installer_end_to_end() -> None:
          "/p/amour-impossible" in out and "/p/Kick (right foot)" not in out,
          out.strip().splitlines()[-1][:120] if out.strip() else "")
 
+    # The name is shared with somebody else's policy, and the plan says so in
+    # `same_name` -- a list of objects that carry a slug and a repo of their
+    # own. The installer reads the plan with sed, and sed used to be greedy:
+    # it took the LAST "repo" in the document, which is the other person's.
+    # The robot then loaded a stranger's policy, and the script never said so.
+    show("装的是站点的那个仓库，不是同名的别人的",
+         "someone-else/microduck-amour-impossible" not in out,
+         "装成了别人家的仓库" if "someone-else/microduck-amour-impossible" in out else "")
+    show("最后那个链接不是同名的别人的",
+         "/p/amour-impossible-final" not in out)
+
 
 def test_the_plan_says_who_else_shares_the_name(entries, client) -> None:
     """A plan fetched by name has to say that the name was ambiguous.
@@ -345,6 +368,19 @@ def test_the_plan_says_who_else_shares_the_name(entries, client) -> None:
              f"{sorted(listed)} vs {sorted(expected)}")
         show("每一条都带自己的地址和仓库",
              all(other.get("url") and other.get("repo") for other in (same or [])))
+
+        # The installer reads this answer with sed, and sed matches from the
+        # left. So the top-level "repo" and "slug" have to come BEFORE the
+        # ones inside `same_name` -- otherwise "take the first match" reads
+        # somebody else's policy. The plan puts them last, on purpose.
+        text = r.text
+        for key in ("repo", "slug"):
+            value = r.json().get(key)
+            at = text.find(f'"{key}":')
+            want = text.find(f'"{key}":"{value}"')
+            show(f'答案里第一个 "{key}" 就是顶层那个',
+                 at >= 0 and at == want,
+                 f"第一个在 {at}，顶层那个在 {want}")
 
     if entries:
         r = client.get(f"/api/policy/{entries[0].slug}/install.json")
