@@ -1412,6 +1412,9 @@ pre,
 }
 
 .prompt {
+  /* Each prompt card gets its own accent, so adding a fourth one is one
+     line here and nothing else. */
+  --accent: var(--yellow);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -1422,6 +1425,14 @@ pre,
   box-shadow: 6px 6px 0 #14141c;
 }
 
+.prompt:nth-child(2) {
+  --accent: var(--cyan);
+}
+
+.prompt:nth-child(3) {
+  --accent: var(--lavender);
+}
+
 .prompt__who {
   align-self: flex-start;
   font-family: var(--font-mono);
@@ -1429,13 +1440,9 @@ pre,
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #14141c;
-  background: var(--yellow);
+  background: var(--accent);
   border-radius: 999px;
   padding: 0.24rem 0.7rem;
-}
-
-.prompt:nth-child(2) .prompt__who {
-  background: var(--cyan);
 }
 
 .prompt__head h3 {
@@ -1463,7 +1470,7 @@ pre,
 
 .btn--copy {
   border: 2px solid #14141c;
-  background: var(--yellow);
+  background: var(--accent, var(--yellow));
   box-shadow: 4px 4px 0 #14141c;
   font-size: 0.92rem;
 }

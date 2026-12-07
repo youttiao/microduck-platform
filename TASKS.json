@@ -27,690 +27,637 @@
       "task_id": "Mjlab-Expressive-Cmu01T01PlaygroundJump-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 26.92s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 38.4571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 26.92,
-      "motion_period_s": 26.92,
+      "motion_period_s": 38.457,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 38.457,
-      "manifest_duration_s": 26.92,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 26.92
     },
     {
       "task_id": "Mjlab-Expressive-Cmu01T01PlaygroundJump-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 26.92s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 38.4571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 26.92,
-      "motion_period_s": 26.92,
+      "motion_period_s": 38.457,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 38.457,
-      "manifest_duration_s": 26.92,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 26.92
     },
     {
       "task_id": "Mjlab-Expressive-Cmu05T01Walk-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 13.4s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 19.1429s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 13.4,
-      "motion_period_s": 13.4,
+      "motion_period_s": 19.143,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 19.143,
-      "manifest_duration_s": 13.4,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 13.4
     },
     {
       "task_id": "Mjlab-Expressive-Cmu05T01Walk-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 13.4s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 19.1429s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 13.4,
-      "motion_period_s": 13.4,
+      "motion_period_s": 19.143,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 19.143,
-      "manifest_duration_s": 13.4,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 13.4
     },
     {
       "task_id": "Mjlab-Expressive-Cmu05T02DanceArms-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 25.2s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 36s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 25.2,
-      "motion_period_s": 25.2,
+      "motion_period_s": 36.0,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 36.0,
-      "manifest_duration_s": 25.2,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 25.2
     },
     {
       "task_id": "Mjlab-Expressive-Cmu05T02DanceArms-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 25.2s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 36s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 25.2,
-      "motion_period_s": 25.2,
+      "motion_period_s": 36.0,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 36.0,
-      "manifest_duration_s": 25.2,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 25.2
     },
     {
       "task_id": "Mjlab-Expressive-Cmu05T05DanceHighKick-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 20.52s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 29.3143s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 20.52,
-      "motion_period_s": 20.52,
+      "motion_period_s": 29.314,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 29.314,
-      "manifest_duration_s": 20.52,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 20.52
     },
     {
       "task_id": "Mjlab-Expressive-Cmu05T05DanceHighKick-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 20.52s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 29.3143s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 20.52,
-      "motion_period_s": 20.52,
+      "motion_period_s": 29.314,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 29.314,
-      "manifest_duration_s": 20.52,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 20.52
     },
     {
       "task_id": "Mjlab-Expressive-Cmu05T08DanceRondDeJambe-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 16.16s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 23.0857s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 16.16,
-      "motion_period_s": 16.16,
+      "motion_period_s": 23.086,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 23.086,
-      "manifest_duration_s": 16.16,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 16.16
     },
     {
       "task_id": "Mjlab-Expressive-Cmu05T08DanceRondDeJambe-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 16.16s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 23.0857s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 16.16,
-      "motion_period_s": 16.16,
+      "motion_period_s": 23.086,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 23.086,
-      "manifest_duration_s": 16.16,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 16.16
     },
     {
       "task_id": "Mjlab-Expressive-Cmu09T01Run-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3.3s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 4.71429s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.3,
-      "motion_period_s": 3.3,
+      "motion_period_s": 4.714,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 4.714,
-      "manifest_duration_s": 3.3,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.3
     },
     {
       "task_id": "Mjlab-Expressive-Cmu09T01Run-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3.3s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 4.71429s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.3,
-      "motion_period_s": 3.3,
+      "motion_period_s": 4.714,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 4.714,
-      "manifest_duration_s": 3.3,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.3
     },
     {
       "task_id": "Mjlab-Expressive-Cmu09T02Run-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 2.88s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 4.11429s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 2.88,
-      "motion_period_s": 2.88,
+      "motion_period_s": 4.114,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 4.114,
-      "manifest_duration_s": 2.88,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 2.88
     },
     {
       "task_id": "Mjlab-Expressive-Cmu09T02Run-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 2.88s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 4.11429s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 2.88,
-      "motion_period_s": 2.88,
+      "motion_period_s": 4.114,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 4.114,
-      "manifest_duration_s": 2.88,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 2.88
     },
     {
       "task_id": "Mjlab-Expressive-Cmu09T05Run-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3.18s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 4.54286s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.18,
-      "motion_period_s": 3.18,
+      "motion_period_s": 4.543,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 4.543,
-      "manifest_duration_s": 3.18,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.18
     },
     {
       "task_id": "Mjlab-Expressive-Cmu09T05Run-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3.18s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 4.54286s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.18,
-      "motion_period_s": 3.18,
+      "motion_period_s": 4.543,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 4.543,
-      "manifest_duration_s": 3.18,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.18
     },
     {
       "task_id": "Mjlab-Expressive-Cmu09T08Run-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 2.84s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 4.05714s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 2.84,
-      "motion_period_s": 2.84,
+      "motion_period_s": 4.057,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 4.057,
-      "manifest_duration_s": 2.84,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 2.84
     },
     {
       "task_id": "Mjlab-Expressive-Cmu09T08Run-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 2.84s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 4.05714s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 2.84,
-      "motion_period_s": 2.84,
+      "motion_period_s": 4.057,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 4.057,
-      "manifest_duration_s": 2.84,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 2.84
     },
     {
       "task_id": "Mjlab-Expressive-Cmu17T01AngryWalk-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 26.92s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 38.4571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 26.92,
-      "motion_period_s": 26.92,
+      "motion_period_s": 38.457,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 38.457,
-      "manifest_duration_s": 26.92,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 26.92
     },
     {
       "task_id": "Mjlab-Expressive-Cmu17T01AngryWalk-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 26.92s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 38.4571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 26.92,
-      "motion_period_s": 26.92,
+      "motion_period_s": 38.457,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 38.457,
-      "manifest_duration_s": 26.92,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 26.92
     },
     {
       "task_id": "Mjlab-Expressive-Cmu17T02AngryWalk-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 26.92s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 38.4571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 26.92,
-      "motion_period_s": 26.92,
+      "motion_period_s": 38.457,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 38.457,
-      "manifest_duration_s": 26.92,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 26.92
     },
     {
       "task_id": "Mjlab-Expressive-Cmu17T02AngryWalk-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 26.92s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 38.4571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 26.92,
-      "motion_period_s": 26.92,
+      "motion_period_s": 38.457,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 38.457,
-      "manifest_duration_s": 26.92,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 26.92
     },
     {
       "task_id": "Mjlab-Expressive-Cmu17T05Hobble-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 26.92s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 38.4571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 26.92,
-      "motion_period_s": 26.92,
+      "motion_period_s": 38.457,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 38.457,
-      "manifest_duration_s": 26.92,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 26.92
     },
     {
       "task_id": "Mjlab-Expressive-Cmu17T05Hobble-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 26.92s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 38.4571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 26.92,
-      "motion_period_s": 26.92,
+      "motion_period_s": 38.457,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 38.457,
-      "manifest_duration_s": 26.92,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 26.92
     },
     {
       "task_id": "Mjlab-Expressive-Cmu17T08HeavyWalk-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 26.92s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 38.4571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 26.92,
-      "motion_period_s": 26.92,
+      "motion_period_s": 38.457,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 38.457,
-      "manifest_duration_s": 26.92,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 26.92
     },
     {
       "task_id": "Mjlab-Expressive-Cmu17T08HeavyWalk-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 26.92s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 38.4571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 26.92,
-      "motion_period_s": 26.92,
+      "motion_period_s": 38.457,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 38.457,
-      "manifest_duration_s": 26.92,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 26.92
     },
     {
       "task_id": "Mjlab-Expressive-Cmu43T01Walk-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 9.42s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 13.4571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 9.42,
-      "motion_period_s": 9.42,
+      "motion_period_s": 13.457,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 13.457,
-      "manifest_duration_s": 9.42,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 9.42
     },
     {
       "task_id": "Mjlab-Expressive-Cmu43T01Walk-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 9.42s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 13.4571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 9.42,
-      "motion_period_s": 9.42,
+      "motion_period_s": 13.457,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 13.457,
-      "manifest_duration_s": 9.42,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 9.42
     },
     {
       "task_id": "Mjlab-Expressive-DemoSway-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 14.96s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 21.3714s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 14.96,
-      "motion_period_s": 14.96,
+      "motion_period_s": 21.371,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 21.371,
-      "manifest_duration_s": 14.96,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 14.96
     },
     {
       "task_id": "Mjlab-Expressive-DemoWalk-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 21.88s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 31.2571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 21.88,
-      "motion_period_s": 21.88,
+      "motion_period_s": 31.257,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 31.257,
-      "manifest_duration_s": 21.88,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 21.88
     },
     {
       "task_id": "Mjlab-Expressive-DemoWalk-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 21.88s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 31.2571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 21.88,
-      "motion_period_s": 21.88,
+      "motion_period_s": 31.257,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 31.257,
-      "manifest_duration_s": 21.88,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 21.88
     },
     {
       "task_id": "Mjlab-Expressive-Excited-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 4.28571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.0,
-      "motion_period_s": 3.0,
+      "motion_period_s": 4.286,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 4.286,
-      "manifest_duration_s": 3.0,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.0
     },
     {
       "task_id": "Mjlab-Expressive-Excited-R2-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 4.28571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.0,
-      "motion_period_s": 3.0,
+      "motion_period_s": 4.286,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 4.286,
-      "manifest_duration_s": 3.0,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.0
     },
     {
       "task_id": "Mjlab-Expressive-Giggle-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 2.5s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 3.57143s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 2.5,
-      "motion_period_s": 2.5,
+      "motion_period_s": 3.571,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 3.571,
-      "manifest_duration_s": 2.5,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 2.5
     },
     {
       "task_id": "Mjlab-Expressive-Giggle-R2-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 2.5s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 3.57143s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 2.5,
-      "motion_period_s": 2.5,
+      "motion_period_s": 3.571,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 3.571,
-      "manifest_duration_s": 2.5,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 2.5
     },
     {
       "task_id": "Mjlab-Expressive-Hmph-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3.5s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 5s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.5,
-      "motion_period_s": 3.5,
+      "motion_period_s": 5.0,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 5.0,
-      "manifest_duration_s": 3.5,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.5
     },
     {
       "task_id": "Mjlab-Expressive-Hmph-R2-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3.5s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 5s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.5,
-      "motion_period_s": 3.5,
+      "motion_period_s": 5.0,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 5.0,
-      "manifest_duration_s": 3.5,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.5
     },
     {
       "task_id": "Mjlab-Expressive-Proud-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 4.28571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.0,
-      "motion_period_s": 3.0,
+      "motion_period_s": 4.286,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 4.286,
-      "manifest_duration_s": 3.0,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.0
     },
     {
       "task_id": "Mjlab-Expressive-Proud-R2-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 4.28571s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.0,
-      "motion_period_s": 3.0,
+      "motion_period_s": 4.286,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 4.286,
-      "manifest_duration_s": 3.0,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.0
     },
     {
       "task_id": "Mjlab-Expressive-Sassy-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3.5s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 5s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.5,
-      "motion_period_s": 3.5,
+      "motion_period_s": 5.0,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 5.0,
-      "manifest_duration_s": 3.5,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.5
     },
     {
       "task_id": "Mjlab-Expressive-Sassy-R2-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3.5s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 5s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.5,
-      "motion_period_s": 3.5,
+      "motion_period_s": 5.0,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 5.0,
-      "manifest_duration_s": 3.5,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.5
     },
     {
       "task_id": "Mjlab-Expressive-Sassy-Scratch-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3.5s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 5s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.5,
-      "motion_period_s": 3.5,
+      "motion_period_s": 5.0,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 5.0,
-      "manifest_duration_s": 3.5,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.5
     },
     {
       "task_id": "Mjlab-Expressive-Shy-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3.5s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 5s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.5,
-      "motion_period_s": 3.5,
+      "motion_period_s": 5.0,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 5.0,
-      "manifest_duration_s": 3.5,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.5
     },
     {
       "task_id": "Mjlab-Expressive-Shy-R2-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 3.5s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 5s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 3.5,
-      "motion_period_s": 3.5,
+      "motion_period_s": 5.0,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 5.0,
-      "manifest_duration_s": 3.5,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 3.5
     },
     {
       "task_id": "Mjlab-Expressive-SomaWalkForward-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 9.04s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 12.9143s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 9.04,
-      "motion_period_s": 9.04,
+      "motion_period_s": 12.914,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 12.914,
-      "manifest_duration_s": 9.04,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 9.04
     },
     {
       "task_id": "Mjlab-Expressive-SomaWalkForward-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 9.04s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 12.9143s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 9.04,
-      "motion_period_s": 9.04,
+      "motion_period_s": 12.914,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 12.914,
-      "manifest_duration_s": 9.04,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 9.04
     },
     {
       "task_id": "Mjlab-Expressive-Tremendous-70-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 18.25s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 26.0714s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 18.25,
-      "motion_period_s": 18.25,
+      "motion_period_s": 26.071,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 26.071,
-      "manifest_duration_s": 18.25,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 18.25
     },
     {
       "task_id": "Mjlab-Expressive-Tremendous-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 18.25s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 26.0714s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 18.25,
-      "motion_period_s": 18.25,
+      "motion_period_s": 26.071,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 26.071,
-      "manifest_duration_s": 18.25,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 18.25
     },
     {
       "task_id": "Mjlab-Expressive-Tremendous-V3-Bold-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 18.25s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 26.0714s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 18.25,
-      "motion_period_s": 18.25,
+      "motion_period_s": 26.071,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 26.071,
-      "manifest_duration_s": 18.25,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 18.25
     },
     {
       "task_id": "Mjlab-Expressive-Tremendous-V3-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 18.25s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 26.0714s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 18.25,
-      "motion_period_s": 18.25,
+      "motion_period_s": 26.071,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 26.071,
-      "manifest_duration_s": 18.25,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 18.25
     },
     {
       "task_id": "Mjlab-Expressive-Tremendous-V4-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 18.25s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 26.0714s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 18.25,
-      "motion_period_s": 18.25,
+      "motion_period_s": 26.071,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 26.071,
-      "manifest_duration_s": 18.25,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 18.25
     },
     {
       "task_id": "Mjlab-Expressive-TremendousSteps-Feet-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 18.25s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 26.0714s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 18.25,
-      "motion_period_s": 18.25,
+      "motion_period_s": 26.071,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 26.071,
-      "manifest_duration_s": 18.25,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 18.25
     },
     {
       "task_id": "Mjlab-Expressive-TremendousSteps-MicroDuck",
       "class": "C",
       "install_class": "policy load ground_pick",
-      "why": "phase-driven (period 18.25s) -> the daemon drives it in the ground_pick slot",
+      "why": "phase-driven (period 26.0714s) -> the daemon drives it in the ground_pick slot",
       "episode_length_s": 18.25,
-      "motion_period_s": 18.25,
+      "motion_period_s": 26.071,
       "train_iters": 1000,
       "train_envs": 4096,
       "ground_pick_period_s": 26.071,
-      "manifest_duration_s": 18.25,
-      "required_settle_from": 0.68
+      "manifest_duration_s": 18.25
     },
     {
       "task_id": "Mjlab-GroundGrasp-Flat-MicroDuck",
@@ -721,9 +668,8 @@
       "motion_period_s": 4.0,
       "train_iters": 1000,
       "train_envs": 4096,
-      "ground_pick_period_s": 5.714,
-      "manifest_duration_s": 4.0,
-      "required_settle_from": 0.68
+      "ground_pick_period_s": 4.0,
+      "manifest_duration_s": 2.8
     },
     {
       "task_id": "Mjlab-GroundGrasp-Flat-Objects-MicroDuck",
@@ -734,9 +680,8 @@
       "motion_period_s": 4.0,
       "train_iters": 1000,
       "train_envs": 4096,
-      "ground_pick_period_s": 5.714,
-      "manifest_duration_s": 4.0,
-      "required_settle_from": 0.68
+      "ground_pick_period_s": 4.0,
+      "manifest_duration_s": 2.8
     },
     {
       "task_id": "Mjlab-GroundGrasp-FromPick-MicroDuck",
@@ -747,9 +692,8 @@
       "motion_period_s": 4.0,
       "train_iters": 1000,
       "train_envs": 4096,
-      "ground_pick_period_s": 5.714,
-      "manifest_duration_s": 4.0,
-      "required_settle_from": 0.68
+      "ground_pick_period_s": 4.0,
+      "manifest_duration_s": 2.8
     },
     {
       "task_id": "Mjlab-GroundGrasp-FromPickPitch60-MicroDuck",
@@ -760,9 +704,8 @@
       "motion_period_s": 4.0,
       "train_iters": 1000,
       "train_envs": 4096,
-      "ground_pick_period_s": 5.714,
-      "manifest_duration_s": 4.0,
-      "required_settle_from": 0.68
+      "ground_pick_period_s": 4.0,
+      "manifest_duration_s": 2.8
     },
     {
       "task_id": "Mjlab-GroundGrasp-Tall-MicroDuck",
@@ -773,9 +716,8 @@
       "motion_period_s": 4.0,
       "train_iters": 1000,
       "train_envs": 4096,
-      "ground_pick_period_s": 5.714,
-      "manifest_duration_s": 4.0,
-      "required_settle_from": 0.68
+      "ground_pick_period_s": 4.0,
+      "manifest_duration_s": 2.8
     },
     {
       "task_id": "Mjlab-GroundPick-Flat-Backlash-MicroDuck",
@@ -786,9 +728,8 @@
       "motion_period_s": 4.0,
       "train_iters": 1000,
       "train_envs": 4096,
-      "ground_pick_period_s": 5.714,
-      "manifest_duration_s": 4.0,
-      "required_settle_from": 0.68
+      "ground_pick_period_s": 4.0,
+      "manifest_duration_s": 2.8
     },
     {
       "task_id": "Mjlab-GroundPick-Flat-MicroDuck",
@@ -799,9 +740,8 @@
       "motion_period_s": 4.0,
       "train_iters": 1000,
       "train_envs": 4096,
-      "ground_pick_period_s": 5.714,
-      "manifest_duration_s": 4.0,
-      "required_settle_from": 0.68
+      "ground_pick_period_s": 4.0,
+      "manifest_duration_s": 2.8
     },
     {
       "task_id": "Mjlab-GroundPick-Rough-Backlash-MicroDuck",
@@ -812,9 +752,8 @@
       "motion_period_s": 4.0,
       "train_iters": 1000,
       "train_envs": 4096,
-      "ground_pick_period_s": 5.714,
-      "manifest_duration_s": 4.0,
-      "required_settle_from": 0.68
+      "ground_pick_period_s": 4.0,
+      "manifest_duration_s": 2.8
     },
     {
       "task_id": "Mjlab-GroundPick-Rough-MicroDuck",
@@ -825,9 +764,8 @@
       "motion_period_s": 4.0,
       "train_iters": 1000,
       "train_envs": 4096,
-      "ground_pick_period_s": 5.714,
-      "manifest_duration_s": 4.0,
-      "required_settle_from": 0.68
+      "ground_pick_period_s": 4.0,
+      "manifest_duration_s": 2.8
     },
     {
       "task_id": "Mjlab-RollerCrouch-Flat-Backlash-MicroDuck",
@@ -838,9 +776,8 @@
       "motion_period_s": 5.0,
       "train_iters": 1000,
       "train_envs": 4096,
-      "ground_pick_period_s": 7.143,
-      "manifest_duration_s": 5.0,
-      "required_settle_from": 0.68
+      "ground_pick_period_s": 5.0,
+      "manifest_duration_s": 3.5
     },
     {
       "task_id": "Mjlab-RollerCrouch-Flat-MicroDuck",
@@ -851,9 +788,8 @@
       "motion_period_s": 5.0,
       "train_iters": 1000,
       "train_envs": 4096,
-      "ground_pick_period_s": 7.143,
-      "manifest_duration_s": 5.0,
-      "required_settle_from": 0.68
+      "ground_pick_period_s": 5.0,
+      "manifest_duration_s": 3.5
     },
     {
       "task_id": "Mjlab-RollerSlope-Flat-Backlash-MicroDuck",
@@ -948,9 +884,8 @@
       "motion_period_s": 4.0,
       "train_iters": 1000,
       "train_envs": 4096,
-      "ground_pick_period_s": 5.714,
-      "manifest_duration_s": 4.0,
-      "required_settle_from": 0.68
+      "ground_pick_period_s": 4.0,
+      "manifest_duration_s": 2.8
     },
     {
       "task_id": "Mjlab-StandUp-Flat-Backlash-MicroDuck",

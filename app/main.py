@@ -830,6 +830,8 @@ def llms_txt() -> str:
         "给鸭子主人的说明书，写清了四类策略怎么装、三条不能碰的硬规则。",
         f"- [训一条策略的 prompt]({SITE_ORIGIN}/prompts/train.md): "
         "给训练的人的说明书，从挑任务到发布上架。",
+        f"- [一起开发这个站的 prompt]({SITE_ORIGIN}/prompts/dev.md): "
+        "给一起做这个站的人的说明书：仓库在哪、代码怎么跑、哪些线不能碰、怎么提 PR。",
         f"- [策略目录（JSON）]({SITE_ORIGIN}/api/catalogue): "
         f"现在目录里有 {status['count']} 条策略。"
         "分页用 `limit` 和 `offset`；`limit=0`（或不传）表示不限，整份都给你。",

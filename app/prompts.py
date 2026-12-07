@@ -1,13 +1,14 @@
-"""The two prompts the site hands out.
+"""The prompts the site hands out.
 
-Both are meant to be pasted into an agent (Claude Code, or anything else that
+They are meant to be pasted into an agent (Claude Code, or anything else that
 can run shell commands). They are written as instructions *to the agent*, not
 as prose for a human reader — the human's job is to paste and step back.
 
 The site keeps the canonical copy here and serves it three ways:
 
-  · ``/prompts/install.md`` — raw markdown, stable URL, what an agent fetches
-  · ``/prompts/train.md``   — raw markdown, stable URL
+  · ``/prompts/install.md`` — for the person who owns a duck
+  · ``/prompts/train.md``   — for the person who trains policies
+  · ``/prompts/dev.md``     — for a colleague helping us build the site
   · the homepage cards     — the same text, with a one-click copy button
 
 ``{{SITE}}`` is replaced with the site's own origin at render time, and
@@ -21,6 +22,11 @@ from __future__ import annotations
 
 from . import tasks
 from .config import SITE_ORIGIN
+
+# The repository the site lives in. The development prompt has to name it:
+# that is how a colleague's agent finds the code, and how the two of them
+# start working in the same place instead of in two copies.
+REPO_URL = "https://github.com/youttiao/microduck-platform"
 
 # --------------------------------------------------------------------------- install
 
@@ -279,6 +285,143 @@ manifest 的类别和周期是多少、预览视频有没有。
 """
 
 
+# --------------------------------------------------------------------------- dev
+
+
+DEV_PROMPT = """\
+# 帮我们把这个站做得更好
+
+我要拉几个同事一起开发 MicroDuck 策略库：{SITE}
+
+**代码在 GitHub 上：`{REPO}`**
+（私有仓库，只有仓库主人能进。同事要先被加成 collaborator 才 clone 得动、
+才推得了分支 —— 主人加人的地方：仓库的 Settings → Collaborators。
+没权限的话，先跟主人说，别自己想办法绕过去。）
+
+下面这段是给你的说明书。假设你已经在这个仓库的检出目录里，
+手上有能改文件、能跑命令的终端。
+
+## 0. 这是个什么站
+
+给 MicroDuck 小鸭（25 cm 双足开源机器人）用的**策略目录**。
+每条策略是 MuJoCo 里用 PPO 训出来的 ONNX，装在真机上用 `robotctl` 一行命令装完。
+
+目录里现在有一千多条策略、一百多个发布者 —— 它是**从 Hugging Face 按标签扫出来的**，
+不是手工维护的。所以这个站的活儿主要是：怎么把这么一堆东西**让人看得懂、
+让 agent 抓得到**。网站本身是 FastAPI + Jinja2 + SQLite，没有前端构建步骤。
+
+## 1. 先摸清楚地形
+
+| 地方 | 是什么 |
+|---|---|
+| `app/main.py` | 所有路由。每个页面都有一个 JSON 双胞胎（`/api/*`） |
+| `app/templates/` | Jinja2 模板。`base.html` 是骨架和页脚 |
+| `app/static/style.css` | 全部样式。**手写的，没有构建步骤，没有 npm** |
+| `app/static/app.js` | 全部 JS：筛选、复制按钮、视频悬停才播。百来行 |
+| `app/catalog.py` | 从 Hugging Face 发现策略、缓存、增量刷新 |
+| `app/policy.py` | **四类安装策略的模型 —— 动这个要当心，见第 4 节** |
+| `app/prompts.py` | 首页那三段 prompt 的正文 |
+| `app/db.py` | SQLite：策略元数据、任务板、目录缓存、鸭子、命令队列 |
+| `app/tasks.py` | 训练任务板，读 `TASKS.json` |
+| `app/sim.py` / `app/agent.py` | 模拟器那一半 / 鸭子端 agent 的协议 |
+| `tools/` | 验收脚本，见第 3 节 |
+
+## 2. 跑起来
+
+```bash
+git clone {REPO}
+cd microduck-platform
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+
+.venv/bin/python tools/seed_fixtures.py        # 四条假策略，每一类一条
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8790
+```
+
+打开 http://127.0.0.1:8790/ 。**改完要在浏览器里看一眼**（截图或者快照），
+别只看代码就说好了。
+
+假数据里目录是空的。想看满目录的样子，去线上站，或者配上 `HF_TOKEN` 之后
+跑一次 `.venv/bin/python -m app.cli refresh-catalog`。
+
+## 3. 改完要跑的东西
+
+```bash
+.venv/bin/python tools/test_install_args.py    # 四类装法、槽位、周期原样传
+.venv/bin/python tools/test_sim_coupling.py    # 相位把戏的相位窗口
+.venv/bin/python tools/test_agent_flow.py       # 鸭子端 agent 的协议（要本地起服务）
+```
+
+三个都该是「失败 0 项」。改坏了就是改坏了，别改测试来迁就代码。
+
+## 4. 几条不能碰的线
+
+1. **相位周期。** `ground_pick_period` 真机上**零校验**。C 类策略的周期只能取
+   manifest 里 `command.period_s` 的**原样数字** —— 不许重算、不许四舍五入、
+   不许"看着差不多"。错了就是踉跄或者摔倒，而且从外面看不出来。
+2. **manifest 的读法。** 真机的解码器是 `serde_json::from_slice(...).unwrap_or_default()`：
+   一个字段类型不对，**整个 manifest 读成空的**，策略照跑但每个字段都悄悄没了。
+   站上每个 manifest 都过一遍 `validate_manifest()`，有问题的策略在自己页面上标红。
+   **改校验逻辑之前，先去看真机是怎么读的。**
+3. **四类装法。** A / B / C / S 的区别在于 `policy add` 会不会拒收 ——
+   phase 和 posture_flag 驱动的策略它一律不收。`app/policy.py` 是这个站的命门，
+   动它之前先把 `tools/test_install_args.py` 跑一遍。
+4. **配置层。** 用户层 `/var/lib/robot/robotd.toml` 写错一个键 → **整层被丢掉**，
+   机器人静默退回基础层；基础层 `/etc/robot/robotd.toml` 写错 → robotd 起不来。
+   站上提到这两个路径的地方都带着警告文案，**别把警告删了**。
+5. **别重启 robotd。** `systemctl restart robotd` 会断电机控制。
+   改完配置要 `robot.reloadPolicies`。
+6. **61 / 14 / 50 Hz。** 观测固定 61 维、动作固定 14 维、控制 50 Hz。
+   所有策略共享这一套，所以真机上走路 / 站立 / 把戏之间才能热切换。
+
+## 5. webui 的规矩
+
+这个站的视觉是**玩具工程车**：安全黄、粗描边、硬阴影（`box-shadow: 6px 6px 0`）、
+大圆角。改样式之前先读一遍 `app/static/style.css`。
+
+- **颜色有含义**，别乱用：
+  `--yellow` 是 A 类一次性技巧和主按钮，`--cyan` 是 B 类步态，
+  `--pink` 是 C 类相位把戏，`--lavender` 是 S 类官方槽位，
+  `--orange` 是警告，`--red` 是危险。
+- **深浅交替**：整页是 `theme-dark` / `theme-light` 交替的段落带。
+  深色带用 `--ink`，浅色带用 `--cream`。
+- **字体**：标题 `--font-display`，正文 `--font-body`，代码和数字 `--font-mono`。
+- **先找现成的零件**：`.card` `.btn` `.pill` `.code` `.copy` `.panel` `.callout`
+  `.badge` `.step` `.board` `.task` `.notice` `.empty` `.pager` `.prompts` `.prompt`。
+  **扩展它，不要另起一套。**
+- **中文优先**：界面文案是中文的，标点用中文标点。
+  技术词（agent、prompt、JSON、ONNX、manifest）保留英文。
+- **语气**：这个站是跟陌生人说话的，所以宁可写「还没标」「待补充」，也不要编。
+  **不知道就写不知道。**
+- **没有构建步骤**：不装 npm、不加框架、不上 Tailwind。要改样式就改 `style.css`。
+- **关掉 JS 也能用**：目录、详情、任务板、安装指引都必须能用。
+  JS 只做锦上添花（筛选不整页刷新、复制按钮、视频悬停才播）。
+- **缓存**：`asset('style.css')` 会算内容哈希加 `?v=`，所以改完 CSS 不用改版本号。
+
+## 6. 一起干的方式
+
+- **仓库**：`{REPO}`。仓库里有 `good first issue` 和 `help wanted` 两个标签 ——
+  挑一个，或者自己提一个。
+- **一个人一件事**：一个分支一件事。**别两个人改同一个文件** ——
+  尤其 `app/static/style.css` 和 `app/templates/index.html`。
+  冲突了先说一声，别各改各的。
+- **提 PR 之前**：第 3 节那几个脚本跑一遍，浏览器里看过，
+  commit message 用中文写清楚**为什么**，不只是「改了什么」。
+- **部署**：push 到 `main` 会自动部署到服务器（GitHub Actions 里的那个 workflow），
+  部署完自己看一眼 {SITE} 。**别直接 SSH 上去改服务器上的代码** ——
+  那里的文件是 CI 推的，下一次部署就没了。
+- **别碰密钥**：HF token 和车主口令只在服务器的环境变量里，仓库里一个都没有。
+  需要新配置项就走环境变量，别写死。
+
+## 7. 开始
+
+**先别动手。** 先读一遍 `app/main.py` 和 `app/templates/index.html`，
+然后跟我说你打算改哪儿、为什么 —— 或者先问我你想做哪一块。
+我点头了再改。
+
+一次改一小块。改完自己跑一遍、自己看一眼，然后告诉我改了什么、还剩什么没做。
+"""
+
 PROMPTS = {
     "install": {
         "title": "给我的鸭子装一个技能",
@@ -294,12 +437,26 @@ PROMPTS = {
         "path": "/prompts/train.md",
         "body": TRAIN_PROMPT,
     },
+    "dev": {
+        "title": "帮我们把这个站做得更好",
+        "who": "给一起开发的人",
+        "blurb": "仓库在哪、代码怎么跑、哪些线不能碰、怎么提 PR —— 写给一起干活的人的 agent。",
+        "path": "/prompts/dev.md",
+        "body": DEV_PROMPT,
+    },
 }
 
 
 def render(body: str) -> str:
-    """Fill in the site's own origin, and the board's current task count."""
+    """Fill in the site's own origin, the repository URL, and the task count.
+
+    A plain string replacement rather than ``str.format``: the prompts are
+    full of JSON braces, and those have to survive untouched.
+    """
     text = body.replace("{{SITE}}", SITE_ORIGIN.rstrip("/"))
+    # The dev prompt is written with single braces; the older two use double.
+    text = text.replace("{SITE}", SITE_ORIGIN.rstrip("/"))
+    text = text.replace("{REPO}", REPO_URL)
     if "{{TASK_COUNT}}" in text:
         # Read from the board rather than writing a number down: the board
         # grows, and a prompt that says the wrong number is worse than one
