@@ -1,5 +1,17 @@
 {
  "policies": {
+  "expressive-cmu01t01playgroundjump-hd1910": {
+   "file": "expressive-cmu01t01playgroundjump-hd1910.json",
+   "bin": "expressive-cmu01t01playgroundjump-hd1910.bin",
+   "scene": "walk",
+   "frames": 673,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 301504,
+   "fell_over": false,
+   "duration_s": 26.92,
+   "duck_time_s": 26.94
+  },
   "expressive-cmu01t01playgroundjump": {
    "file": "expressive-cmu01t01playgroundjump.json",
    "bin": "expressive-cmu01t01playgroundjump.bin",
@@ -48,6 +60,18 @@
    "duration_s": 3.18,
    "duck_time_s": 3.18
   },
+  "expressive-cmu43t01walk-hd1910": {
+   "file": "expressive-cmu43t01walk-hd1910.json",
+   "bin": "expressive-cmu43t01walk-hd1910.bin",
+   "scene": "walk",
+   "frames": 237,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 106176,
+   "fell_over": false,
+   "duration_s": 9.42,
+   "duck_time_s": 9.44
+  },
   "expressive-cmu43t01walk": {
    "file": "expressive-cmu43t01walk.json",
    "bin": "expressive-cmu43t01walk.bin",
@@ -59,6 +83,18 @@
    "fell_over": false,
    "duration_s": 9.42,
    "duck_time_s": 9.44
+  },
+  "expressive-demosway-hd1910": {
+   "file": "expressive-demosway-hd1910.json",
+   "bin": "expressive-demosway-hd1910.bin",
+   "scene": "walk",
+   "frames": 375,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 168000,
+   "fell_over": false,
+   "duration_s": 14.96,
+   "duck_time_s": 14.98
   },
   "expressive-demosway": {
    "file": "expressive-demosway.json",
@@ -95,6 +131,18 @@
    "fell_over": false,
    "duration_s": 18.25,
    "duck_time_s": 18.26
+  },
+  "flamingo-cycle-hard-hd1910": {
+   "file": "flamingo-cycle-hard-hd1910.json",
+   "bin": "flamingo-cycle-hard-hd1910.bin",
+   "scene": "walk",
+   "frames": 75,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 33600,
+   "fell_over": false,
+   "duration_s": 3.0,
+   "duck_time_s": 3.0
   },
   "flamingo-cycle-hard": {
    "file": "flamingo-cycle-hard.json",

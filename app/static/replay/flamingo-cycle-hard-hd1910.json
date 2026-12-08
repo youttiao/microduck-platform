@@ -1,0 +1,56 @@
+{
+ "slug": "flamingo-cycle-hard-hd1910",
+ "repo_id": "youttiao/microduck-flamingo-cycle-hd1910",
+ "name": "flamingo-cycle-hard-hd1910",
+ "klass": "B",
+ "scene": "walk",
+ "frames": 75,
+ "bodies": 16,
+ "hz": 25,
+ "camera": {
+  "offset": [
+   -0.0,
+   -0.738606,
+   0.130236
+  ],
+  "forward": [
+   0.0,
+   0.984808,
+   -0.173648
+  ],
+  "distance": 0.75,
+  "fovy": 45.0,
+  "lookat_z": 0.12,
+  "file": "flamingo-cycle-hard-hd1910.camera.bin",
+  "bytes": 900
+ },
+ "duration_s": 3.0,
+ "duck_time_s": 3.0,
+ "fell_over": false,
+ "fell_at_frame": null,
+ "min_up_z": 0.9997,
+ "min_trunk_z": 0.1064,
+ "handed_back": false,
+ "handed_back_at_phi": null,
+ "period_used_s": null,
+ "period_trained_s": null,
+ "motion_completes_at_phi": null,
+ "command": {
+  "twist": [
+   0.5,
+   0.0,
+   0.0
+  ],
+  "posture_flag": null,
+  "twist_is_default": true
+ },
+ "notes": [
+  "这个步态按默认的 0.50 m/s 前进指令预览 —— 步态策略需要一个指令，零速的话它只是站着。要换速度用 --twist。"
+ ],
+ "renderer_version": "2",
+ "renderer_commit": "dcf9f73",
+ "onnx_sha256": "d4a6f0a5c8420b830ceb75429bb0559f477099c84735d6f1ba86c79ddc9acabf",
+ "poseFile": "flamingo-cycle-hard-hd1910.bin",
+ "poseBytes": 33600,
+ "recorded": "2026-12-07T23:51:23Z"
+}
