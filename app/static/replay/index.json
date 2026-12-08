@@ -144,6 +144,18 @@
    "duration_s": 14.96,
    "duck_time_s": 14.98
   },
+  "expressive-excited-hd1910": {
+   "file": "expressive-excited-hd1910.json",
+   "bin": "expressive-excited-hd1910.bin",
+   "scene": "walk",
+   "frames": 75,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 33600,
+   "fell_over": false,
+   "duration_s": 3.0,
+   "duck_time_s": 3.0
+  },
   "expressive-hmph-r2-hd1910": {
    "file": "expressive-hmph-r2-hd1910.json",
    "bin": "expressive-hmph-r2-hd1910.bin",

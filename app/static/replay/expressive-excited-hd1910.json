@@ -1,0 +1,58 @@
+{
+ "slug": "expressive-excited-hd1910",
+ "repo_id": "youttiao/microduck-expressive-excited-hd1910",
+ "name": "expressive-excited-hd1910",
+ "klass": "C",
+ "scene": "walk",
+ "frames": 75,
+ "bodies": 16,
+ "hz": 25,
+ "camera": {
+  "offset": [
+   -0.0,
+   -0.738606,
+   0.130236
+  ],
+  "forward": [
+   0.0,
+   0.984808,
+   -0.173648
+  ],
+  "distance": 0.75,
+  "fovy": 45.0,
+  "lookat_z": 0.12,
+  "file": "expressive-excited-hd1910.camera.bin",
+  "bytes": 900
+ },
+ "duration_s": 3.0,
+ "duck_time_s": 3.0,
+ "fell_over": false,
+ "fell_at_frame": null,
+ "min_up_z": 0.9996,
+ "min_trunk_z": 0.1057,
+ "handed_back": true,
+ "handed_back_at_phi": 0.6953,
+ "period_used_s": 4.285714,
+ "period_trained_s": 4.285714285714286,
+ "motion_completes_at_phi": 0.7,
+ "command": {
+  "twist": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "posture_flag": null,
+  "twist_is_default": false
+ },
+ "notes": [
+  "动作在相位 0.70 播完，真机在 0.70 交还控制权 —— 对得上。",
+  "预览按周期 4.285714s 播放，也就是安装时要填进 robotd.toml 的那个数。",
+  "动作在相位 0.695 结束，机器人在 0.700 交还控制权。"
+ ],
+ "renderer_version": "2",
+ "renderer_commit": "bebc757",
+ "onnx_sha256": "aa74c519b5d635c25d54c0af2c8fa2039d84808cb0eba58c402f55b1fe293b37",
+ "poseFile": "expressive-excited-hd1910.bin",
+ "poseBytes": 33600,
+ "recorded": "2026-12-08T16:36:03Z"
+}
