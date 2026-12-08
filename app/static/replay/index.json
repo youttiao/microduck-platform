@@ -36,6 +36,18 @@
    "duration_s": 25.2,
    "duck_time_s": 25.22
   },
+  "expressive-cmu05t05dancehighkick-hd1910": {
+   "file": "expressive-cmu05t05dancehighkick-hd1910.json",
+   "bin": "expressive-cmu05t05dancehighkick-hd1910.bin",
+   "scene": "walk",
+   "frames": 513,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 229824,
+   "fell_over": false,
+   "duration_s": 20.52,
+   "duck_time_s": 20.54
+  },
   "expressive-cmu05t05dancehighkick": {
    "file": "expressive-cmu05t05dancehighkick.json",
    "bin": "expressive-cmu05t05dancehighkick.bin",
@@ -108,6 +120,18 @@
    "duration_s": 14.96,
    "duck_time_s": 14.98
   },
+  "expressive-hmph-r2-hd1910": {
+   "file": "expressive-hmph-r2-hd1910.json",
+   "bin": "expressive-hmph-r2-hd1910.bin",
+   "scene": "walk",
+   "frames": 87,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 38976,
+   "fell_over": false,
+   "duration_s": 3.5,
+   "duck_time_s": 3.5
+  },
   "expressive-hmph-r2": {
    "file": "expressive-hmph-r2.json",
    "bin": "expressive-hmph-r2.bin",
@@ -165,6 +189,18 @@
    "bodies": 16,
    "bytes": 31808,
    "fell_over": false,
+   "duration_s": 2.8,
+   "duck_time_s": 2.8
+  },
+  "spin-flat-hd1910": {
+   "file": "spin-flat-hd1910.json",
+   "bin": "spin-flat-hd1910.bin",
+   "scene": "walk",
+   "frames": 71,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 31808,
+   "fell_over": true,
    "duration_s": 2.8,
    "duck_time_s": 2.8
   },

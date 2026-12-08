@@ -1,0 +1,59 @@
+{
+ "slug": "spin-flat-hd1910",
+ "repo_id": "youttiao/microduck-spin-flat-hd1910",
+ "name": "spin-flat-hd1910",
+ "klass": "C",
+ "scene": "walk",
+ "frames": 71,
+ "bodies": 16,
+ "hz": 25,
+ "camera": {
+  "offset": [
+   -0.0,
+   -0.738606,
+   0.130236
+  ],
+  "forward": [
+   0.0,
+   0.984808,
+   -0.173648
+  ],
+  "distance": 0.75,
+  "fovy": 45.0,
+  "lookat_z": 0.12,
+  "file": "spin-flat-hd1910.camera.bin",
+  "bytes": 852
+ },
+ "duration_s": 2.8,
+ "duck_time_s": 2.8,
+ "fell_over": true,
+ "fell_at_frame": 26,
+ "min_up_z": -0.2495,
+ "min_trunk_z": 0.0342,
+ "handed_back": true,
+ "handed_back_at_phi": 0.695,
+ "period_used_s": 4.0,
+ "period_trained_s": 4.0,
+ "motion_completes_at_phi": 0.7,
+ "command": {
+  "twist": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "posture_flag": null,
+  "twist_is_default": false
+ },
+ "notes": [
+  "动作在相位 0.70 播完，真机在 0.70 交还控制权 —— 对得上。",
+  "预览按周期 4.000000s 播放，也就是安装时要填进 robotd.toml 的那个数。",
+  "这只鸭子摔倒了 —— 预览如实反映了训练结果，不是渲染出错。",
+  "动作在相位 0.695 结束，机器人在 0.700 交还控制权。"
+ ],
+ "renderer_version": "2",
+ "renderer_commit": "f4fe7fe",
+ "onnx_sha256": "63ee507f48ee369792123435381effd8e73c9c26583687ef3c2f5b6ec7df1844",
+ "poseFile": "spin-flat-hd1910.bin",
+ "poseBytes": 31808,
+ "recorded": "2026-12-08T04:03:59Z"
+}
