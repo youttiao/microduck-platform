@@ -11,7 +11,7 @@
   <div class="wrap wrap--bleed">
     <div class="hero__grid">
       <div>
-        <p class="eyebrow">25 cm · 14 个舵机 · 50 Hz · 强化学习</p>
+        <p class="eyebrow">25 cm · 14 个关节电机 · 50 Hz · 强化学习</p>
         <h1>
           给你的鸭子<br />
           换一副新腿
@@ -45,10 +45,10 @@
         {% endfor %}
       </div>
       <div class="corpus__key">
-        <span><span class="corpus__swatch" style="background: var(--yellow)"></span><b>{{ counts.A }}</b>一次性技巧</span>
-        <span><span class="corpus__swatch" style="background: var(--cyan)"></span><b>{{ counts.B }}</b>步态</span>
-        <span><span class="corpus__swatch" style="background: var(--pink)"></span><b>{{ counts.C }}</b>相位把戏</span>
-        <span><span class="corpus__swatch" style="background: var(--lavender)"></span><b>{{ counts.S }}</b>官方槽位</span>
+        <span><span class="corpus__swatch" style="background: var(--yellow)"></span><b>{{ counts.A }}</b>{{ CLASS_INFO['A'].tab }}</span>
+        <span><span class="corpus__swatch" style="background: var(--cyan)"></span><b>{{ counts.B }}</b>{{ CLASS_INFO['B'].tab }}</span>
+        <span><span class="corpus__swatch" style="background: var(--pink)"></span><b>{{ counts.C }}</b>{{ CLASS_INFO['C'].tab }}</span>
+        <span><span class="corpus__swatch" style="background: var(--lavender)"></span><b>{{ counts.S }}</b>{{ CLASS_INFO['S'].tab }}</span>
         <span class="muted">共 {{ counts.total }} 个可训练任务</span>
       </div>
     </div>
@@ -144,113 +144,117 @@
      offered, and which empty state the catalogue shows. #}
   {% set filtered = filters.q or filters.klass or filters.behaviour or filters.walks or filters.servo or filters.tagged or filters.ours or filters.stood %}
   <div class="wrap wrap--bleed filters__inner">
-    {# Row one is the install class -- what a policy *is* -- plus, at the far
-       end, the one filter this site exists for: the policies we trained and
-       published ourselves. #}
-    <div class="filters__row">
-      <a class="pill" href="{{ all_url }}" {% if not filters.klass %}aria-current="true"{% endif %}>全部 <span class="pill__n">{{ all_count }}</span></a>
+
+    {# Row one is the type of the move -- what a policy IS. It is a row of
+       tabs, not a row of pills: one line, swiped sideways on a phone, so the
+       whole thing costs a single gesture instead of five wrapped lines. #}
+    <div class="filters__tabs">
+      <a class="tab tab--all" href="{{ all_url }}" {% if not filters.klass %}aria-current="true"{% endif %}>
+        全部 <span class="tab__n">{{ all_count }}</span>
+      </a>
       {% for key, cls in [('A','a'), ('B','b'), ('C','c'), ('S','s')] %}
         <a
-          class="pill"
+          class="tab tab--{{ cls }}"
           href="{{ class_urls[key] }}"
           {% if filters.klass == key %}aria-current="true"{% endif %}
         >
-          <span class="pill__dot" style="background: var(--{{ cls }})"></span>{{ key }} · {{ CLASS_INFO[key].label }}{% if class_counts.get(key) %} <span class="pill__n">{{ class_counts[key] }}</span>{% endif %}
+          <span class="tab__dot"></span>{{ key }} · {{ CLASS_INFO[key].tab }}{% if class_counts.get(key) %} <span class="tab__n">{{ class_counts[key] }}</span>{% endif %}
         </a>
       {% endfor %}
 
       {# Ours: the policies this site trained and published. In a catalogue of a
          thousand strangers' repos they are the ones people come here for, and
-         without a filter they are buried at the bottom of the list. It sits at
-         the far end of the class row and is drawn apart from the tabs on
-         purpose: it is a filter, not a fifth install class. #}
+         without a filter they are buried at the bottom of the list. It is a
+         filter, not a fifth type of move, so it is drawn apart from the tabs
+         -- and it sits right after them, not at the far end of the window
+         (which on a phone left it stranded on a line of its own). #}
+      <span class="filters__sep" aria-hidden="true"></span>
       <a
-        class="pill pill--ours"
+        class="tab tab--ours"
         href="{{ ours_url }}"
         {% if filters.ours %}aria-current="true"{% endif %}
         title="本站自己训练并发布到 Hugging Face 的策略"
       >
-        <span class="pill__dot"></span>只看本站已发布 <span class="pill__n">{{ ours_count }}</span>
+        只看本站发布的 <span class="tab__n">{{ ours_count }}</span>
       </a>
     </div>
 
-    {# Which servo the weights were trained against. The duck's BODY is the same
-       for both, so everything else about a policy is unchanged -- but the plant
-       is not, and a policy trained against one servo is not the same policy on
-       a duck with the other one. A visitor whose duck has been re-fitted has to
-       be able to find the matching one without reading every page. #}
-    {% if servo_counts %}
-      <div class="filters__row filters__row--more">
-        <span class="filters__label">舵机</span>
-        <a class="pill" href="{{ all_servos_url }}" {% if not filters.servo %}aria-current="true"{% endif %}>
-          全部 <span class="pill__n">{{ servo_counts.values()|sum }}</span>
-        </a>
-        {% for s in SERVOS %}
-          {% if servo_counts.get(s) %}
-            <a
-              class="pill"
-              href="{{ servo_urls[s] }}"
-              {% if filters.servo == s %}aria-current="true"{% endif %}
-              title="按 {{ SERVO_INFO[s].full }} 训的策略"
-            >
-              {{ SERVO_INFO[s].label }} <span class="pill__n">{{ servo_counts[s] }}</span>
-            </a>
-          {% endif %}
-        {% endfor %}
+    {# Row two is everything else, in named groups. Which servo the weights
+       were trained against -- the duck's BODY is the same for both, so
+       everything else about a policy is unchanged -- but the plant is not, and
+       a policy trained against one servo is not the same policy on a duck with
+       the other one. A visitor whose duck has been re-fitted has to be able to
+       find the matching one without reading every page. #}
+    <div class="filters__groups">
+      {% if servo_counts %}
+        <div class="filters__group">
+          <span class="filters__label">关节电机</span>
+          <a class="chip" href="{{ all_servos_url }}" {% if not filters.servo %}aria-current="true"{% endif %}>
+            全部 <span class="chip__n">{{ servo_counts.values()|sum }}</span>
+          </a>
+          {% for s in SERVOS %}
+            {% if servo_counts.get(s) %}
+              <a
+                class="chip"
+                href="{{ servo_urls[s] }}"
+                {% if filters.servo == s %}aria-current="true"{% endif %}
+                title="按 {{ SERVO_INFO[s].full }} 训的策略"
+              >
+                {{ SERVO_INFO[s].label }} <span class="chip__n">{{ servo_counts[s] }}</span>
+              </a>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="filters__group">
+        <span class="filters__label">其他</span>
+
+        <a class="chip" href="{{ tagged_url }}" {% if filters.tagged %}aria-current="true"{% endif %}>只看有标签的</a>
+
+        {# We rendered these policies ourselves, so we know which of them stayed
+           upright. The filter is about our renders: a policy that topples in
+           the simulation is not one worth a training run, and finding the ones
+           that are is what this catalogue is for. #}
+        {% if stood_count or fell_count %}
+          <a class="chip" href="{{ stood_yes_url }}" {% if filters.stood == 'yes' %}aria-current="true"{% endif %}>仿真里站稳的 <span class="chip__n">{{ stood_count }}</span></a>
+          <a class="chip" href="{{ stood_no_url }}" {% if filters.stood == 'no' %}aria-current="true"{% endif %}>仿真里摔倒的 <span class="chip__n">{{ fell_count }}</span></a>
+        {% endif %}
+
+        {# `behaviour` is site-owned metadata (app.cli set-meta), and nobody has
+           filled it in for the community catalogue -- so the select usually has
+           nothing to offer. A control that can only say "全部" is worse than no
+           control: it looks like a filter and filters nothing. #}
+        {% if behaviours %}
+          <span class="chip chip--select {% if filters.behaviour %}chip--on{% endif %}">
+            <label for="f-behaviour">行为</label>
+            <select id="f-behaviour" data-filter="behaviour">
+              <option value="">全部</option>
+              {% for b in behaviours %}
+                <option value="{{ b }}" {% if filters.behaviour == b %}selected{% endif %}>{{ b }}</option>
+              {% endfor %}
+            </select>
+          </span>
+        {% endif %}
+
+        {# `walks` is site-owned metadata too, so the same rule applies: no
+           policy has it, no dropdown. #}
+        {% if walks_options %}
+          <span class="chip chip--select {% if filters.walks %}chip--on{% endif %}">
+            <label for="f-walks">走动</label>
+            <select id="f-walks" data-filter="walks">
+              <option value="">全部</option>
+              {% for value, label in walks_options %}
+                <option value="{{ value }}" {% if filters.walks == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </span>
+        {% endif %}
+
+        {% if filtered %}
+          <a class="filters__reset" href="/">清空筛选</a>
+        {% endif %}
       </div>
-    {% endif %}
-
-    {# Row two is the rest of the filters. It is a row of its own rather than
-       the tail of the first one because the two say different things -- and
-       because when they shared a line, this half wrapped onto a line of its
-       own, right aligned, and read as an afterthought. #}
-    <div class="filters__row filters__row--more">
-      <span class="filters__label">筛选</span>
-
-      <a class="pill" href="{{ tagged_url }}" {% if filters.tagged %}aria-current="true"{% endif %}>只看打了标签的</a>
-
-      {# We rendered these policies ourselves, so we know which of them stayed
-         upright. The filter is about our renders: a policy that topples in
-         the simulation is not one worth a training run, and finding the ones
-         that are is what this catalogue is for. #}
-      {% if stood_count or fell_count %}
-        <a class="pill" href="{{ stood_yes_url }}" {% if filters.stood == 'yes' %}aria-current="true"{% endif %}>站得住的 <span class="pill__n">{{ stood_count }}</span></a>
-        <a class="pill" href="{{ stood_no_url }}" {% if filters.stood == 'no' %}aria-current="true"{% endif %}>摔了的 <span class="pill__n">{{ fell_count }}</span></a>
-      {% endif %}
-
-      {# `behaviour` is site-owned metadata (app.cli set-meta), and nobody has
-         filled it in for the community catalogue -- so the select usually has
-         nothing to offer. A control that can only say "全部" is worse than no
-         control: it looks like a filter and filters nothing. #}
-      {% if behaviours %}
-        <span class="pill pill--select {% if filters.behaviour %}pill--on{% endif %}">
-          <label for="f-behaviour">行为</label>
-          <select id="f-behaviour" data-filter="behaviour">
-            <option value="">全部</option>
-            {% for b in behaviours %}
-              <option value="{{ b }}" {% if filters.behaviour == b %}selected{% endif %}>{{ b }}</option>
-            {% endfor %}
-          </select>
-        </span>
-      {% endif %}
-
-      {# `walks` is site-owned metadata too, so the same rule applies: no
-         policy has it, no dropdown. #}
-      {% if walks_options %}
-        <span class="pill pill--select {% if filters.walks %}pill--on{% endif %}">
-          <label for="f-walks">走动</label>
-          <select id="f-walks" data-filter="walks">
-            <option value="">全部</option>
-            {% for value, label in walks_options %}
-              <option value="{{ value }}" {% if filters.walks == value %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-          </select>
-        </span>
-      {% endif %}
-
-      {% if filtered %}
-        <a class="filters__reset" href="/">重置筛选</a>
-      {% endif %}
     </div>
   </div>
 </div>
@@ -349,7 +353,7 @@
             {% if filters.klass or filters.behaviour or filters.walks or filters.servo or filters.tagged or filters.ours or filters.stood %}
               在这套筛选条件里没有匹配的策略。搜索只认名字、作者、仓库名、说明和训练任务，
               换个词，或者 <a href="{{ clear_q_url }}">只清掉搜索词</a>，
-              或者 <a href="/">重置全部</a> 回到 {{ total_policies }} 条。
+              或者 <a href="/">清空全部筛选</a> 回到 {{ total_policies }} 条。
             {% else %}
               目录里 {{ total_policies }} 条策略，没有一条的名字、作者、仓库名、说明或训练任务
               里含这个词。换个词试试，或者 <a href="/">回到全部 {{ total_policies }} 条</a>。
@@ -359,7 +363,7 @@
           <h3>没有符合筛选条件的策略</h3>
           <p class="empty__lead">
             这套筛选条件下没有策略。换一个条件，或者
-            <a href="/">重置筛选</a> 回到全部 {{ total_policies }} 条。
+            <a href="/">清空筛选</a> 回到全部 {{ total_policies }} 条。
           </p>
         {% endif %}
       </div>
@@ -373,7 +377,7 @@
           这个目录不是手工维护的 —— 站点会扫 Hugging Face 上带
           {% for tag in catalogue_status.discover_tags %}<code>{{ tag }}</code> {% endfor %}
           标签的仓库（外加 {{ HF_OWNER }} 名下的），
-          读它们的 manifest，然后自己推出来该怎么装。
+          读它们的策略清单（<code>manifest.json</code>），然后自己推出来该怎么装。
           <strong>策略一发布就自己出现在这儿，不需要人工上架。</strong>
         </p>
 
@@ -403,7 +407,7 @@
             <p class="empty__note">
               没有机器人也能先看：上游有个
               <a href="https://huggingface.co/spaces/pollen-robotics/microduck-simulator" rel="noopener">官方模拟器</a>，
-              挑一个把戏，看鸭子做给你看。
+              挑一个动作，看鸭子做给你看。
             </p>
           </div>
         </div>
@@ -431,8 +435,9 @@
         <div class="step__n">02</div>
         <h3>复制一行命令</h3>
         <p>
-          一次性技巧是一条 <code>policy add</code>，步态是一条
-          <code>policy load</code>。相位把戏要多设一个周期 —— 下面每个策略页都写清楚了。
+          一次性的动作是一条 <code>policy add</code>，走路的动作是一条
+          <code>policy load</code>。原地循环的动作要多设一个动作周期 ——
+          下面每个策略页都写清楚了。
         </p>
       </div>
       <div class="step">

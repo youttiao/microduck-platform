@@ -21,10 +21,10 @@
         {% endfor %}
       </div>
       <div class="corpus__key">
-        <span><span class="corpus__swatch" style="background: var(--yellow)"></span><b>{{ counts.A }}</b>一次性技巧</span>
-        <span><span class="corpus__swatch" style="background: var(--cyan)"></span><b>{{ counts.B }}</b>步态</span>
-        <span><span class="corpus__swatch" style="background: var(--pink)"></span><b>{{ counts.C }}</b>相位把戏</span>
-        <span><span class="corpus__swatch" style="background: var(--lavender)"></span><b>{{ counts.S }}</b>官方槽位</span>
+        <span><span class="corpus__swatch" style="background: var(--yellow)"></span><b>{{ counts.A }}</b>{{ CLASS_INFO['A'].tab }}</span>
+        <span><span class="corpus__swatch" style="background: var(--cyan)"></span><b>{{ counts.B }}</b>{{ CLASS_INFO['B'].tab }}</span>
+        <span><span class="corpus__swatch" style="background: var(--pink)"></span><b>{{ counts.C }}</b>{{ CLASS_INFO['C'].tab }}</span>
+        <span><span class="corpus__swatch" style="background: var(--lavender)"></span><b>{{ counts.S }}</b>{{ CLASS_INFO['S'].tab }}</span>
       </div>
     </div>
   </div>
@@ -69,14 +69,14 @@
                     {% if exact %}
                       {# The manifest's own number. This is the one that goes into the
                          robot's config, and it is not the same as the estimate below. #}
-                      <span>相位周期 {{ exact }} 秒</span>
-                      <span class="muted">manifest 的 command.period_s，原样抄</span>
+                      <span>动作周期 {{ exact }} 秒</span>
+                      <span class="muted">清单里的 command.period_s，原样抄</span>
                     {% else %}
                       {# No manifest yet -- the task is not published. This number is
                          TASKS.json's, rounded to three decimals, so say so rather than
                          let it be read as the number to copy. #}
-                      <span>相位周期 ≈{{ t.ground_pick_period_s }} 秒</span>
-                      <span class="muted">估算值：发布后以策略页里 manifest 的 command.period_s 为准</span>
+                      <span>动作周期 ≈{{ t.ground_pick_period_s }} 秒</span>
+                      <span class="muted">估算值：发布后以策略页里清单的 command.period_s 为准</span>
                     {% endif %}
                   </div>
                 {% endif %}
@@ -145,7 +145,7 @@
         <div class="step__n">02</div>
         <h3>再正式训</h3>
         <p>
-          4096 个并行环境，1000 轮迭代。步态和带课程学习的任务要 4000 轮。
+          4096 个并行环境，1000 轮迭代。走路的动作和带课程学习的任务要 4000 轮。
           产物在 <code>logs\rsl_rl\</code> 下面。
         </p>
         <pre class="code" style="margin-top: 1rem"><code>.\train.ps1 train Mjlab-Expressive-Cmu43T01Walk-MicroDuck 4096 1000</code></pre>
@@ -154,7 +154,7 @@
         <div class="step__n">03</div>
         <h3>发布</h3>
         <p>
-          从 run 目录导出 ONNX（归一化必须烤进图），生成 schema 2 的 manifest，
+          从 run 目录导出 ONNX（归一化必须烤进图），生成 schema 2 的策略清单，
           推成一个 Hugging Face 仓库。
         </p>
         <pre class="code" style="margin-top: 1rem"><code>uv run publish --from-run-dir logs\rsl_rl\&lt;run&gt; \

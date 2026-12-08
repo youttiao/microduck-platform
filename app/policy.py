@@ -55,11 +55,29 @@ SLOTS = (
     "roulade",
 )
 
+#: What a visitor calls each slot. The robot knows them as `walk` / `sitstand`
+#: / `ground_pick`; a reader who has never opened a config file does not, and
+#: "槽位 ground_pick" says nothing about what the duck is about to do.
+SLOT_INFO: dict[str, dict[str, str]] = {
+    "walk": {"label": "走路", "note": "装着它，鸭子的走法就换了。"},
+    "stand": {"label": "站立", "note": "站着的时候由它接管。"},
+    "sitstand": {"label": "坐下和站起", "note": "坐下、站起都由它接管。"},
+    "ground_pick": {"label": "刨东西", "note": "低头在地上刨的一个动作。"},
+    "kick_left": {"label": "抬左脚", "note": "抬左脚的一个动作。"},
+    "kick_right": {"label": "抬右脚", "note": "抬右脚的一个动作。"},
+    "roulade": {"label": "翻个身", "note": "翻个身再站起来。"},
+}
+
 # The only slot the daemon drives a phase through.
 PHASE_SLOT = "ground_pick"
 
 # The slot the daemon owns for posture policies: `robot do sitstand` plays it.
 POSTURE_SLOT = "sitstand"
+
+#: The same two slots, named the way a visitor names them. The command still
+#: takes the raw slot name; the prose does not have to.
+PHASE_SLOT_LABEL = SLOT_INFO[PHASE_SLOT]["label"]
+POSTURE_SLOT_LABEL = SLOT_INFO[POSTURE_SLOT]["label"]
 
 #: What a manifest says about its twist channels when they carry nothing.
 DEFAULT_TWIST_PROSE = "unused (zeros)"
@@ -101,27 +119,35 @@ def render_markup(text: str) -> str:
 
 
 CLASS_INFO: dict[str, dict[str, str]] = {
+    # The label is what a visitor reads; the letter and the `form` are what
+    # the robot understands. The labels say what the move IS, not what kind
+    # of policy it is: somebody who has never heard of "phase tricks" can
+    # still tell that a "原地循环的动作" is one that repeats on the spot.
     "A": {
-        "label": "一次性技巧",
-        "short": "按一下跑一次",
+        "label": "一次性的动作",
+        "tab": "一次性的",
+        "short": "按一下做一次",
         "colour": "yellow",
         "form": "policy add",
     },
     "B": {
-        "label": "步态",
-        "short": "换一副新腿",
+        "label": "走路的动作",
+        "tab": "走路的",
+        "short": "换上就走路",
         "colour": "cyan",
         "form": "policy load",
     },
     "C": {
-        "label": "相位把戏",
-        "short": "要多配一步",
+        "label": "原地循环的动作",
+        "tab": "原地循环",
+        "short": "要设一个周期",
         "colour": "pink",
         "form": "policy load ground_pick",
     },
     "S": {
-        "label": "官方槽位",
-        "short": "占官方 sitstand 槽",
+        "label": "坐下和站起",
+        "tab": "坐下和站起",
+        "short": "占官方的坐站槽",
         "colour": "lavender",
         "form": "policy load sitstand",
     },
@@ -145,7 +171,7 @@ SERVO_INFO: dict[str, dict[str, str]] = {
     "xl330": {
         "label": "XL330",
         "full": "Dynamixel XL330",
-        "note": "鸭子出厂自带的舵机。",
+        "note": "鸭子出厂自带的关节电机。",
     },
     "hd1910": {
         "label": "HD-1910",
@@ -245,23 +271,24 @@ SAFETY_NOTE = (
 # because class C is the only class that touches the config at all.
 CONFIG_WARNINGS = (
     f"`{USER_CONFIG}` 是一个**层**。里面任何一项写错（类型不对、值越界），"
-    f"**整个层都会被丢掉**，机器人悄悄退回 `{BASE_CONFIG}`，健康状态变成 degraded。"
+    f"**整个层都会被丢掉**，机器人悄悄退回 `{BASE_CONFIG}`，健康状态变成 degraded"
+    f"（配置有问题时它就报这个）。"
     f"一个写错的键会把你设过的其它键一起扔掉。写不认识的键只是被忽略并给个警告 —— 那是安全的错法。",
     f"`{BASE_CONFIG}` 是底层。那里写错值是**致命的**：robotd 起不来，systemd 会反复拉它。"
     f"**永远不要往那里写。**",
-    "`ground_pick_period` **完全没有校验**。0 会让相位一格就停，动作等于没发生；"
-    "负数让 φ 永远到不了交还控制权的那一刻，**动作不会结束，鸭子会一直卡在那个姿势里**；"
-    "比训练时大很多，策略会收到它没见过的相位样本，表现为踉跄、跛行或者摔倒。",
+    "`ground_pick_period` **完全没有校验**。0 会让进度一格就停，动作等于没发生；"
+    "负数让进度永远到不了交还控制权的那一刻，**动作不会结束，鸭子会一直卡在那个姿势里**；"
+    "比训练时大很多，策略会收到训练时没出现过的节奏，表现为踉跄、跛行或者摔倒。",
 )
 
 # How the daemon resolves the period, in order. Worth saying out loud: on a
 # robot where nobody has set it, the official set's period applies to our trick
 # too, and our trick will be fed the wrong phase rate.
 PERIOD_RESOLUTION = (
-    "真机按这个顺序找周期：机器人自己的配置 → **已安装的官方集合**的 manifest → "
+    "真机按这个顺序找动作周期：机器人自己的配置 → **已安装的官方策略**里的清单 → "
     "4.0 秒（走路模式）或 3.0 秒（轮滑模式）。"
-    "所以在一台谁都没设过周期的机器上，官方的周期会套到我们的把戏上 —— "
-    "策略会收到跟训练时不一样的相位速度。"
+    "所以在一台谁都没设过周期的机器上，官方的周期会套到我们的动作上 —— "
+    "策略会收到跟训练时不一样的节奏。"
 )
 
 # The manual procedure for the one thing `i.sh` cannot always do for you.
@@ -464,7 +491,7 @@ def validate_manifest(manifest: dict) -> list[str]:
         # subsumes every other field check below -- there is nothing left to
         # check once the file is empty.
         problems.append(
-            "`command` 不是一个对象（是数组或者别的）—— 真机会把**整个** manifest 读成空的，"
+            "`command` 不是一个对象（是数组或者别的）—— 真机会把**整个**清单读成空的，"
             "策略照跑，但每个字段都悄悄没了。"
         )
         return problems
@@ -476,7 +503,7 @@ def validate_manifest(manifest: dict) -> list[str]:
         and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in idle)
     ):
         problems.append(
-            "`command.idle` 必须正好是三个数 —— 不是的话真机会把**整个** manifest 读成空的，"
+            "`command.idle` 必须正好是三个数 —— 不是的话真机会把**整个**清单读成空的，"
             "策略照跑，但每个字段都悄悄没了。"
         )
 
@@ -527,7 +554,7 @@ def servo_problem(manifest: dict) -> str | None:
         return None
     return (
         f"`robot.servos` 写的是 `{_text(stated)}` —— "
-        f"这只鸭子现在认的舵机只有 {' / '.join(SERVOS)}。"
+        f"这只鸭子现在认的关节电机只有 {' / '.join(SERVOS)}。"
     )
 
 
@@ -821,15 +848,15 @@ def build_plan(
         plan.steps = [
             Step(
                 n=1,
-                title="装成一个 skill",
+                title="装成一个独立动作",
                 cmd=["sudo", "robotctl", "policy", "add", policy_name, repo],
                 needs=["policy.allow_community = true"],
-                check="robotctl policy list 的技能表里出现这个名字",
+                check="robotctl policy list 的动作表里出现这个名字",
                 on_fail="如果它说 encoding 不是 constant，那说明这个策略不是一次性的 —— "
-                "真机会拒收标志位/相位驱动的策略。",
+                "真机会拒收靠标志位或进度驱动的策略。",
             )
         ]
-        plan.notes.append("装成一个 skill，和官方动作并存，不会覆盖走路策略。")
+        plan.notes.append("装成一个独立动作，和官方动作并存，不会覆盖走路策略。")
         plan.notes.append("X 键出厂是空的，可以直接绑上去。")
         if duration:
             plan.notes.append(f"动作时长约 {format_number(duration)} 秒，跑完自己回站姿。")
@@ -837,14 +864,15 @@ def build_plan(
     elif klass == "B":
         found_slot = _slot_of(manifest, slot_hint)
         slot = found_slot or "walk"
+        slot_label = SLOT_INFO.get(slot, {}).get("label", slot)
         plan.slot = slot
         plan.steps = [
             Step(
                 n=1,
-                title=f"装进 {slot} 槽",
+                title=f"装进{slot_label}槽（{slot}）",
                 cmd=["sudo", "robotctl", "policy", "load", slot, repo],
                 needs=["policy.allow_community = true"],
-                check=f"robotctl policy list 的 {slot} 槽指向这个仓库",
+                check=f"robotctl policy list 的{slot_label}槽（{slot}）指向这个仓库",
                 on_fail="装失败的话原来在跑的那个不会被顶掉 —— 加载失败时旧策略还在。",
             )
         ]
@@ -854,12 +882,12 @@ def build_plan(
             # be chosen -- but saying so beats pretending the manifest said
             # "walk".
             plan.notes.append(
-                "**这个策略没写自己属于哪个槽** —— manifest 里没有 `slot`，"
-                f"仓库上也没有 `microduck-slot:` 标签。默认装进 {slot} 槽（最常见的选择）。"
+                "**这个策略没写自己属于哪个槽** —— 清单里没有 `slot`，"
+                f"仓库上也没有 `microduck-slot:` 标签。默认装进{slot_label}槽（最常见的选择）。"
                 "如果它本来是别的槽，告诉我，改一下就行。"
             )
-        plan.notes.append(f"装进 {slot} 槽之后，鸭子走路这件事就换成了这个策略。")
-        plan.notes.append("槽位里的策略拿的是手柄的实时转向指令 —— 这是它和一次性技巧最大的区别。")
+        plan.notes.append(f"装进{slot_label}槽之后，鸭子走路这件事就换成了这个策略。")
+        plan.notes.append("槽里的策略拿的是手柄的实时转向指令 —— 这是它和一次性动作最大的区别。")
         # A slot policy is fed [vx, vy, yaw], but not every policy reads those
         # three numbers as a velocity: the flamingo's slots carry a posture flag
         # and a stance side instead. The manifest says so; without it the reader
@@ -867,7 +895,7 @@ def build_plan(
         twist_prose = _text((manifest.get("command") or {}).get("twist"))
         if twist_prose and twist_prose != DEFAULT_TWIST_PROSE:
             plan.notes.append(
-                "**这三个槽对这条策略不是速度** —— manifest 里对它们的说明是："
+                "**这三个槽对这条策略不是速度** —— 清单里对它们的说明是："
                 f"「{twist_prose}」。"
             )
         plan.notes.append("这个选择写在 robotd.toml 里，重启和升级都还在。")
@@ -902,26 +930,26 @@ def build_plan(
         plan.steps = [
             Step(
                 n=1,
-                title="装进 ground_pick 槽",
+                title=f"装进{PHASE_SLOT_LABEL}槽（{PHASE_SLOT}）",
                 cmd=["sudo", "robotctl", "policy", "load", PHASE_SLOT, repo],
                 needs=["policy.allow_community = true"],
-                check="robotctl policy list 的 ground_pick 槽指向这个仓库",
+                check=f"robotctl policy list 的{PHASE_SLOT_LABEL}槽（{PHASE_SLOT}）指向这个仓库",
                 on_fail="装失败的话原来在跑的那个不会被顶掉，周期也还没动 —— "
                 "机器人跟装之前一模一样。先别按触发键。",
             ),
             Step(
                 n=2,
-                title="设相位周期",
+                title="设动作周期",
                 cmd=["sudo", "robotctl", "configure"],
                 needs=[needs_period],
                 check=f"sudo robotctl configure --list --json 里 policy.ground_pick_period 是 {period_label}",
-                on_fail="周期没设对的话，动作会收到跟训练时不一样的相位速度："
+                on_fail="周期没设对的话，动作会跑在跟训练时不一样的节奏上："
                 "踉跄、跛行，或者摔倒。**一个看着能动但动得不对的鸭子，是失败，不是成功。**",
                 manual=MANUAL_CONFIGURE,
             ),
             Step(
                 n=3,
-                title="确认机器人没进 degraded",
+                title="确认机器人状态正常（不是 degraded）",
                 cmd=["robotctl", "health"],
                 needs=[],
                 check="health 不报 degraded",
@@ -929,8 +957,8 @@ def build_plan(
             ),
         ]
         plan.notes.append(
-            "相位由真机自己生成，周期得在机器人的配置里设 —— 策略的 manifest 里写了也不算数，"
-            "真机的解码器把那个字段丢掉了。"
+            "进度（0 到 1）由真机自己生成，动作周期得在机器人的配置里设 —— "
+            "策略的清单里写了也不算数，真机的解码器把那个字段丢掉了。"
         )
         plan.notes.append(
             "**周期在装完之后才设，这个顺序不是讲究，是有后果的。** "
@@ -942,10 +970,12 @@ def build_plan(
             "槽和周期在这一次重读里一起生效。"
         )
         plan.notes.append(
-            "**周期只能填策略 manifest 里 command.period_s 那一个数，不要自己编也不要改。**"
+            "**周期只能填策略清单里 command.period_s 那一个数，不要自己编也不要改。**"
         )
-        plan.notes.append("同一时间只能装一个相位把戏：ground_pick 槽只有一个，装新的会盖掉旧的。")
-        plan.notes.append("真机只把相位推到 0.7 就交还控制权，所以动作必须在相位的 70% 处收尾站好。")
+        plan.notes.append(
+            f"同一时间只能装一个原地循环的动作：{PHASE_SLOT_LABEL}槽只有一个，装新的会盖掉旧的。"
+        )
+        plan.notes.append("真机只把进度推到 0.7 就交还控制权，所以动作必须在进度的 70% 处收尾站好。")
         plan.warnings = list(CONFIG_WARNINGS)
 
     else:  # class S
@@ -953,15 +983,17 @@ def build_plan(
         plan.steps = [
             Step(
                 n=1,
-                title="装进 sitstand 槽",
+                title=f"装进{POSTURE_SLOT_LABEL}槽（{POSTURE_SLOT}）",
                 cmd=["sudo", "robotctl", "policy", "load", "sitstand", repo],
                 needs=["policy.allow_community = true"],
-                check="robotctl policy list 的 sitstand 槽指向这个仓库",
+                check=f"robotctl policy list 的{POSTURE_SLOT_LABEL}槽（{POSTURE_SLOT}）指向这个仓库",
                 on_fail="装失败的话原来在跑的那个不会被顶掉。",
             )
         ]
-        plan.notes.append("坐下/站起由真机翻标志位驱动，只能占官方的 sitstand 槽。")
-        plan.notes.append("它不能当一次性技巧装 —— policy add 会拒收标志位驱动的策略。")
+        plan.notes.append(
+            f"坐下和站起由真机自己翻标志位驱动，只能占官方的{POSTURE_SLOT_LABEL}槽（{POSTURE_SLOT}）。"
+        )
+        plan.notes.append("它不能当一次性动作装 —— policy add 会拒收靠标志位驱动的策略。")
 
     # How the thing gets triggered once it is installed. A skill runs when you
     # ask for it by name; a slot policy runs when the robot plays that slot,
@@ -977,7 +1009,7 @@ def build_plan(
     elif klass == "C":
         plan.trigger = "robotctl robot do ground_pick"
         plan.bind = "sudo robotctl pad bind b ground_pick"
-        plan.bind_note = "B 键出厂就绑着 ground_pick。"
+        plan.bind_note = f"B 键出厂就绑着{PHASE_SLOT_LABEL}。"
     else:
         plan.trigger = "robotctl robot do sit_toggle"
         plan.bind = "sudo robotctl pad bind a sit_toggle"
@@ -988,7 +1020,7 @@ def build_plan(
         plan.notes.append(f"绑键：{plan.bind}")
     servo_note = SERVO_INFO.get(plan.servos, {}).get("full", plan.servos)
     plan.notes.append(
-        f"这条策略是按 **{servo_note}** 训的 —— 鸭子上的舵机跟它不一样的话，"
+        f"这条策略是按 **{servo_note}** 训的 —— 鸭子上的关节电机跟它不一样的话，"
         f"装得上但跑出来的不是这个动作。"
     )
     return plan

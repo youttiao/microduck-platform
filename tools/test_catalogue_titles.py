@@ -102,7 +102,7 @@ def main() -> int:
             r = client.get("/?class=C")
             title = title_of(r.text)
             show("C 类视图的标题里有 C", "C" in title, title)
-            show("C 类视图的标题里有类别名", "相位把戏" in title, title)
+            show("C 类视图的标题里有类别名", "原地循环的动作" in title, title)
             show("C 类视图的标题跟首页不一样", title != home_title, title)
             views.append(("/?class=C", r.text))
 
@@ -114,7 +114,7 @@ def main() -> int:
 
         r = client.get("/?ours=1")
         title = title_of(r.text)
-        show("只看本站的视图的标题说得出", "本站已发布" in title, title)
+        show("只看本站的视图的标题说得出", "本站发布的" in title, title)
         views.append(("/?ours=1", r.text))
 
         print("4. 没有两个视图长得一样")

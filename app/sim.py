@@ -278,19 +278,19 @@ def phase_check(meta: dict | None) -> dict | None:
     completes = float(completes)
     if completes > end:
         text = (
-            f"动作要到相位 {format_number(completes)} 才播完，"
+            f"动作要到进度 {format_number(completes)} 才播完，"
             f"而真机在 {format_number(end)} 就交还控制权 —— **动作会被掐断。**"
         )
         fits = False
     elif completes < end:
         text = (
-            f"动作在相位 {format_number(completes)} 就播完了，"
+            f"动作在进度 {format_number(completes)} 就播完了，"
             f"真机 {format_number(end)} 才交还控制权 —— 对得上。"
         )
         fits = True
     else:
         text = (
-            f"动作正好在相位 {format_number(completes)} 播完，"
+            f"动作正好在进度 {format_number(completes)} 播完，"
             "真机在这时候交还控制权 —— 正好卡在交还点上。"
         )
         fits = True

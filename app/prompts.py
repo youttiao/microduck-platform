@@ -35,7 +35,7 @@ REPO_URL = "https://github.com/youttiao/microduck-platform"
 INSTALL_PROMPT = """\
 # 给 MicroDuck 装一条策略
 
-我有一台 MicroDuck 小鸭（25 cm、14 个舵机、50 Hz 控制）。
+我有一台 MicroDuck 小鸭（25 cm、14 个关节电机、50 Hz 控制）。
 我要给它装一条别人训好的策略。**鸭子现在放在支架上。**
 
 下面这段是给你的说明书。照着做，别自作主张。
@@ -79,9 +79,9 @@ curl 的 `--get --data-urlencode`），你不用管转义。
 | `steps[].needs` | 执行前必须成立的前置条件（比如 `policy.allow_community = true`） |
 | `steps[].check` | 怎么算成功 |
 | `steps[].on_fail` | 失败会长什么样 —— 先读它，别等失败了再猜 |
-| `period_text` | 相位类策略要写进机器人配置的那个周期。**原样抄，一个字符都别改** |
-| `servos` | 这条策略是**按哪种舵机训的**（`xl330` 或 `hd1910`）。见下一节 |
-| `variants` | 同一个动作、另一种舵机的版本。非空就说明鸭子上的舵机决定了装哪一条 |
+| `period_text` | 原地循环类策略要写进机器人配置的那个周期。**原样抄，一个字符都别改** |
+| `servos` | 这条策略是**按哪种关节电机训的**（`xl330` 或 `hd1910`）。见下一节 |
+| `variants` | 同一个动作、另一种电机的版本。非空就说明鸭子上的电机决定了装哪一条 |
 | `same_name` | 跟这条策略**同名**的别人家的策略（目录里名字不唯一时才有）。**非空就先问用户要哪一条**，别自己挑 |
 | `manifest_problems` | 真机读这份 manifest 会出什么问题。**非空就别装** —— 下一段说 |
 | `class_mismatch` | manifest 自己前后不一致时是 true —— 这时候听 `class`，并且跟用户说一声 |
@@ -97,36 +97,36 @@ curl 的 `--get --data-urlencode`），你不用管转义。
 顶层的 `class_mismatch` 是 true，说明 manifest 自己前后不一致 —— 这时候听
 `class`，并且跟用户说一声。
 
-## 2. 先弄清楚鸭子用的是哪种舵机
+## 2. 先弄清楚鸭子用的是哪种关节电机
 
-同一只鸭子可以装两套舵机：出厂的 **XL330**，或者换成 **飞特 Feetech HD-1910 M6**。
+同一只鸭子可以装两套关节电机：出厂的 **XL330**，或者换成 **飞特 Feetech HD-1910 M6**。
 鸭子的身体（几何、质量、61 维观测、14 维动作、50 Hz）两套完全一样，
 **但电机不一样** —— 固件刚度、电压下限、整套电机参数都不同。
 
-所以**策略是按其中一种舵机训的**。给另一种舵机装上去，
+所以**策略是按其中一种电机训的**。给另一种电机装上去，
 命令不会报错，策略也不会被拒 —— 它只是跑出另一个样子。
 装之前先对一下：
 
 1. 读 `install.json` 的 `servos` 字段；
-2. 跟鸭子上实际装的舵机比一比；
-3. 不一样的话，`variants` 里就是给鸭子那套舵机训的那一条 —— 装**那一条**。
+2. 跟鸭子上实际装的电机比一比；
+3. 不一样的话，`variants` 里就是给鸭子那套电机训的那一条 —— 装**那一条**。
 
-目录页也可以按舵机筛：`/?servo=xl330`、`/?servo=hd1910`。
+目录页也可以按电机筛：`/?servo=xl330`、`/?servo=hd1910`。
 目录 JSON（`/api/catalogue`）里每条都有 `servos` 和 `variants`。
 
 ## 3. 类别是 manifest 说了算，不是你觉得像哪类就哪类
 
 `manifest.json` 里的 `command.encoding` 和 `kind` 决定装法：
 
-| 类 | manifest 长什么样 | 装法 |
+| 类 | 策略清单长什么样 | 装法 |
 |---|---|---|
-| **A** 一次性技巧 | `kind: episodic` + `duration_s` + `encoding: constant` | `sudo robotctl policy add <名字> <仓库>`，再 `robotctl robot do <名字>` |
-| **B** 步态 | `kind: perpetual`（带 `slot`，或仓库有 `microduck-slot:` 标签） | `sudo robotctl policy load <槽位> <仓库>` |
-| **C** 相位把戏 | `kind: episodic` + `encoding: phase` | 先 `sudo robotctl policy load ground_pick <仓库>`，再设 `ground_pick_period` |
-| **S** 官方槽位 | `kind: scripted` + `encoding: posture_flag` | `sudo robotctl policy load sitstand <仓库>` |
+| **A** 一次性的动作 | `kind: episodic` + `duration_s` + `encoding: constant` | `sudo robotctl policy add <名字> <仓库>`，再 `robotctl robot do <名字>` |
+| **B** 走路的动作 | `kind: perpetual`（带 `slot`，或仓库有 `microduck-slot:` 标签） | `sudo robotctl policy load <槽位> <仓库>` |
+| **C** 原地循环的动作 | `kind: episodic` + `encoding: phase` | 先 `sudo robotctl policy load ground_pick <仓库>`，再设 `ground_pick_period` |
+| **S** 坐下和站起 | `kind: scripted` + `encoding: posture_flag` | `sudo robotctl policy load sitstand <仓库>` |
 
 **`policy add` 会拒收 phase 和 posture_flag** —— 那两类是机器人自己驱动相位/姿态标志的，
-硬塞成一次性技能，它拿到的是一条没训过的指令序列。
+硬塞成一次性动作，它拿到的是一条没训过的指令序列。
 
 ## 4. 四条硬规则（比装上更重要）
 
@@ -173,7 +173,7 @@ curl 的 `--get --data-urlencode`），你不用管转义。
 下面这两条是最少要自己跑的：
 
 ```
-robotctl policy list      # 技能表 / 槽位表里有它
+robotctl policy list      # 动作表 / 槽位表里有它
 robotctl health           # 不是 degraded
 ```
 
@@ -255,7 +255,7 @@ PyTorch cu128 wheel 自带 12.8，驱动覆盖得到。
 .\\train.ps1 train <TASK_ID> 4096 1000
 ```
 
-一次性技巧约 1000 轮 @ 4096 环境；步态和重度课程学习的任务要 4000–6000 轮。
+一次性的动作约 1000 轮 @ 4096 环境；走路的动作和重度课程学习的任务要 4000–6000 轮。
 产物在 `logs\\rsl_rl\\` 下面。
 
 **盯日志的时候盯住这一条：每一轮的 `Episode_Reward/<惩罚项>` 必须都 ≤ 0。**
@@ -288,11 +288,11 @@ schema 2 的 `manifest.json` 和 README。**已有的 `policy.onnx` 不会被覆
 
 | 类 | 参数 |
 |---|---|
-| A 一次性技巧 | `--kind episodic --duration-s <秒>` |
-| B 步态 | `--kind perpetual --slot walk` |
-| C 相位把戏 | `--kind episodic --encoding phase --period-s <秒>` |
+| A 一次性的动作 | `--kind episodic --duration-s <秒>` |
+| B 走路的动作 | `--kind perpetual --slot walk` |
+| C 原地循环的动作 | `--kind episodic --encoding phase --period-s <秒>` |
 
-**相位类有个坑**：相位窗口恒为 `[0, 0.7)`，动作必须在相位的 70% 处收尾站好。
+**原地循环的这几类有个坑**：真机给的进度窗口恒为 `[0, 0.7)`，动作必须在进度的 70% 处收尾站好。
 参考采样是按 `phi * motion.period / dt` 来的，所以动作时长 T 要在 `phi = T / period`
 处结束，于是 **`period = T / 0.7`**，manifest 的 `duration_s = T`。
 `scripts/phase_recipe.py` 会把这套算给你 —— **用它算，别手算**。
@@ -412,7 +412,7 @@ python3 -m venv .venv
 
 ```bash
 .venv/bin/python tools/test_install_args.py    # 四类装法、槽位、周期原样传
-.venv/bin/python tools/test_sim_coupling.py    # 相位把戏的相位窗口
+.venv/bin/python tools/test_sim_coupling.py    # 原地循环动作的进度窗口
 .venv/bin/python tools/test_agent_flow.py       # 鸭子端 agent 的协议（要本地起服务）
 ```
 
@@ -443,7 +443,7 @@ done
 | `app/hub.py`、模拟器 | `test_hub_proxy.py` `test_sim_coupling.py` |
 | 三维回放 | `test_replays.py` |
 | 渲染库（`app/renders.py`、目录里的缩略图和视频） | `test_renders.py` |
-| 舵机版本 | `test_servo_versions.py` |
+| 关节电机版本 | `test_servo_versions.py` |
 | HTTP 行为（HEAD、404、车主页） | `test_head_requests.py` `test_owner_page.py` |
 | 真机协议（要 token 或本地服务） | `test_agent_flow.py` `test_agent_live.py` `test_owner_flow.py` |
 
@@ -455,8 +455,8 @@ done
 
 ## 4. 几条不能碰的线
 
-1. **相位周期。** `ground_pick_period` 真机上**零校验**。C 类策略的周期只能取
-   manifest 里 `command.period_s` 的**原样数字** —— 不许重算、不许四舍五入、
+1. **动作周期。** `ground_pick_period` 真机上**零校验**。C 类策略的周期只能取
+   策略清单里 `command.period_s` 的**原样数字** —— 不许重算、不许四舍五入、
    不许"看着差不多"。错了就是踉跄或者摔倒，而且从外面看不出来。
 2. **manifest 的读法。** 真机的解码器是 `serde_json::from_slice(...).unwrap_or_default()`：
    一个字段类型不对，**整个 manifest 读成空的**，策略照跑但每个字段都悄悄没了。
@@ -479,8 +479,8 @@ done
 大圆角。改样式之前先读一遍 `app/static/style.css`。
 
 - **颜色有含义**，别乱用：
-  `--yellow` 是 A 类一次性技巧和主按钮，`--cyan` 是 B 类步态，
-  `--pink` 是 C 类相位把戏，`--lavender` 是 S 类官方槽位，
+  `--yellow` 是 A 类一次性的动作和主按钮，`--cyan` 是 B 类走路的动作，
+  `--pink` 是 C 类原地循环的动作，`--lavender` 是 S 类坐下和站起，
   `--orange` 是警告，`--red` 是危险。
 - **深浅交替**：整页是 `theme-dark` / `theme-light` 交替的段落带。
   深色带用 `--ink`，浅色带用 `--cream`。
@@ -523,7 +523,7 @@ done
 
 PROMPTS = {
     "install": {
-        "title": "给我的鸭子装一个技能",
+        "title": "给我的鸭子装一个动作",
         "who": "给鸭子主人",
         "blurb": "把这段丢给一个能跑命令的 agent，它会自己去读安装计划、装上、验一遍。",
         "path": "/prompts/install.md",

@@ -41,18 +41,18 @@
         {# A bare sticker reads as decoration, and a card with no
            preview next to cards with one invites the question "is the
            video broken?". Say which it is. #}
-        <span class="card__nope">没有预览视频</span>
+        <span class="card__nope">没有预览</span>
       {% endif %}
       <span class="card__class card__class--{{ p.klass|lower }}">{{ p.klass }}</span>
       {% if p.ours %}
-        <span class="card__badge" title="本站自己训练并发布到 Hugging Face 的策略">已发布</span>
+        <span class="card__badge" title="本站自己训练并发布到 Hugging Face 的策略">本站发布</span>
       {% endif %}
       {% if p.fell_over %}
         {# We rendered this one ourselves, and the duck toppled. That is
            the fact that decides whether a policy is worth a training
            run, so the grid says it rather than making a visitor open
            the page to find out. #}
-        <span class="card__fell" title="我们用默认的 0.5 m/s 前进指令渲染的这段仿真里，鸭子摔倒了。这条策略自己也带着渲染报告，可以点进去看。">仿真里摔了</span>
+        <span class="card__fell" title="我们用默认的 0.5 m/s 前进指令渲染的这段仿真里，鸭子摔倒了。这条策略自己也带着渲染报告，可以点进去看。">仿真里摔倒了</span>
       {% endif %}
     </div>
     <div class="card__body">
@@ -73,7 +73,7 @@
            put on your own duck", and it is not visible anywhere else
            on the card. #}
         {% if p.task_id %}
-          <span class="card__task" title="训练任务：{{ p.task_id }}。同一个任务可以换一副舵机重训。">可重训</span>
+          <span class="card__task" title="训练任务：{{ p.task_id }}。同一个任务可以换一副关节电机重训。">可以重训</span>
         {% endif %}
         {# The robot reads this manifest as blank -- the policy runs, but
            every field of it is silently gone. It is a fact about the
@@ -84,9 +84,9 @@
         {% if p.problems %}
           <span
             class="card__warn"
-            title="真机会把整个 manifest 读成空的 —— 策略照跑，但每个字段都悄悄没了。装之前先看策略页。"
+            title="真机会把整个策略清单读成空的 —— 策略照跑，但每个字段都悄悄没了。装之前先看策略页。"
           >
-            manifest 真机读不出来
+            真机读不出配置
           </span>
         {% endif %}
         {% if p.variants %}
@@ -96,11 +96,15 @@
         {% endif %}
         {% if p.meta.get('behaviour') %}<span>{{ p.meta.get('behaviour') }}</span>{% endif %}
         {% if p.manifest.get('duration_s') %}<span>{{ p.manifest.get('duration_s') }} 秒</span>{% endif %}
-        {% if p.plan().slot %}<span>槽位 {{ p.plan().slot }}</span>{% endif %}
+        {% if p.plan().slot %}
+          {# The slot is the robot's own word; the label is what the slot
+             actually does, so the card says both. #}
+          <span>占用槽位：{{ SLOT_INFO[p.plan().slot].label if SLOT_INFO.get(p.plan().slot) else p.plan().slot }}</span>
+        {% endif %}
         {# One of ours with no replay recorded yet is a gap in the
            pipeline, not a fact about the policy -- but a visitor cannot
            tell a missing section from a policy that has none, so say it. #}
-        {% if p.ours and p.slug not in replay_slugs %}<span>还没有三维回放</span>{% endif %}
+        {% if p.ours and p.slug not in replay_slugs %}<span>还没有 3D 回放</span>{% endif %}
       </div>
       <div class="card__foot">
         <span class="card__go">{{ CLASS_INFO[p.klass].short }}</span>

@@ -21,9 +21,9 @@
 # 写完之后用 robotd 的 socket 触发一次 reload（不是 systemctl restart robotd ——
 # 那个会断电机控制）。reload 只重读 [policy]，不动当前的 mode，电机不断电。
 #
-# 周期这个数**只从策略的 manifest 里来**（command.period_s），脚本不猜也不改。
-# ground_pick_period 完全没有校验：填 0 相位一格就停，填负数动作永远不会结束，
-# 填大了策略会收到它没见过的相位样本。这一个数错了就是动作错了。
+# 周期这个数**只从策略的清单里来**（command.period_s），脚本不猜也不改。
+# ground_pick_period 完全没有校验：填 0 进度一格就停，填负数动作永远不会结束，
+# 填大了策略会收到训练时没出现过的节奏。这一个数错了就是动作错了。
 #
 # 周期是在**装完之后**才写的，这个顺序不是随便定的：`robotctl policy load`
 # 写完槽就换策略，它不重读配置 —— 先写周期的话，下载那几分钟里机器人自己的
@@ -212,7 +212,7 @@ run() {
 }
 
 # 步骤编号。第 0 步（社区策略开关）是固定的 —— 那一步每台机器只做一次。
-# 后面的按实际做了几步数：C 类多一步（相位周期），A/B/S 少一步。
+# 后面的按实际做了几步数：C 类多一步（动作周期），A/B/S 少一步。
 STEP=0
 step() {
     STEP=$((STEP + 1))
@@ -518,8 +518,8 @@ fi
 # 策略照跑，但每个字段都悄悄没了。
 if [ -n "$MANIFEST_BROKEN" ] && [ "$MANIFEST_BROKEN" -gt 0 ]; then
     printf '\n'
-    printf '⚠ 这份 manifest 真机读不出来。\n'
-    printf '  真机会把整个 manifest 当成空的 —— 策略照跑，但每个字段都悄悄没了。\n'
+    printf '⚠ 这份策略清单真机读不出来。\n'
+    printf '  真机会把整个清单当成空的 —— 策略照跑，但每个字段都悄悄没了。\n'
     printf '  装上去的可能不是你想装的那个东西。建议先别装。\n'
     printf '  哪几处不对，策略页上写着：%s/p/%s\n' "$SITE" "$POLICY_SLUG"
 fi
@@ -570,7 +570,7 @@ fi
 # 装上去的策略会跟着那层一起丢掉 —— upstream 自己会拒（"refusing to write a
 # config robotd would reject"），但那句话不会告诉你真正的问题在哪儿。
 if ! health_ok; then
-    printf '  ✘ robotctl health 报 degraded —— 这台机器的配置层已经被整层丢掉了。\n'
+    printf '  ✘ robotctl health 报 degraded（配置有问题时它就报这个）—— 这台机器的配置层已经被整层丢掉了。\n'
     printf '     用户层 %s 里任何一项写错都会这样。先修好它再装。\n' "$USER_CONFIG"
     exit 1
 fi
@@ -610,7 +610,7 @@ case "$CLASS" in
         ;;
 esac
 
-# --- 5. 相位周期（只有 C 类要） ---------------------------------------------------
+# --- 5. 动作周期（只有 C 类要） ---------------------------------------------------
 #
 # 周期在装完之后才设，这个顺序是有后果的：
 #
@@ -623,16 +623,16 @@ esac
 #   的槽带起来。电机不断电。
 
 if [ "$CLASS" = "C" ]; then
-    step 相位周期
+    step 动作周期
 
     case "$PERIOD" in
         '')
-            die "这个策略没有给出相位周期。脚本不猜这个数 —— ground_pick_period 填错了，
-动作就会用错的相位速度跑（踉跄、跛行、摔倒，或者干脆不会结束）。
+            die "这个策略没有给出动作周期。脚本不猜这个数 —— ground_pick_period 填错了，
+动作就会跑在错的节奏上（踉跄、跛行、摔倒，或者干脆不会结束）。
 请看策略页上写的那个数，用 --period <秒> 明确传进来。"
             ;;
         *[!0-9.]*)
-            die "周期 '$PERIOD' 不是个数。脚本只填策略 manifest 里 command.period_s 那一个值。"
+            die "周期 '$PERIOD' 不是个数。脚本只填策略清单里 command.period_s 那一个值。"
             ;;
     esac
 
@@ -642,9 +642,9 @@ if [ "$CLASS" = "C" ]; then
     elif [ "$DRY_RUN" -eq 1 ]; then
         printf '  会写入 %s 的 [policy] 段：ground_pick_period = %s\n' "$USER_CONFIG" "$PERIOD"
     else
-        printf '  周期要设成 %s 秒（这个数来自策略 manifest 的 command.period_s）。\n' "$PERIOD"
+        printf '  周期要设成 %s 秒（这个数来自策略清单的 command.period_s）。\n' "$PERIOD"
         if [ -n "$CURRENT" ]; then
-            printf '  现在是 %s —— 不是这个数就意味着动作会用错的相位速度跑。\n' "$CURRENT"
+            printf '  现在是 %s —— 不是这个数就意味着动作会跑在错的节奏上。\n' "$CURRENT"
         else
             printf '  现在它没设（unset），真机会用官方的那个周期（走路 4.0 秒 / 轮滑 3.0 秒）。\n'
         fi
@@ -678,7 +678,7 @@ if [ "$CLASS" = "C" ]; then
     fi
 
     if [ "$DRY_RUN" -eq 0 ] && ! health_ok; then
-        printf '  ✘ robotctl health 报 degraded —— 配置层被整层丢掉了。\n'
+        printf '  ✘ robotctl health 报 degraded（配置有问题时它就报这个）—— 配置层被整层丢掉了。\n'
         printf '     用户层里任何一项写错都会这样。检查 %s 里的 [policy] 段。\n' "$USER_CONFIG"
         exit 1
     fi
@@ -711,7 +711,7 @@ else
     printf '这个策略用手柄推杆触发，不需要绑键。\n'
 fi
 if [ "$CLASS" = "A" ]; then
-    printf '\n注意：技能要真机在动的时候才会跑 —— 先在手柄上按一下 Start。\n'
+    printf '\n注意：动作要真机在动的时候才会跑 —— 先在手柄上按一下 Start。\n'
 fi
 printf '\n'
 printf '%s\n' "$SAFETY"

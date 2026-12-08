@@ -198,7 +198,7 @@ class StubSite(BaseHTTPRequestHandler):
         # /api/policy/<name> form answers it: class and slot at the top.
         payload = {
             "class": "B",
-            "label": "步态",
+            "label": "走路的动作",
             "name": "Amour Impossible",
             "repo": "apirrone/microduck-amour-impossible",
             "slot": "walk",
@@ -313,7 +313,7 @@ def test_installer_end_to_end() -> None:
              for r in REQUESTS if "policy=" in r]
     show("站点收到的是完整的策略名", name in asked, str(asked[:3]))
     show("输出里有正确的仓库", "apirrone/microduck-amour-impossible" in out)
-    show("输出里有正确的类别", "步态" in out or "类别：B" in out)
+    show("输出里有正确的类别", "走路的动作" in out or "类别：B" in out)
     show("最后那个链接用的是 slug，不是带空格的名字",
          "/p/amour-impossible" in out and "/p/Kick (right foot)" not in out,
          out.strip().splitlines()[-1][:120] if out.strip() else "")

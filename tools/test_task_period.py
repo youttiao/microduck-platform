@@ -61,7 +61,7 @@ def card_for(html: str, task_id: str) -> str:
 
 def period_in(card: str) -> str:
     """The number the card prints as the phase period, verbatim."""
-    m = re.search(r"相位周期\s*≈?([0-9.]+)\s*秒", card)
+    m = re.search(r"动作周期\s*≈?([0-9.]+)\s*秒", card)
     return m.group(1) if m else ""
 
 

@@ -140,7 +140,7 @@ def main() -> int:
     for card in published:
         ident = next((c.all_text().strip() for c in card.descendants() if "task__id" in c.classes), "?")
         text = card.all_text()
-        show(f"{ident[:40]:40} 卡片里有周期", "相位周期" in text)
+        show(f"{ident[:40]:40} 卡片里有周期", "动作周期" in text)
         show(f"{ident[:40]:40} 周期说了是从哪儿来的", "原样抄" in text)
         show(f"{ident[:40]:40} 卡片里有训练命令", "train.ps1" in text)
         show(f"{ident[:40]:40} 卡片里有已上架角标", "已上架" in text)
@@ -149,7 +149,7 @@ def main() -> int:
     print("3. 没发布的卡片，估算说明也在卡片里面")
     plain = find(tree.root, "div", "task")
     show("有没发布的卡片", len(plain) > 0, f"{len(plain)} 张")
-    with_period = [c for c in plain if "相位周期" in c.all_text()]
+    with_period = [c for c in plain if "动作周期" in c.all_text()]
     show("没发布的卡片里有一批带周期", len(with_period) > 0, f"{len(with_period)} 张")
     with_estimate = [c for c in with_period if "估算" in c.all_text()]
     show(
@@ -174,7 +174,7 @@ def main() -> int:
             if "task__meta" not in meta.classes:
                 continue
             text = meta.all_text()
-            if "相位周期" not in text:
+            if "动作周期" not in text:
                 continue
             for piece in text.split():
                 if piece.replace(".", "").isdigit():

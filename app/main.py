@@ -54,6 +54,7 @@ from .policy import (
     SAFETY_NOTE,
     SERVO_INFO,
     SERVOS,
+    SLOT_INFO,
     SLOTS,
     as_dict,
     format_number,
@@ -126,6 +127,7 @@ def asset(name: str) -> str:
 templates.env.globals["asset"] = asset
 templates.env.globals["SITE_ORIGIN"] = SITE_ORIGIN
 templates.env.globals["CLASS_INFO"] = CLASS_INFO
+templates.env.globals["SLOT_INFO"] = SLOT_INFO
 templates.env.globals["SERVO_INFO"] = SERVO_INFO
 templates.env.globals["SERVOS"] = SERVOS
 templates.env.globals["DEFAULT_SERVOS"] = DEFAULT_SERVOS
@@ -617,7 +619,7 @@ def _catalogue_head(
         parts.append(f"{klass} · {label}")
     if filters.get("servo"):
         servo = filters["servo"]
-        parts.append("舵机 " + SERVO_INFO.get(servo, {}).get("label", servo))
+        parts.append("关节电机 " + SERVO_INFO.get(servo, {}).get("label", servo))
     if filters.get("q"):
         parts.append(f"搜「{filters['q']}」")
     if filters.get("behaviour"):
@@ -630,7 +632,7 @@ def _catalogue_head(
     if filters.get("tagged"):
         parts.append("打了标签")
     if filters.get("ours"):
-        parts.append("本站已发布")
+        parts.append("本站发布的")
 
     # Page one does not say "page one": a book does not put "page 1" on its
     # first page either, and the first page of the catalogue is the one people
@@ -644,7 +646,7 @@ def _catalogue_head(
         return (
             "MicroDuck 策略库 —— 给小鸭换新动作",
             f"MicroDuck 策略库：{total} 条用强化学习训出来的小鸭策略，"
-            "一次性技巧、步态、相位把戏都有，按一行命令装到真机上。",
+            "一次性的动作、走路的动作、原地循环的动作都有，按一行命令装到真机上。",
         )
 
     title = f"MicroDuck 策略库 · {where}"
@@ -1218,7 +1220,7 @@ def llms_txt() -> str:
         "知道自己要哪几条就给 `limit=`，或者先用 `q=` 筛一下，别默认全量拉。"
         "筛选和目录页一样：`q=` 搜名字、slug、说明和训练任务，`class=A|B|C|S` 按安装类别，"
         "`ours=1` 只看本站已发布，`tagged=1` 只看打了标签的，"
-        "`servo=xl330|hd1910` 按策略是按哪种舵机训的筛。",
+        "`servo=xl330|hd1910` 按策略是按哪种关节电机训的筛。",
         # The map has to say how to address one policy, not just where the
         # catalogue is. A name is not an address: several names in this
         # catalogue belong to more than one repository, and following a name
@@ -1233,7 +1235,7 @@ def llms_txt() -> str:
         "一条策略怎么装：argv 数组、前置条件、成功标志、失败长什么样。"
         f"策略名用查询参数传（`policy=`），别把名字拼进路径：目录里有 {unsafe_names} 条策略的名字带空格或括号，"
         "直接拼进 URL 会被 curl 拒绝（URL rejected: Malformed input to a URL function）。"
-        "答案里的 `manifest_problems` 非空 = 这份 manifest 真机读不出来，**先别装**（见下面「契约」）。",
+        "答案里的 `manifest_problems` 非空 = 这份策略清单真机读不出来，**先别装**（见下面「契约」）。",
         # The map says a name is not an address -- and then hands out two URLs
         # that take a name. An agent that follows the map lands on whichever
         # repository claimed that name first. The slug form is the same plan
@@ -1254,7 +1256,7 @@ def llms_txt() -> str:
         # The duck's body is the same for both, but the plant is not, and the
         # weights of one are not the weights of the other -- so an agent that
         # picks a policy for a robot has to check which servo it is.
-        "- 舵机：同一只鸭子可以装两套舵机（出厂的 XL330，或者飞特 HD-1910 M6）。"
+        "- 关节电机：同一只鸭子可以装两套关节电机（出厂的 XL330，或者飞特 HD-1910 M6）。"
         "策略是按其中一种训的，目录 JSON 里每条都有 `servos` 字段，"
         f"同一动作的另一个版本在 `variants` 里。目录页和目录 JSON 都可以按 "
         "`servo=xl330` 或 `servo=hd1910` 筛。",
@@ -1268,21 +1270,21 @@ def llms_txt() -> str:
         "## 契约（写给机器的）",
         "",
         "- 观测固定 61 维（48 本体感知 + 13 指令），动作固定 14 维，控制 50 Hz。",
-        "- 策略仓库里必须有 `policy.onnx` 和 `manifest.json`；manifest 是契约。",
+        "- 策略仓库里必须有 `policy.onnx` 和 `manifest.json`；这份策略清单（manifest）是契约。",
         # A manifest the robot reads as blank is not a broken policy -- it is a
         # policy that runs with every field of it silently gone. The map is
         # where an agent looks before it installs, so the map has to say this.
         # The install prompt says it; the map did not.
         "- 装之前先看安装计划里的 `manifest_problems`（目录 JSON 里同一个列表叫 `problems`）："
-        "非空说明这份 manifest 真机读不出来 —— 真机会把**整个** manifest 读成空的，"
+        "非空说明这份清单真机读不出来 —— 真机会把**整个**清单读成空的，"
         "策略照跑，但每个字段都悄悄没了。**这时候先别装**，把那几个问题跟用户说清楚。",
-        "- `class_mismatch` 是 true，说明 manifest 自己前后不一致 —— 这时候听 `class`，"
+        "- `class_mismatch` 是 true，说明清单自己前后不一致 —— 这时候听 `class`，"
         "并且跟用户说一声。",
-        "- 四类装法：A 一次性技巧（`policy add`）、B 步态（`policy load <slot>`）、"
-        "C 相位把戏（先 `policy load ground_pick` 再设周期）、"
-        "S 官方槽位（`policy load sitstand`）。",
+        "- 四类装法：A 一次性的动作（`policy add`）、B 走路的动作（`policy load <slot>`）、"
+        "C 原地循环的动作（先 `policy load ground_pick` 再设动作周期）、"
+        "S 坐下和站起（`policy load sitstand`）。",
         "- `policy add` 拒收 phase 和 posture_flag 驱动的策略。",
-        "- 相位周期只能取 manifest 里 `command.period_s` 那个数，"
+        "- 动作周期只能取清单里 `command.period_s` 那个数，"
         "真机对它没有任何校验，写错就会踉跄或者摔倒。",
         "",
         f"生成于 {SITE_ORIGIN}",
@@ -1647,10 +1649,11 @@ def api_catalogue(request: Request) -> dict:
         "filter_note": (
             "q 搜名字、slug、说明和训练任务（空格分词，每个词都要命中）；"
             "class=A|B|C|S 按安装类别筛；ours=1 只看本站已发布；tagged=1 只看打了标签的；"
-            "servo=xl330|hd1910 按策略是按哪种舵机训的筛；"
-            "stood=yes|no 只看我们自己渲染过、站得住的或者摔了的。"
+            "servo=xl330|hd1910 按策略是按哪种关节电机训的筛；"
+            "stood=yes|no 只看我们自己渲染过、站稳的或者摔倒的。"
             "total 是筛选后剩下的条数，catalogue_total 是目录一共多少条。"
-        ),        "site": SITE_ORIGIN,
+        ),
+        "site": SITE_ORIGIN,
         "policies": [
             {
                 "repo": e.repo_id,

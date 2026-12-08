@@ -63,30 +63,31 @@ allow_community = true</code></pre>
           </p>
 
           <div class="callout" style="margin-top: 1.25rem">
-            <div class="callout__title">A · 一次性技巧</div>
-            <p>装成一个 skill，和官方动作并存。按名字触发。</p>
+            <div class="callout__title">A · 一次性的动作</div>
+            <p>装成一个独立动作，和官方动作并存。按名字触发。</p>
             <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl policy add &lt;名字&gt; &lt;仓库&gt;
 robotctl robot do &lt;名字&gt;</code></pre>
           </div>
 
           <div class="callout callout--good" style="margin-top: 1rem">
-            <div class="callout__title">B · 步态</div>
-            <p>装进一个槽位。装上去之后走路的脾气就变了，实时转向还是手柄给的。</p>
+            <div class="callout__title">B · 走路的动作</div>
+            <p>装进一个槽（slot）。装上去之后走路的脾气就变了，实时转向还是手柄给的。</p>
             <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl policy load walk &lt;仓库&gt;</code></pre>
           </div>
 
           <div class="callout" style="margin-top: 1rem">
-            <div class="callout__title">C · 相位把戏</div>
+            <div class="callout__title">C · 原地循环的动作</div>
             <p>
-              相位是真机自己生成的，周期得在机器人配置里设。
-              <strong>manifest 里写了不会自动配好机器人</strong> —— 真机的解码器把那个字段丢掉了，
+              这类动作在真机上不是一直跑到底的：真机一边跑一边推进一个 0 到 1 的
+              <strong>进度</strong>，走到 0.7 就把控制权收回去。动作周期得在机器人配置里设。
+              <strong>清单里写了不会自动配好机器人</strong> —— 真机的解码器把那个字段丢掉了，
               所以还得手动写进配置。
             </p>
             <p style="margin-top: 0.75rem">
-              <strong>写哪个数？</strong>策略页上「相位周期」那一行里的数。要抄的是标着
-              「manifest 的 <code>command.period_s</code>」的那一个，<strong>原样抄，别圆整</strong> ——
-              真机对这个数没有任何校验，抄错一个尾数，机器人就跑在错的相位速度上。
-              （标着「估算值」的说明 manifest 里没写，不能抄。）
+              <strong>写哪个数？</strong>策略页上「动作周期」那一行里的数。要抄的是标着
+              「清单里的 <code>command.period_s</code>」的那一个，<strong>原样抄，别圆整</strong> ——
+              真机对这个数没有任何校验，抄错一个尾数，机器人就跑在错的节奏上。
+              （标着「估算值」的说明清单里没写，不能抄。）
             </p>
             <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl policy load ground_pick &lt;仓库&gt;
 sudo robotctl configure
@@ -99,7 +100,7 @@ sudo robotctl configure
               会重读一次配置（电机不断电），槽和周期在同一次重读里生效。
             </p>
             <p style="margin-top: 0.75rem">
-              同一个槽只能装一个相位把戏，装新的会盖掉旧的。
+              同一个槽只能装一个原地循环的动作，装新的会盖掉旧的。
             </p>
             <p style="margin-top: 0.75rem">
               <strong>抄完对一下。</strong>真机对这个键零校验 —— 写错了不会报错，
@@ -108,14 +109,14 @@ sudo robotctl configure
             <pre class="code" style="margin-top: 0.75rem"><code>robotctl configure --list --json</code></pre>
             <p class="step__ok" style="margin-top: 0.75rem">
               成功标志：输出里 <code>policy.ground_pick_period</code> 那个数，跟策略页上
-              「相位周期」那一行里的数<strong>一个字符不差</strong>（尾数差一位，鸭子
-              就跑在错的相位速度上）。
+              「动作周期」那一行里的数<strong>一个字符不差</strong>（尾数差一位，鸭子
+              就跑在错的节奏上）。
             </p>
           </div>
 
           <div class="callout callout--warn" style="margin-top: 1rem">
-            <div class="callout__title">S · 官方槽位</div>
-            <p>坐下/站起由真机翻标志位驱动，只能占官方的 sitstand 槽。</p>
+            <div class="callout__title">S · 坐下和站起</div>
+            <p>坐下和站起由真机自己翻标志位驱动，只能占官方的坐下和站起槽（sitstand）。</p>
             <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl policy load sitstand &lt;仓库&gt;</code></pre>
           </div>
 
@@ -124,18 +125,18 @@ sudo robotctl configure
             <p>
               两条命令，两条都过了才算装好：
             </p>
-            <pre class="code" style="margin-top: 0.75rem"><code>robotctl policy list      # 技能表 / 槽位表里有它
+            <pre class="code" style="margin-top: 0.75rem"><code>robotctl policy list      # 动作表 / 槽位表里有它
 robotctl health           # 不是 degraded</code></pre>
             <p class="step__bad" style="margin-top: 0.75rem">
-              <code>health</code> 报 degraded，说明配置层被整层丢掉了 —— 这时候装上去的
-              策略会跟着那层一起丢掉。先把配置层修好，再装。
+              <code>health</code> 报 degraded（配置有问题时它就报这个），说明配置层被整层丢掉了 ——
+              这时候装上去的策略会跟着那层一起丢掉。先把配置层修好，再装。
             </p>
           </div>
         </div>
 
         <div class="guide__step">
           <h2>第 2 步 · 触发</h2>
-          <p>技能要真机在动的时候才会跑 —— 先在手柄上按一下 Start。</p>
+          <p>动作要真机在动的时候才会跑 —— 先在手柄上按一下 Start。</p>
           <pre class="code"><code>robotctl robot do &lt;名字&gt;</code></pre>
           <p style="margin-top: 1rem">
             绑到一个空键上（X 键出厂是空的）：
@@ -205,7 +206,8 @@ robotctl health           # 不是 degraded</code></pre>
             <li>
               <code>/var/lib/robot/robotd.toml</code> 是一个<strong>层</strong>。
               里面任何一项写错（类型不对、值越界），<strong>整个层都会被丢掉</strong>，
-              机器人悄悄退回 <code>/etc/robot/robotd.toml</code>，健康状态变成 degraded。
+              机器人悄悄退回 <code>/etc/robot/robotd.toml</code>，健康状态变成 degraded
+              （配置有问题时它就报这个）。
               一个写错的键会把你设过的其它键一起扔掉。写不认识的键只是被忽略并给个警告 ——
               那是安全的错法。
             </li>
@@ -215,13 +217,13 @@ robotctl health           # 不是 degraded</code></pre>
             </li>
             <li>
               <code>ground_pick_period</code> <strong>完全没有校验</strong>。
-              0 会让相位一格就停，动作等于没发生；负数让 φ 永远到不了交还控制权的那一刻，
+              0 会让进度一格就停，动作等于没发生；负数让进度永远到不了交还控制权的那一刻，
               <strong>动作不会结束，鸭子会一直卡在那个姿势里</strong>；
-              比训练时大很多，策略会收到它没见过的相位样本，表现为踉跄、跛行或者摔倒。
+              比训练时大很多，策略会收到训练时没出现过的节奏，表现为踉跄、跛行或者摔倒。
             </li>
           </ul>
           <p style="margin-top: 0.9rem">
-            所以只有一条规则：<strong>周期只填策略 manifest 里
+            所以只有一条规则：<strong>周期只填策略清单里
             <code>command.period_s</code> 那一个数，不要自己编也不要改。</strong>
           </p>
         </div>
@@ -236,7 +238,7 @@ robotctl health           # 不是 degraded</code></pre>
             装的过程中真机会<strong>动一下</strong>：重读配置那一次一定会打断它
             —— 它先回到站姿（站姿是中立的那个，不是坐下），再继续。
             换槽只在它换掉了<strong>正在驱动</strong>的那个网络时才打断，
-            站着装 ground_pick 通常不会那一次。鸭子本来就坐着的话也不会被打断。
+            站着装刨东西槽（ground_pick）通常不会那一次。鸭子本来就坐着的话也不会被打断。
             这是正常的，不是坏了。
           </p>
         </div>

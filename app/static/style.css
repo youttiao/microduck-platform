@@ -479,6 +479,10 @@ pre,
 
 /* ---------------------------------------------------------------- filters */
 
+/* The filter bar is two rows: the tabs say what kind of move a policy is, the
+   groups underneath say everything else. It is sticky on a big screen -- the
+   reader is usually scrolling past a thousand policies -- and it sits still on
+   a phone, where it would eat half the screen. */
 .filters {
   position: sticky;
   top: 4rem;
@@ -487,107 +491,195 @@ pre,
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
-  padding: 0.9rem 0;
+  padding: 0.5rem 0 0.65rem;
 }
 
-/* Two rows, both starting at the left edge. They used to share one line, with
-   the second half pushed right by `margin-left: auto` -- and since the class
-   pills already fill most of the measure, that half wrapped onto a line of its
-   own, right aligned, at almost every width. Two rows that both start at the
-   left say the same thing at every width, and say which is which. */
 .filters__inner {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.55rem;
+  gap: 0.45rem;
 }
 
-.filters__row {
+/* Row one: the tabs. One line, swiped sideways on a phone. Five pills that
+   wrapped took five lines and read as a wall of words. */
+.filters__tabs {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.6rem;
+  gap: 0.4rem;
   width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 0.15rem 0.1rem 0.3rem;
 }
 
-.pill {
-  display: inline-block;
-  padding: 0.4rem 0.95rem;
+.filters__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.85rem;
   border-radius: 999px;
   border: 1px solid var(--rule);
-  text-decoration: none;
-  font-size: 0.88rem;
   color: var(--on-surface-muted);
+  text-decoration: none;
+  font-size: 0.95rem;
   white-space: nowrap;
 }
 
-.pill:hover {
+.tab:hover {
   border-color: var(--on-surface-muted);
   color: var(--on-surface);
 }
 
-.pill[aria-current="true"] {
-  background: var(--yellow);
-  border-color: var(--yellow);
+/* The tab that is on is filled with its own colour: the colour IS the type
+   (A yellow, B cyan, C pink, S lavender), so the reader learns one colour per
+   type and sees it everywhere -- here, on the card, on the task board. */
+.tab[aria-current="true"] {
   color: #14141c;
   font-weight: 700;
+  border-color: transparent;
 }
 
-.pill__dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin-right: 0.45rem;
+.tab--all[aria-current="true"],
+.tab--a[aria-current="true"] {
+  background: var(--yellow);
 }
 
-/* The count on a filter pill. With a community catalogue there are a thousand
-   policies, and "B · 步态" without a number says nothing about how much is
-   on the other side of the click. */
-.pill__n {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  opacity: 0.65;
-  margin-left: 0.35rem;
+.tab--b[aria-current="true"] {
+  background: var(--cyan);
 }
 
-/* The one filter this site is for. It sits at the far end of the class row
-   with a yellow edge, so it is findable before it is switched on and does not
-   read as a fifth install class -- the tabs say what a policy is, this says
-   whose it is. */
-.pill--ours {
-  margin-left: auto;
+.tab--c[aria-current="true"] {
+  background: var(--pink);
+}
+
+.tab--s[aria-current="true"] {
+  background: var(--lavender);
+}
+
+/* Ours is a filter, not a type of move, so it keeps an edge instead of a
+   fill -- it must never read as a fifth class. */
+.tab--ours {
   border-color: color-mix(in srgb, var(--yellow) 55%, transparent);
   color: var(--cream);
 }
 
-.pill--ours .pill__dot {
+.tab--ours[aria-current="true"] {
   background: var(--yellow);
-}
-
-.pill--ours:hover {
   border-color: var(--yellow);
 }
 
-/* A select that looks like the pills beside it. The label sits inside the pill
-   rather than next to it, so "行为 全部" is one control instead of a caption
-   and a control that happen to be neighbours. */
-.pill--select {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.4rem 0.9rem;
+.tab__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--yellow);
 }
 
-.pill--select label {
+.tab--b .tab__dot {
+  background: var(--cyan);
+}
+
+.tab--c .tab__dot {
+  background: var(--pink);
+}
+
+.tab--s .tab__dot {
+  background: var(--lavender);
+}
+
+.tab__n {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  opacity: 0.65;
+}
+
+/* The rule between the types of move and the filter that is not one. */
+.filters__sep {
+  flex: none;
+  width: 1px;
+  height: 1.4rem;
+  background: var(--rule);
+  margin: 0 0.2rem;
+}
+
+/* Row two: everything else, in named groups. */
+.filters__groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1.4rem;
+  width: 100%;
+}
+
+.filters__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.4rem;
+}
+
+.filters__label {
+  font-size: 0.78rem;
   color: var(--on-surface-muted);
 }
 
-.pill--select select {
+/* The small chips: the secondary filters. Quieter than the tabs on purpose --
+   they are the second question, not the first one. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  text-decoration: none;
+  font-size: 0.85rem;
+  color: var(--on-surface-muted);
+  white-space: nowrap;
+}
+
+.chip:hover {
+  border-color: var(--on-surface-muted);
+  color: var(--on-surface);
+}
+
+/* A chip that is on: an edge, not a fill. The tabs are the loud part. */
+.chip[aria-current="true"] {
+  border-color: var(--yellow);
+  color: var(--cream);
+  background: var(--surface-1);
+}
+
+.chip__n {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
+/* A select that looks like the chips beside it. The label sits inside the chip
+   rather than next to it, so "行为 全部" is one control instead of a caption
+   and a control that happen to be neighbours. */
+.chip--select {
+  padding: 0.25rem 0.9rem;
+}
+
+.chip--select label {
+  color: var(--on-surface-muted);
+}
+
+.chip--select select {
   appearance: none;
   -webkit-appearance: none;
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   color: var(--cream);
   background-color: transparent;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b9b5ae' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -599,36 +691,30 @@ pre,
   cursor: pointer;
 }
 
-.pill--select select:focus-visible {
+.chip--select select:focus-visible {
   outline: 2px solid var(--yellow);
   outline-offset: 3px;
   border-radius: 4px;
 }
 
-.pill--select option {
+.chip--select option {
   background: var(--surface-1);
   color: var(--cream);
 }
 
 /* A select that has a value chosen. A tab can fill yellow when it is current;
    a select cannot, so it gets the edge instead -- same signal, less weight. */
-.pill--on {
+.chip--on {
   border-color: var(--yellow);
 }
 
-.pill--on label {
+.chip--on label {
   color: var(--cream);
 }
 
-.filters__label {
-  font-size: 0.78rem;
-  color: var(--on-surface-muted);
-}
-
-/* Only rendered when something is filtered, so it is the way out rather than
-   another thing to read on every page. */
+/* The way out of everything that is filtered. It is at the end of the last
+   group, not floating on a line of its own. */
 .filters__reset {
-  margin-left: auto;
   font-size: 0.82rem;
   color: var(--on-surface-muted);
   text-decoration: underline;
@@ -644,9 +730,40 @@ pre,
   .filters {
     position: static;
   }
-  .pill--ours,
-  .filters__reset {
-    margin-left: 0;
+
+  /* On a phone the secondary filters are ONE line that swipes sideways, the
+     same gesture as the tab row above them. Left to wrap, the chips took
+     three lines and the whole bar read as a wall of words. */
+  .filters__groups {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 0.15rem;
+  }
+
+  .filters__groups::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filters__group {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  /* A rule between the two groups: on one line they would run into each
+     other, and "关节电机" is a caption for the chips after it, not for the
+     ones before it. */
+  .filters__group + .filters__group {
+    padding-left: 0.6rem;
+    border-left: 1px solid var(--rule);
+  }
+
+  .filters__label,
+  .chip {
+    flex: none;
   }
 }
 

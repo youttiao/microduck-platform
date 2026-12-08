@@ -269,7 +269,7 @@ def test_the_site(client) -> None:
     # The policy page.
     r = client.get(f"/p/{xl.slug}")
     show("策略页 -> 200", r.status_code == 200, f"got {r.status_code}")
-    show("策略页写着这条是给哪种舵机的", "舵机版本" in r.text)
+    show("策略页写着这条是给哪种电机的", "关节电机版本" in r.text)
     show("策略页链到另一个版本", f"/p/{hd.slug}" in r.text)
 
     r = client.get(f"/p/{hd.slug}")
@@ -285,8 +285,8 @@ def test_the_site(client) -> None:
     variants = payload["policy"].get("variants") or []
     show("安装计划列出了另一个版本",
          any(v.get("servos") == "hd1910" for v in variants), json.dumps(variants))
-    show("安装说明里提到了舵机",
-         any("舵机" in note for note in payload.get("notes", [])))
+    show("安装说明里提到了电机",
+         any("电机" in note for note in payload.get("notes", [])))
 
     r = client.get("/api/catalogue?limit=0")
     show("目录 JSON -> 200", r.status_code == 200, f"got {r.status_code}")

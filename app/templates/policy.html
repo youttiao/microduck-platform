@@ -39,14 +39,14 @@
        simply behaves differently -- so the alternatives are named here rather
        than left to be discovered. #}
     <div class="servos">
-      <span class="servos__label">舵机版本</span>
+      <span class="servos__label">关节电机版本</span>
       <span class="servos__current">
         <b>{{ policy.servo_label }}</b>
         <span class="muted">{{ SERVO_INFO[policy.servos].full }}</span>
       </span>
       {% if variants %}
         <span class="servos__others">
-          同一个动作，别的舵机版本：
+          同一个动作，别的电机版本：
           {% for v in variants %}
             <a href="/p/{{ v.slug }}">{{ v.servo_label }} 版</a>{% if not loop.last %}、{% endif %}
           {% endfor %}
@@ -61,10 +61,10 @@
          It deliberately does NOT go into the callout above: that one is about
          manifests the robot reads as empty, and this is not one. #}
       <div class="callout callout--warn" style="margin-top: 1.2rem">
-        <div class="callout__title">舵机写错了</div>
+        <div class="callout__title">关节电机型号不对</div>
         <p style="margin: 0.4rem 0 0">
           {{ servo_problem|markup }}
-          真机不读这个字段，所以装得上；但这条策略是给哪种舵机训的就说不清了。
+          真机不读这个字段，所以装得上；但这条策略是给哪种关节电机训的就说不清了。
         </p>
       </div>
     {% endif %}
@@ -74,11 +74,11 @@
         <div class="callout__title">这条策略是按 {{ SERVO_INFO[policy.servos].full }} 训的</div>
         <p style="margin: 0.4rem 0 0">
           {{ SERVO_INFO[policy.servos].note }}
-          鸭子上的电机跟训练时不一样的话，权重装得上也会跑出别的样子 ——
+          鸭子上的电机跟训练时不一样的话，这条策略装得上也会跑出别的样子 ——
           {% if variants %}
-            所以先看清楚你的鸭子用的是哪种舵机；需要另一种的话，上面那一条就是。
+            所以先看清楚你的鸭子用的是哪种关节电机；需要另一种的话，上面那一条就是。
           {% else %}
-            所以先看清楚你的鸭子用的是哪种舵机。
+            所以先看清楚你的鸭子用的是哪种关节电机。
           {% endif %}
         </p>
       </div>
@@ -102,9 +102,9 @@
          every field is silently lost, nothing is logged. So the site checks it
          rather than letting a reader find that out on the robot. #}
       <div class="callout callout--bad" style="margin-top: 1.5rem">
-        <div class="callout__title">这个 manifest 真机会读丢</div>
+        <div class="callout__title">这个策略清单真机会读丢</div>
         <p style="margin: 0.4rem 0 0">
-          下面这几处不符合真机解码器的规则。真机读它的时候会把<strong>整个 manifest 当成空的</strong> ——
+          下面这几处不符合真机解码器的规则。真机读它的时候会把<strong>整个清单当成空的</strong> ——
           策略照跑，但每个字段都悄悄没了，而且没有任何日志。
         </p>
         <ul style="margin: 0.8rem 0 0; padding-left: 1.2rem; line-height: 1.8">
@@ -125,53 +125,58 @@
       <div class="callout callout--bad" style="margin-top: 1.5rem">
         <div class="callout__title">
           {%- if phase_fit.direction == 'faster' -%}
-            相位对不上：动作跑在一个没训过的速度上
+            节奏对不上：动作跑在一个没训过的速度上
           {%- else -%}
             这个动作在真机上放不完整
           {%- endif -%}
         </div>
         <p style="margin: 0.4rem 0 0">
-          它训练时的相位周期是 <strong>{{ phase_fit.trained_period_s }} s</strong>，
+          先说名词：这类动作在真机上不是一直跑到底的。真机一边跑一边推进一个
+          0 到 1 的<strong>进度</strong>，走到 0.7 就把控制权收回去 ——
+          所以动作必须设计得在那之前就收尾站好。
+        </p>
+        <p style="margin: 0.6rem 0 0">
+          它训练时的动作周期是 <strong>{{ phase_fit.trained_period_s }} s</strong>，
           机器人会按 <strong>{{ phase_fit.install_period_s }} s</strong> 驱动它
-          {%- if phase_fit.periods_differ %}（两个数对不上）—— 喂给它的相位跟训练时不是一个节奏了{% endif %}。
+          {%- if phase_fit.periods_differ %}（两个数对不上）—— 它收到的节奏跟训练时不是一个了{% endif %}。
           {%- if phase_fit.direction == 'slower' %}
-            相位走得只有训练时的 <strong>{{ phase_fit.speed_percent }}%</strong>。
+            进度走得只有训练时的 <strong>{{ phase_fit.speed_percent }}%</strong>。
             {%- if phase_fit.full_time_s and phase_fit.window_s %}
               完整演完要 {{ phase_fit.full_time_s | round(2) }} s，
               而机器人在 {{ phase_fit.window_s | round(2) }} s
-              （相位 {{ phase_fit.end_phase }}）就把控制权收回了。
+              （进度 {{ phase_fit.end_phase }}）就把控制权收回了。
             {%- endif %}
             {%- if phase_fit.fraction is not none %}
               <br /><strong>这个动作只演得完 {{ phase_fit.percent }}%。</strong>
             {%- endif %}
           {%- elif phase_fit.direction == 'faster' %}
-            相位走得比训练时快 <strong>{{ phase_fit.faster_percent }}%</strong>。
+            进度走得比训练时快 <strong>{{ phase_fit.faster_percent }}%</strong>。
             {%- if phase_fit.phase_end is not none %}
-              动作在 φ={{ phase_fit.phase_end | round(2) }} 就演完了，
-              但机器人在 φ={{ phase_fit.end_phase }} 才把控制权收回 ——
-              <strong>多喂了 {{ phase_fit.overshoot | round(2) }} 相位的它从没见过的样本</strong>，
+              动作在进度 {{ phase_fit.phase_end | round(2) }} 就演完了，
+              但机器人在进度 {{ phase_fit.end_phase }} 才把控制权收回 ——
+              <strong>多喂了 {{ phase_fit.overshoot | round(2) }} 段它从没见过的进度</strong>，
               而真机不会为这件事报警。
             {%- endif %}
-            动作本身是演完了的 —— 但它跑在一个没训过的速度上，后半段吃的是没见过的相位。
+            动作本身是演完了的 —— 但它跑在一个没训过的速度上，后半段吃的是没见过的节奏。
           {%- endif %}
         </p>
         <p style="margin: 0.8rem 0 0">
           {%- if phase_fit.direction == 'slower' %}
-            看着跟走路一模一样 —— 没有报错，也没有任何东西会报警：真机只把相位推到
+            看着跟走路一模一样 —— 没有报错，也没有任何东西会报警：真机只把进度推到
             {{ phase_fit.end_phase }} 就交还控制权，它没有「这个动作没演完」这种概念。
           {%- elif phase_fit.direction != 'same' %}
-            看着跟走路一模一样 —— 没有报错，也没有任何东西会报警：真机喂什么相位它就照着做什么，
-            它不知道这个相位它没见过。
+            看着跟走路一模一样 —— 没有报错，也没有任何东西会报警：真机喂什么它就照着做什么，
+            它不知道自己喂的是没见过的节奏。
           {%- endif %}
         </p>
         <p style="margin: 0.8rem 0 0">
           {%- if phase_fit.periods_differ %}
-            周期要设成 manifest 里 <code>command.period_s</code> 那一个数，
+            周期要设成策略清单里 <code>command.period_s</code> 那一个数，
             而且这条策略得按那个周期重训过才算数。发布的时候流水线会警告一句，
             那句话只有发布者自己看得见。
           {%- else %}
-            周期是对上了的 —— 是这个动作本身比真机给的那段相位窗口还长。
-            动作要设计成在相位的 {{ phase_fit.end_phase }} 处就收尾站好。
+            周期是对上了的 —— 是这个动作本身比真机给的那段进度窗口还长。
+            动作要设计成在进度的 {{ phase_fit.end_phase }} 处就收尾站好。
           {%- endif %}
         </p>
       </div>
@@ -181,9 +186,9 @@
       <div class="callout callout--warn" style="margin-top: 1.5rem">
         <div class="callout__title">安装类别对不上</div>
         <p style="margin: 0.4rem 0 0">
-          manifest 的 <code>eval.install_class</code> 和 <code>command.encoding</code> 推出来的
+          策略清单里的 <code>eval.install_class</code> 和 <code>command.encoding</code> 推出来的
           类别不一样。下面的步骤按 <code>eval.install_class</code> 走 —— 发布它的人看过训练配置，
-          他比 manifest 准。但这说明 manifest 内部是不自洽的，值得问一句。
+          他比清单准。但这说明清单内部是不自洽的，值得问一句。
         </p>
       </div>
     {% endif %}
@@ -355,22 +360,22 @@
                       style="left: {{ sim_phase.completes_pct_text }}%"></span>
               {% endif %}
               <div class="phase__bar" role="img"
-                   aria-label="相位窗口：真机只把相位推到 0.7 就交还控制权{% if sim_phase %}；这个动作要到相位 {{ sim_phase.completes_text }} 才播完{% endif %}">
+                   aria-label="进度窗口：真机只把进度推到 0.7 就交还控制权{% if sim_phase %}；这个动作要到进度 {{ sim_phase.completes_text }} 才播完{% endif %}">
                 <span class="phase__fill" style="width: 70%"></span>
                 <span class="phase__dead" style="width: 30%"></span>
                 <span class="phase__mark" style="left: 70%"></span>
               </div>
             </div>
             <div class="phase__legend">
-              <span>φ 0</span>
-              <span>真机在这里交还控制权 φ={{ END_PHASE }}</span>
-              <span>φ 1</span>
+              <span>进度 0</span>
+              <span>真机在这里交还控制权（进度 {{ END_PHASE }}）</span>
+              <span>进度 1</span>
             </div>
             {% if sim_phase %}
               <p class="phase__note{% if not sim_phase.fits %} phase__note--bad{% endif %}">
                 <span class="phase__swatch"></span>
                 <span>
-                  这个动作在这里播完（φ={{ sim_phase.completes_text }}）——
+                  这个动作在这里播完（进度 {{ sim_phase.completes_text }}）——
                   {% if sim_phase.fits %}
                     在交还点之前，装得下。
                   {% else %}
@@ -381,21 +386,21 @@
             {% endif %}
           </div>
           <p class="muted" style="font-size: 0.9rem; margin-top: 1rem">
-            相位是真机自己生成的，周期得在机器人的配置里设 —— 策略自己的 manifest
-            里写了也不算数，真机的解码器把那个字段丢掉了。所以这个动作必须设计成在相位的
-            70% 处就收尾站好。
+            进度是真机自己生成的（0 到 1 的一个数），动作周期得在机器人的配置里设 ——
+            策略自己的清单里写了也不算数，真机的解码器把那个字段丢掉了。
+            所以这个动作必须设计成在进度的 70% 处就收尾站好。
           </p>
           <p class="muted" style="font-size: 0.9rem">
             {{ PERIOD_RESOLUTION|markup }}
           </p>
         {% elif policy.klass == 'B' %}
           <p class="muted" style="font-size: 0.9rem">
-            槽位里的策略拿的是手柄的实时转向指令，装上去之后走路的脾气就变了。
+            槽里的策略拿的是手柄的实时转向指令，装上去之后走路的脾气就变了。
             这个选择写在机器人的配置里，重启和升级都还在。
           </p>
         {% else %}
           <p class="muted" style="font-size: 0.9rem">
-            装成一个 skill，和官方动作并存，不会覆盖走路策略。
+            装成一个独立动作，和官方动作并存，不会覆盖走路策略。
           </p>
         {% endif %}
       </div>
@@ -408,13 +413,13 @@
          this needs WebGL and a few megabytes of meshes. #}
       <div class="replay" id="replay">
         <div class="replay__head">
-          <h2>三维回放</h2>
+          <h2>3D 回放</h2>
           <p class="muted">
             {% if replay.rendered %}
               上面的视频是本站渲染的一段仿真。这里是同一次仿真的三维记录 ——
               可以拖着转、滚轮放大、慢放，看清腿是怎么动的、走了多远、脚有没有离地。
             {% else %}
-              上面的视频是发布者自己渲染的一段仿真。这里是用同一份策略权重、同一套
+              上面的视频是发布者自己渲染的一段仿真。这里是用同一份训练出来的模型、同一套
               机器人模型在本站的模拟器里重新跑的一段 ——
               可以拖着转、滚轮放大、慢放，看清腿是怎么动的、走了多远、脚有没有离地。
             {% endif %}
@@ -424,10 +429,10 @@
         <div class="replay__stage">
           <canvas
             class="replay__canvas"
-            aria-label="这条策略在仿真里的三维回放：{{ replay.frames }} 帧，{{ replay.hz }} Hz"
+            aria-label="这条策略在仿真里的3D 回放：{{ replay.frames }} 帧，{{ replay.hz }} Hz"
           ></canvas>
           <p class="replay__fallback" hidden>
-            三维回放没能加载出来。上面的视频不受影响。
+            3D 回放没能加载出来。上面的视频不受影响。
           </p>
         </div>
 
@@ -457,12 +462,12 @@
 
         <p class="replay__note">
           {% if replay.rendered %}
-            这条三维回放是本站渲染的：策略没有自带预览，我们用同一个模拟器跑了一遍。
+            这条3D 回放是本站渲染的：策略没有自带预览，我们用同一个模拟器跑了一遍。
           {% endif %}
           {{ replay.frames }} 帧 · {{ replay.hz }} Hz · 鸭子时间
           {% if replay.duck_time_s %}{{ replay.duck_time_s }} 秒{% else %}见上{% endif %}。
           {% if replay.fell_over %}
-            这只鸭子在这段仿真里摔倒了 —— 三维回放和上面的视频一样如实记下了它。
+            这只鸭子在这段仿真里摔倒了 —— 3D 回放和上面的视频一样如实记下了它。
           {% endif %}
           地面每格 10 厘米，浅色线每半米一条 —— 格子走过了多少，就是它走了多远。
           机器人的模型文件来自
@@ -477,7 +482,7 @@
          as "this policy has no 3D view"; the truth is that nobody has recorded
          it yet, and the clip above is unaffected. #}
       <p class="replay-missing">
-        这条策略还没有三维回放 —— 上面的视频照常可以看。三维回放是模拟器按同一次
+        这条策略还没有 3D 回放 —— 上面的视频照常可以看。3D 回放是模拟器按同一次
         仿真录下来的，发布新策略后跑一遍录制流程就会补上。
       </p>
     {% endif %}
@@ -557,7 +562,7 @@ allow_community = true</code></pre>
         <p>
           鸭子上的 agent 只拨号出去，从这儿领活干。这是把命令排进它的队列 ——
           它下一次轮询的时候会领走，在<strong>它自己本机</strong>上执行。
-          命令里的周期就是策略 manifest 里那个数，原样过去的。
+          命令里的周期就是策略清单里那个数，原样过去的。
         </p>
         {% for duck in ducks %}
           <form method="post" action="/owner/install" style="margin-top: 0.75rem">
@@ -629,7 +634,7 @@ allow_community = true</code></pre>
         <td>{{ policy.training.get('task_id', '—') }}</td>
       </tr>
       <tr>
-        <th scope="row">checkpoint</th>
+        <th scope="row">训练存档（checkpoint）</th>
         <td>{{ policy.training.get('checkpoint', '—') }}</td>
       </tr>
       <tr>
@@ -637,7 +642,7 @@ allow_community = true</code></pre>
         <td>{{ policy.training.get('repo', '—') }}{% if policy.training.get('commit') %} @ {{ policy.training.get('commit') }}{% endif %}{% if policy.training.get('branch') %} ({{ policy.training.get('branch') }}){% endif %}</td>
       </tr>
       <tr>
-        <th scope="row">训练 run</th>
+        <th scope="row">训练记录（run）</th>
         <td>{{ policy.training.get('run', '—') }}</td>
       </tr>
       <tr>
@@ -658,13 +663,13 @@ allow_community = true</code></pre>
       {% endif %}
       {% if period %}
         <tr>
-          <th scope="row">相位周期</th>
+          <th scope="row">动作周期</th>
           <td>
             {{ period_text or period }} 秒
             {% if period_from_manifest %}
-              <span class="muted">（manifest 的 command.period_s）</span>
+              <span class="muted">（清单里的 command.period_s）</span>
             {% else %}
-              <span class="muted">（训练任务板上的估算值，manifest 里没有写）</span>
+              <span class="muted">（训练任务板上的估算值，清单里没有写）</span>
             {% endif %}
           </td>
         </tr>

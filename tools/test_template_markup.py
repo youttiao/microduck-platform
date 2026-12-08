@@ -108,10 +108,10 @@ def test_rendered_page() -> None:
     show("页面里没有原样的 **", not left, f"{len(left)} 处")
 
     # And the sentence that used to carry them is now bold.
-    show("那句「整个 manifest 当成空的」现在是加粗的",
-         "<strong>整个 manifest 当成空的</strong>" in html)
+    show("那句「整个清单当成空的」现在是加粗的",
+         "<strong>整个清单当成空的</strong>" in html)
     show("页面上不再有裸的 **",
-         "**整个 manifest 当成空的**" not in html)
+         "**整个清单当成空的**" not in html)
 
 
 def main() -> int:

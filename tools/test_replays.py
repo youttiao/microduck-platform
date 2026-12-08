@@ -121,10 +121,10 @@ def main() -> int:
                 slug = sorted(ours)[0]
                 response = client.get(f"/p/{slug}")
                 show(f"/p/{slug} 没有回放时把缺口写出来",
-                     response.status_code == 200 and "还没有三维回放" in response.text)
+                     response.status_code == 200 and "还没有 3D 回放" in response.text)
             response = client.get("/?ours=1")
             show("目录页也标出缺口",
-                 response.status_code == 200 and "还没有三维回放" in response.text)
+                 response.status_code == 200 and "还没有 3D 回放" in response.text)
         finally:
             # A stale mtime makes the next read load the real index again.
             replays._cache["mtime"] = None

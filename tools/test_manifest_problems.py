@@ -145,7 +145,7 @@ def test_the_catalogue_says_it_on_the_card(entries, client) -> None:
     flagged_count = sum(1 for _, body in pairs if CLASS_WARN in body)
     show("页面上确实标出了有问题的那些", flagged_count > 0, f"{flagged_count} 张")
     show("标记上写的是人话，不是代码",
-         "manifest 真机读不出来" in html)
+         "真机读不出配置" in html)
 
 
 # --------------------------------------------------------------------------- i.sh
@@ -163,7 +163,7 @@ class StubSite(BaseHTTPRequestHandler):
     def do_GET(self):
         payload = {
             "class": "B",
-            "label": "步态",
+            "label": "走路的动作",
             "name": "Amour Impossible",
             "repo": "apirrone/microduck-amour-impossible",
             "slot": "walk",

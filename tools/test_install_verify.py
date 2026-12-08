@@ -68,7 +68,7 @@ def main() -> int:
         show("说了 configure --list --json", "robotctl configure --list --json" in html)
         show("点了 ground_pick_period 这个键", "ground_pick_period" in html)
         show("说要一个字符不差", "一个字符不差" in html)
-        show("点了策略页上那个数", "相位周期" in html)
+        show("点了策略页上那个数", "动作周期" in html)
 
         print()
         print("3. 跟给 agent 的说明书说同一件事")

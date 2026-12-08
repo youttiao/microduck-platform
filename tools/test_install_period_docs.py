@@ -81,8 +81,8 @@ def main() -> int:
         print("3. 安装页指的那个标签，策略页真的印着")
         show("策略页 -> 200", bool(policy))
         show(
-            "策略页印着「manifest 的 command.period_s」",
-            "manifest 的 command.period_s" in policy,
+            "策略页印着「清单里的 command.period_s」",
+            "清单里的 command.period_s" in policy,
         )
         show("安装页提到了这个标签", "command.period_s" in install)
 

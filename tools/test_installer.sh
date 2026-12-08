@@ -335,7 +335,7 @@ fi
 
 printf '%s\n' "$OUT" > "$LAB/out"
 check "步骤编号：装是第 1 步" "第 1 步 · 装" "$LAB/out"
-check "步骤编号：周期是第 2 步" "第 2 步 · 相位周期" "$LAB/out"
+check "步骤编号：周期是第 2 步" "第 2 步 · 动作周期" "$LAB/out"
 
 rm -rf "$LAB"
 
@@ -372,7 +372,7 @@ fi
 check_absent "没有重读配置" "reload" "$LAB/log"
 check "装的是 skill" "add name=wave" "$LAB/log"
 printf '%s\n' "$OUT" > "$LAB/out"
-check_absent "没有周期这一步" "相位周期" "$LAB/out"
+check_absent "没有周期这一步" "动作周期" "$LAB/out"
 rm -rf "$LAB"
 
 # --- 4. 机器人已经是 degraded：装之前就停 ----------------------------------------
