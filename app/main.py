@@ -973,6 +973,7 @@ def training_panel(request: Request) -> HTMLResponse:
             nav="training",
             items=items,
             status_error=training.status_error(),
+            stale=training.status_is_stale(),
             repo=training.REPO,
         ),
     )

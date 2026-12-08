@@ -91,7 +91,14 @@ def _fetch(path: str, target: Path) -> str:
 
 
 def status(force: bool = False) -> dict | None:
-    """What the training box last wrote, or None if there is nothing to show."""
+    """What the training box last wrote, or None if there is nothing to show.
+
+    A failed refresh does NOT empty the panel. The Hub is a network service:
+    a TLS handshake that ends early is not a statement about the training run,
+    and a board that goes blank because of one flaky connection is worse than
+    a board that shows the last thing it knows. So the last good status file
+    stays in use, and `status_is_stale()` says so out loud.
+    """
     now = time.time()
     with _lock:
         if (not force and _cache["data"] is not None
@@ -101,6 +108,7 @@ def status(force: bool = False) -> dict | None:
     outcome = _fetch(STATUS_FILE, target)
     data: dict | None = None
     error: str | None = None
+    stale = False
     if outcome == "ok":
         try:
             data = json.loads(target.read_text(encoding="utf-8"))
@@ -111,7 +119,11 @@ def status(force: bool = False) -> dict | None:
     else:
         error = "the preview repository could not be reached"
     with _lock:
-        _cache.update({"at": now, "data": data, "error": error})
+        if data is None and _cache["data"] is not None:
+            # Keep the last good reading; only the freshness note changes.
+            data = _cache["data"]
+            stale = True
+        _cache.update({"at": now, "data": data, "error": error, "stale": stale})
     return data
 
 
@@ -119,6 +131,12 @@ def status_error() -> str | None:
     """Why there is nothing to show, in one sentence."""
     with _lock:
         return _cache.get("error")
+
+
+def status_is_stale() -> bool:
+    """Whether this is the last good reading rather than a fresh one."""
+    with _lock:
+        return bool(_cache.get("stale"))
 
 
 def runs() -> list[dict]:

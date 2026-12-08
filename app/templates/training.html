@@ -20,6 +20,15 @@
 </section>
 
 {% if items %}
+  {% if stale %}
+    <div class="wrap" style="padding-top: 1.5rem">
+      <div class="notice">
+        <span class="badge badge--warn">刷新失败</span>
+        刚才没能从训练箱读到新状态（{{ status_error }}）。
+        下面这些是<strong>上一次读到的</strong>数据，不是空的 —— 训练还在跑，站点这边网络抖了一下。
+      </div>
+    </div>
+  {% endif %}
   {% for run in items %}
     {% set total = run.total_iters or 0 %}
     {% set done = run.iteration or 0 %}
