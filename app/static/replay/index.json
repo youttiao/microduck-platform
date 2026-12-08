@@ -72,6 +72,18 @@
    "duration_s": 20.52,
    "duck_time_s": 20.54
   },
+  "expressive-cmu09t05run-hd1910": {
+   "file": "expressive-cmu09t05run-hd1910.json",
+   "bin": "expressive-cmu09t05run-hd1910.bin",
+   "scene": "walk",
+   "frames": 79,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 35392,
+   "fell_over": false,
+   "duration_s": 3.18,
+   "duck_time_s": 3.18
+  },
   "expressive-cmu09t05run": {
    "file": "expressive-cmu09t05run.json",
    "bin": "expressive-cmu09t05run.bin",
@@ -240,6 +252,18 @@
    "duration_s": 2.8,
    "duck_time_s": 2.8
   },
+  "groundpick-rough-hd1910": {
+   "file": "groundpick-rough-hd1910.json",
+   "bin": "groundpick-rough-hd1910.bin",
+   "scene": "walk",
+   "frames": 71,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 31808,
+   "fell_over": false,
+   "duration_s": 2.8,
+   "duck_time_s": 2.8
+  },
   "spin-flat-hd1910": {
    "file": "spin-flat-hd1910.json",
    "bin": "spin-flat-hd1910.bin",
@@ -263,6 +287,18 @@
    "fell_over": true,
    "duration_s": 2.8,
    "duck_time_s": 2.8
+  },
+  "standup-rough-hd1910": {
+   "file": "standup-rough-hd1910.json",
+   "bin": "standup-rough-hd1910.bin",
+   "scene": "walk",
+   "frames": 151,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 67648,
+   "fell_over": false,
+   "duration_s": 6.0,
+   "duck_time_s": 6.0
   }
  },
  "scenes": [

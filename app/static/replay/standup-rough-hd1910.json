@@ -1,0 +1,54 @@
+{
+ "slug": "standup-rough-hd1910",
+ "repo_id": "youttiao/microduck-standup-rough-hd1910",
+ "name": "standup-rough-hd1910",
+ "klass": "A",
+ "scene": "walk",
+ "frames": 151,
+ "bodies": 16,
+ "hz": 25,
+ "camera": {
+  "offset": [
+   -0.0,
+   -0.738606,
+   0.130236
+  ],
+  "forward": [
+   0.0,
+   0.984808,
+   -0.173648
+  ],
+  "distance": 0.75,
+  "fovy": 45.0,
+  "lookat_z": 0.12,
+  "file": "standup-rough-hd1910.camera.bin",
+  "bytes": 1812
+ },
+ "duration_s": 6.0,
+ "duck_time_s": 6.0,
+ "fell_over": false,
+ "fell_at_frame": null,
+ "min_up_z": 0.9997,
+ "min_trunk_z": 0.1145,
+ "handed_back": false,
+ "handed_back_at_phi": null,
+ "period_used_s": null,
+ "period_trained_s": null,
+ "motion_completes_at_phi": null,
+ "command": {
+  "twist": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "posture_flag": null,
+  "twist_is_default": false
+ },
+ "notes": [],
+ "renderer_version": "2",
+ "renderer_commit": "bebc757",
+ "onnx_sha256": "ebfe5deba98653b5c13060e0b2c4b4a27f8bacac5cc51b515660d4576398dfa5",
+ "poseFile": "standup-rough-hd1910.bin",
+ "poseBytes": 67648,
+ "recorded": "2026-12-08T15:48:19Z"
+}
