@@ -1,0 +1,58 @@
+{
+ "slug": "expressive-cmu05t02dancearms-hd1910",
+ "repo_id": "youttiao/microduck-expressive-cmu05t02dancearms-hd1910",
+ "name": "expressive-cmu05t02dancearms-hd1910",
+ "klass": "C",
+ "scene": "walk",
+ "frames": 631,
+ "bodies": 16,
+ "hz": 25,
+ "camera": {
+  "offset": [
+   -0.0,
+   -0.738606,
+   0.130236
+  ],
+  "forward": [
+   0.0,
+   0.984808,
+   -0.173648
+  ],
+  "distance": 0.75,
+  "fovy": 45.0,
+  "lookat_z": 0.12,
+  "file": "expressive-cmu05t02dancearms-hd1910.camera.bin",
+  "bytes": 7572
+ },
+ "duration_s": 25.2,
+ "duck_time_s": 25.22,
+ "fell_over": false,
+ "fell_at_frame": null,
+ "min_up_z": 0.7324,
+ "min_trunk_z": 0.1068,
+ "handed_back": true,
+ "handed_back_at_phi": 0.7,
+ "period_used_s": 36.0,
+ "period_trained_s": 36.0,
+ "motion_completes_at_phi": 0.7,
+ "command": {
+  "twist": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "posture_flag": null,
+  "twist_is_default": false
+ },
+ "notes": [
+  "动作在相位 0.70 播完，真机在 0.70 交还控制权 —— 对得上。",
+  "预览按周期 36.000000s 播放，也就是安装时要填进 robotd.toml 的那个数。",
+  "动作在相位 0.700 结束，机器人在 0.700 交还控制权。"
+ ],
+ "renderer_version": "2",
+ "renderer_commit": "dce23fd",
+ "onnx_sha256": "61edfb9aabe90f69a29465ccea501162437b1990606cd625081a7d922c5ab087",
+ "poseFile": "expressive-cmu05t02dancearms-hd1910.bin",
+ "poseBytes": 282688,
+ "recorded": "2026-12-08T07:00:51Z"
+}
