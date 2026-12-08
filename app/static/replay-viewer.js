@@ -77,9 +77,12 @@ function buildRobot(sceneDoc, meshBuffer, world) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-    // The source meshes carry no normals and MuJoCo shades them smooth, so
-    // compute them the same way rather than going faceted.
-    geometry.computeVertexNormals();
+    // No vertex normals here on purpose. MuJoCo draws a mesh one triangle at a
+    // time, with each triangle's own normal -- a cube comes out with flat
+    // faces and hard edges. Averaging normals over the vertices the mesh
+    // happens to share rounds those edges off, and the duck stops looking like
+    // the duck in the clip beside it. The material below shades flat for the
+    // same reason MuJoCo does.
     return geometry;
   });
 
@@ -106,6 +109,10 @@ function buildRobot(sceneDoc, meshBuffer, world) {
         ),
         roughness: 0.55,
         metalness: 0.05,
+        // One normal per triangle, the way MuJoCo draws the clip. Smooth
+        // shading here rounds every edge of every part off, and the duck in
+        // the 3D view stops matching the duck in the video next to it.
+        flatShading: true,
       });
       materials.set(key, material);
     }
