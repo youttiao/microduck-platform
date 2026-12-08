@@ -4,7 +4,7 @@
  "name": "flamingo-cycle-hard-hd1910-v2",
  "klass": "B",
  "scene": "walk",
- "frames": 75,
+ "frames": 151,
  "bodies": 16,
  "hz": 25,
  "camera": {
@@ -22,14 +22,14 @@
   "fovy": 45.0,
   "lookat_z": 0.12,
   "file": "flamingo-cycle-hard-hd1910-v2.camera.bin",
-  "bytes": 900
+  "bytes": 1812
  },
- "duration_s": 3.0,
- "duck_time_s": 3.0,
+ "duration_s": 6.0,
+ "duck_time_s": 6.0,
  "fell_over": false,
  "fell_at_frame": null,
- "min_up_z": 0.999,
- "min_trunk_z": 0.1155,
+ "min_up_z": 0.8735,
+ "min_trunk_z": 0.1132,
  "handed_back": false,
  "handed_back_at_phi": null,
  "period_used_s": null,
@@ -37,20 +37,20 @@
  "motion_completes_at_phi": null,
  "command": {
   "twist": [
-   0.5,
-   0.0,
+   1.0,
+   1.0,
    0.0
   ],
   "posture_flag": null,
-  "twist_is_default": true
+  "twist_is_default": false
  },
  "notes": [
-  "这个步态按默认的 0.50 m/s 前进指令预览 —— 步态策略需要一个指令，零速的话它只是站着。要换速度用 --twist。"
+  "回放按 twist = [flag, side, 0] 录制：flag = 1 要求单脚站立，side = +1 表示右脚支撑、左腿抬起。鸭子用约 1.5 秒抬到单脚并保持。"
  ],
  "renderer_version": "2",
- "renderer_commit": "dce23fd",
+ "renderer_commit": "70783fa",
  "onnx_sha256": "294e41b111ac641dd400a7e8fa1c5cd41dc85dccb8cf625f8b48b07e56ef8d7f",
  "poseFile": "flamingo-cycle-hard-hd1910-v2.bin",
- "poseBytes": 33600,
- "recorded": "2026-12-08T08:30:48Z"
+ "poseBytes": 67648,
+ "recorded": "2026-12-08T09:23:48Z"
 }

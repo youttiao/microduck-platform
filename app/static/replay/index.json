@@ -156,6 +156,18 @@
    "duration_s": 3.5,
    "duck_time_s": 3.5
   },
+  "expressive-tremendous-70-hd1910": {
+   "file": "expressive-tremendous-70-hd1910.json",
+   "bin": "expressive-tremendous-70-hd1910.bin",
+   "scene": "walk",
+   "frames": 457,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 204736,
+   "fell_over": false,
+   "duration_s": 18.25,
+   "duck_time_s": 18.26
+  },
   "expressive-tremendous-70": {
    "file": "expressive-tremendous-70.json",
    "bin": "expressive-tremendous-70.bin",
@@ -172,25 +184,25 @@
    "file": "flamingo-cycle-hard-hd1910-v2.json",
    "bin": "flamingo-cycle-hard-hd1910-v2.bin",
    "scene": "walk",
-   "frames": 75,
+   "frames": 151,
    "hz": 25,
    "bodies": 16,
-   "bytes": 33600,
+   "bytes": 67648,
    "fell_over": false,
-   "duration_s": 3.0,
-   "duck_time_s": 3.0
+   "duration_s": 6.0,
+   "duck_time_s": 6.0
   },
   "flamingo-cycle-hard-hd1910": {
    "file": "flamingo-cycle-hard-hd1910.json",
    "bin": "flamingo-cycle-hard-hd1910.bin",
    "scene": "walk",
-   "frames": 75,
+   "frames": 151,
    "hz": 25,
    "bodies": 16,
-   "bytes": 33600,
+   "bytes": 67648,
    "fell_over": false,
-   "duration_s": 3.0,
-   "duck_time_s": 3.0
+   "duration_s": 6.0,
+   "duck_time_s": 6.0
   },
   "flamingo-cycle-hard": {
    "file": "flamingo-cycle-hard.json",
