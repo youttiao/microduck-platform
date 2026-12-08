@@ -2239,3 +2239,50 @@ pre,
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ---------------------------------------------------------------- training preview */
+
+/* The panel that shows a run that is still going. The chart is inline SVG, so
+   it needs no script and no font: the page has to work with JavaScript off,
+   like every other page here. */
+
+.chart-wrap {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  padding: 1.6rem 1.6rem 1rem;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 1rem;
+  overflow: visible;
+}
+
+.chart__grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.chart__threshold {
+  stroke: var(--yellow);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+  opacity: 0.8;
+}
+
+.chart__label {
+  fill: var(--on-surface-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.theme-light .chart__grid {
+  stroke: var(--rule);
+}
+
+.theme-light .chart__label {
+  fill: var(--on-surface-muted);
+}

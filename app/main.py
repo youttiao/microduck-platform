@@ -36,7 +36,7 @@ from fastapi.templating import Jinja2Templates
 import markupsafe
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import agent, catalog, db, hub, prompts, replays, sim, tasks
+from . import agent, catalog, db, hub, prompts, replays, sim, tasks, training
 from .config import (
     AGENT_POLL_HOLD_S,
     BASE_DIR,
@@ -774,6 +774,7 @@ def index(request: Request) -> HTMLResponse:
             total_policies=len(everything),
             matched_policies=len(entries),
             shown_policies=len(visible),
+            training_items=training.runs(),
             class_counts=class_counts,
             all_count=all_count,
             ours_count=ours_count,
@@ -912,6 +913,82 @@ def task_board(request: Request) -> HTMLResponse:
     )
 
 
+def _training_chart(run: dict) -> str:
+    """The chart of one run: its own two sides, and the published one for scale.
+
+    The published curve is drawn underneath as the reference, because "is the
+    weak side catching up" only means something against the version that is
+    already on the shelf.
+    """
+    def points(rows: list, key: str) -> list[tuple[float, float]]:
+        out: list[tuple[float, float]] = []
+        for row in rows or []:
+            if not isinstance(row, dict):
+                continue
+            try:
+                iteration = float(row.get("iteration"))
+                value = float(row.get(key))
+            except (TypeError, ValueError):
+                continue
+            out.append((iteration, value))
+        return sorted(out)
+
+    series: list[dict] = []
+    trajectory = run.get("trajectory") or []
+    best = points(trajectory, "best_mm")
+    weak = points(trajectory, "weak_mm")
+    if best:
+        series.append({"label": "训练中 · 好的一侧", "color": "var(--pink)", "points": best})
+    if weak:
+        series.append({"label": "训练中 · 弱的一侧", "color": "var(--cyan)", "points": weak})
+    published = run.get("published") or {}
+    reference = points(published.get("trajectory") or [], "weak_mm")
+    if reference:
+        series.append({
+            "label": f"{published.get('label') or '已上架的同一策略'} · 弱的一侧",
+            "color": "var(--muted)", "dash": True, "points": reference,
+        })
+    if not series:
+        return ""
+    try:
+        total = int(run.get("total_iters") or 0)
+    except (TypeError, ValueError):
+        total = 0
+    return training.chart_svg(series, total)
+
+
+@app.get("/training", response_class=HTMLResponse)
+def training_panel(request: Request) -> HTMLResponse:
+    """The runs that are going on right now, with their latest measurement."""
+    items = []
+    for run in training.runs():
+        item = dict(run)
+        item["chart"] = _training_chart(run)
+        items.append(item)
+    return templates.TemplateResponse(
+        request,
+        "training.html",
+        _base_context(
+            request,
+            nav="training",
+            items=items,
+            status_error=training.status_error(),
+            repo=training.REPO,
+        ),
+    )
+
+
+@app.get("/training/preview/{name}.mp4")
+def training_preview(name: str) -> Response:
+    """One training preview clip, through us rather than straight from the Hub.
+
+    The route takes the name without the suffix, so the suffix is put back
+    here: the status file names the file WITH it, and the two have to be the
+    same string or the clip is not one the status file knows.
+    """
+    return training.preview_response(f"{name}.mp4")
+
+
 @app.get("/install", response_class=HTMLResponse)
 def install_guide(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
@@ -919,7 +996,6 @@ def install_guide(request: Request) -> HTMLResponse:
         "install.html",
         _base_context(request, nav="install"),
     )
-
 
 @app.get("/i.sh", response_class=PlainTextResponse)
 def installer_script() -> str:

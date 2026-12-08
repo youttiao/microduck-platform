@@ -63,6 +63,23 @@
   </div>
 {% endif %}
 
+{# A run that is going on right now. It is a strip, not a section: the point
+   is that a visitor learns the thing is being trained -- and can watch it --
+   without the catalogue pretending to list a policy that is not on the shelf. #}
+{% if training_items %}
+  <div class="wrap" style="padding-top: 1.5rem">
+    <div class="notice notice--training">
+      <span class="badge badge--warn">训练中</span>
+      {% for item in training_items %}
+        <a href="/training">{{ item.label or item.task_id }}</a>
+        · 第 {{ item.iteration }} / {{ item.total_iters }} 轮
+        {% if not loop.last %} · {% endif %}
+      {% endfor %}
+      <span class="muted">· <a href="/training">看短片和数字</a></span>
+    </div>
+  </div>
+{% endif %}
+
 {# The two prompts, right under the hero. This is the whole site in two
    paragraphs: one for the person who owns a duck, one for the person who
    trains for it. Both are written for an agent to read, which is why they are
