@@ -435,14 +435,19 @@ done
 
 | 你动了 | 至少要看这几个 |
 |---|---|
-| `app/policy.py`、安装计划 | `test_install_args.py` `test_install_lookup.py` `test_install_contract.py` `test_policy_addressing.py` |
-| `app/catalog.py`、目录页、翻页 | `test_catalogue_filters.py` `test_catalogue_paging.py` `test_catalogue_pager.py` |
+| `app/policy.py`、安装计划 | `test_install_args.py` `test_install_lookup.py` `test_install_contract.py` `test_policy_addressing.py` `test_install_find_policy.py` `test_phase_fit.py` |
+| `app/catalog.py`、目录页、翻页 | `test_catalogue_filters.py` `test_catalogue_paging.py` `test_catalogue_pager.py` `test_catalogue_titles.py` `test_preview_images.py` |
 | `app/tasks.py`、任务板 | `test_task_card_dom.py` `test_task_period.py` `test_dynamic_task_count.py` `test_task_sim_links.py` |
-| 文案、说明书、prompt | `test_agent_map.py` `test_install_period_docs.py` `test_meta_tags.py` `test_sitemap.py` |
+| 模板（`app/templates/*.html`） | `test_heading_order.py` `test_nav_current.py` `test_template_markup.py` `test_policy_table_a11y.py` `test_meta_tags.py` |
+| 文案、说明书、prompt | `test_agent_map.py` `test_install_period_docs.py` `test_install_find_policy.py` `test_manifest_problems.py` `test_llms_manifest_problems.py` `test_sitemap.py` `test_install_verify.py` `test_dev_map_scripts.py` |
 | `app/hub.py`、模拟器 | `test_hub_proxy.py` `test_sim_coupling.py` |
 | 三维回放 | `test_replays.py` |
 | 舵机版本 | `test_servo_versions.py` |
 | HTTP 行为（HEAD、404、车主页） | `test_head_requests.py` `test_owner_page.py` |
+| 真机协议（要 token 或本地服务） | `test_agent_flow.py` `test_agent_live.py` `test_owner_flow.py` |
+
+表里列的是**全部**脚本 —— 新加一个脚本，就往这张表里加一行（`test_dev_map_scripts.py`
+守着这件事：少列一个，就有人不会去跑它）。
 
 `tools/test_installer.sh` 另算 —— 它是 shell 脚本，要 bash，
 测的是 `i.sh` 自己。

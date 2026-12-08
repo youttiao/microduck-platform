@@ -26,7 +26,7 @@
     <div class="guide">
       <div>
         <div class="guide__step">
-          <h2>第 0 步 · 打开社区策略开关</h3>
+          <h2>第 0 步 · 打开社区策略开关</h2>
           <p>
             真机默认只认 <code>pollen-robotics</code> 发布的仓库，别人的一律拒。
             这是每个新用户第一次装都会卡住的地方。
@@ -57,7 +57,7 @@ allow_community = true</code></pre>
         </div>
 
         <div class="guide__step">
-          <h2>第 1 步 · 按策略的类型装</h3>
+          <h2>第 1 步 · 按策略的类型装</h2>
           <p>
             策略分四类，装法不一样。策略页上写清楚了它属于哪一类。
           </p>
@@ -101,6 +101,16 @@ sudo robotctl configure
             <p style="margin-top: 0.75rem">
               同一个槽只能装一个相位把戏，装新的会盖掉旧的。
             </p>
+            <p style="margin-top: 0.75rem">
+              <strong>抄完对一下。</strong>真机对这个键零校验 —— 写错了不会报错，
+              也不会有人提醒你。所以要自己看一眼：
+            </p>
+            <pre class="code" style="margin-top: 0.75rem"><code>robotctl configure --list --json</code></pre>
+            <p class="step__ok" style="margin-top: 0.75rem">
+              成功标志：输出里 <code>policy.ground_pick_period</code> 那个数，跟策略页上
+              「相位周期」那一行里的数<strong>一个字符不差</strong>（尾数差一位，鸭子
+              就跑在错的相位速度上）。
+            </p>
           </div>
 
           <div class="callout callout--warn" style="margin-top: 1rem">
@@ -108,10 +118,23 @@ sudo robotctl configure
             <p>坐下/站起由真机翻标志位驱动，只能占官方的 sitstand 槽。</p>
             <pre class="code" style="margin-top: 0.75rem"><code>sudo robotctl policy load sitstand &lt;仓库&gt;</code></pre>
           </div>
+
+          <div class="callout" style="margin-top: 1rem">
+            <div class="callout__title">装完先验一下</div>
+            <p>
+              两条命令，两条都过了才算装好：
+            </p>
+            <pre class="code" style="margin-top: 0.75rem"><code>robotctl policy list      # 技能表 / 槽位表里有它
+robotctl health           # 不是 degraded</code></pre>
+            <p class="step__bad" style="margin-top: 0.75rem">
+              <code>health</code> 报 degraded，说明配置层被整层丢掉了 —— 这时候装上去的
+              策略会跟着那层一起丢掉。先把配置层修好，再装。
+            </p>
+          </div>
         </div>
 
         <div class="guide__step">
-          <h2>第 2 步 · 触发</h3>
+          <h2>第 2 步 · 触发</h2>
           <p>技能要真机在动的时候才会跑 —— 先在手柄上按一下 Start。</p>
           <pre class="code"><code>robotctl robot do &lt;名字&gt;</code></pre>
           <p style="margin-top: 1rem">
@@ -127,7 +150,7 @@ sudo robotctl configure
 
       <aside>
         <div class="panel">
-          <h2>或者，用一键脚本</h3>
+          <h2>或者，用一键脚本</h2>
           <p class="muted" style="font-size: 0.95rem">
             脚本会先确认你确实在真机上，再检查社区开关，然后按正确的类别装。
             开关没开的话，它只告诉你该改哪一行，不会替你改文件。
@@ -145,7 +168,7 @@ sudo robotctl configure
         </div>
 
         <div class="panel" style="margin-top: 1.5rem">
-          <h2>装错了怎么办</h3>
+          <h2>装错了怎么办</h2>
           <p class="muted" style="font-size: 0.95rem">
             装失败不会顶掉原来在跑的那个 —— 加载失败的话旧策略还在。
             想恢复官方的那一套：
@@ -157,7 +180,7 @@ sudo robotctl configure
         </div>
 
         <div class="panel" style="margin-top: 1.5rem">
-          <h2>改配置之前</h3>
+          <h2>改配置之前</h2>
           <p class="muted" style="font-size: 0.95rem">
             周期这一步不是所有板子上都能替你做的 —— <code>robotctl configure</code>
             是个终端界面，没有 <code>--set</code> 这样的开关。脚本会先试着自己写，
