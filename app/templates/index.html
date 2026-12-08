@@ -294,7 +294,7 @@
       <div class="grid">
         {% for p in policies %}
           <a class="card" href="/p/{{ p.slug }}">
-            <div class="card__media {% if not p.preview_url %}card__media--empty{% endif %}">
+            <div class="card__media {% if not p.preview_url and not p.thumb_url %}card__media--empty{% endif %}">
               {% if p.preview_url %}
                 {# No `autoplay`: a page of cards used to start every clip at
                    once, which is a couple of dozen simultaneous decodes for a
@@ -312,6 +312,11 @@
                   <video src="/hf/{{ p.repo_id }}/resolve/main/{{ p.preview_url }}"
                          muted loop playsinline preload="metadata"></video>
                 {% endif %}
+              {% elif p.thumb_url %}
+                {# Rendered here, on a machine that could afford it: a poster
+                   frame from the same rollout the clip would have come from.
+                   It is a picture, not a movie, so the card shows it as one. #}
+                <img src="{{ p.thumb_url }}" alt="{{ p.name }} 的预览" loading="lazy" />
               {% else %}
                 <span class="card__sticker">{% include "_duck.html" %}</span>
                 {# A bare sticker reads as decoration, and a card with no

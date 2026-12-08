@@ -53,7 +53,7 @@ from typing import Any
 
 import httpx
 
-from . import db
+from . import db, renders
 from .config import (
     CATALOG_TTL_S,
     HF_API,
@@ -396,6 +396,26 @@ class PolicyEntry:
         says the preview is broken, about a file that was never broken.
         """
         return is_image_preview(self.preview_url)
+
+    @property
+    def thumb_url(self) -> str:
+        """A poster frame for the catalogue grid, when we rendered one.
+
+        Most of the catalogue shipped without a preview, so the card had
+        nothing to show. We render those ourselves on a machine that can
+        afford it; this is where the card's picture comes from.
+        """
+        if self.preview_url:
+            # It has a preview of its own. Its card shows that.
+            return ""
+        return renders.thumb_url(self.slug) or ""
+
+    @property
+    def clip_url(self) -> str:
+        """The preview clip for this policy, when we rendered one."""
+        if self.preview_url:
+            return ""
+        return renders.clip_url(self.slug) or ""
 
     @property
     def tagged(self) -> bool:

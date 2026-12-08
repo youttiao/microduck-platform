@@ -216,6 +216,16 @@
                    muted loop autoplay playsinline controls preload="metadata"></video>
             <p class="video__note">跟着策略一起发上来的预览视频，<strong>不是真机</strong>。</p>
           {% endif %}
+        {% elif render_clip_url %}
+          {# We rendered this policy ourselves, on a machine that could afford
+             it: the simulator on the website's own box refuses to render on
+             demand. It is a simulation, exactly like the clip the publisher
+             uploaded, so it says so. #}
+          <video class="video" src="{{ render_clip_url }}"
+                 muted loop autoplay playsinline controls preload="metadata"></video>
+          <p class="video__note">
+            这是本站渲染的预览，<strong>不是真机</strong>。
+          </p>
         {% elif sim_render_url %}
           <video class="video" src="{{ sim_render_url }}"
                  muted loop autoplay playsinline controls preload="metadata"></video>
@@ -245,7 +255,7 @@
         {% if sim_meta %}
           <div class="simmeta">
             <div class="simmeta__head">
-              {{ '渲染报告（发布的时候附带的）' if sim_meta_source == 'manifest' else '模拟器说的' }}
+              {{ '渲染报告（发布的时候附带的）' if sim_meta_source == 'manifest' else ('本站渲染的报告' if sim_meta_source == 'render' else '模拟器说的') }}
               {% if sim_verdict %}<span class="simmeta__verdict">{{ sim_verdict }}</span>{% endif %}
             </div>
 
@@ -400,9 +410,14 @@
         <div class="replay__head">
           <h2>三维回放</h2>
           <p class="muted">
-            上面的视频是发布者自己渲染的一段仿真。这里是用同一份策略权重、同一套
-            机器人模型在本站的模拟器里重新跑的一段 ——
-            可以拖着转、滚轮放大、慢放，看清腿是怎么动的、走了多远、脚有没有离地。
+            {% if replay.rendered %}
+              上面的视频是本站渲染的一段仿真。这里是同一次仿真的三维记录 ——
+              可以拖着转、滚轮放大、慢放，看清腿是怎么动的、走了多远、脚有没有离地。
+            {% else %}
+              上面的视频是发布者自己渲染的一段仿真。这里是用同一份策略权重、同一套
+              机器人模型在本站的模拟器里重新跑的一段 ——
+              可以拖着转、滚轮放大、慢放，看清腿是怎么动的、走了多远、脚有没有离地。
+            {% endif %}
           </p>
         </div>
 
@@ -441,6 +456,9 @@
         </div>
 
         <p class="replay__note">
+          {% if replay.rendered %}
+            这条三维回放是本站渲染的：策略没有自带预览，我们用同一个模拟器跑了一遍。
+          {% endif %}
           {{ replay.frames }} 帧 · {{ replay.hz }} Hz · 鸭子时间
           {% if replay.duck_time_s %}{{ replay.duck_time_s }} 秒{% else %}见上{% endif %}。
           {% if replay.fell_over %}

@@ -36,7 +36,7 @@ from fastapi.templating import Jinja2Templates
 import markupsafe
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import agent, catalog, db, hub, prompts, replays, sim, tasks, training
+from . import agent, catalog, db, hub, prompts, renders, replays, sim, tasks, training
 from .config import (
     AGENT_POLL_HOLD_S,
     BASE_DIR,
@@ -149,6 +149,14 @@ def _markup_filter(text: str) -> markupsafe.Markup:
 templates.env.filters["markup"] = _markup_filter
 
 app.mount("/assets", StaticFiles(directory=str(STATIC_DIR)), name="assets")
+
+# The renders live outside the website's repository -- a batch of gigabytes that
+# has no business in git -- and nginx serves them as static files. This mount
+# is the fallback for a box where nginx does not (a laptop, a test run): the
+# same files, served by the application, so the pages work either way.
+if renders.RENDERS_ROOT.is_dir():
+    app.mount(renders.RENDERS_URL.rstrip("/"), StaticFiles(directory=str(renders.RENDERS_ROOT)),
+              name="renders")
 
 
 @app.on_event("startup")
@@ -364,6 +372,14 @@ def _sim_context(entry: catalog.PolicyEntry) -> dict:
     meta = entry.render
     source = "manifest" if meta else None
 
+    # Our own render of a policy that shipped without a report. It was produced
+    # by the same simulator, on a machine that could afford to run it, and it
+    # says more than the simulator service can: whether the duck fell over.
+    own_report = renders.report(entry.slug)
+    if not meta and own_report:
+        meta = own_report
+        source = "render"
+
     live_meta = None
     if sim.enabled():
         live_meta = sim.meta_for(entry.name, entry.repo_id)
@@ -403,6 +419,15 @@ def _sim_context(entry: catalog.PolicyEntry) -> dict:
             if preview["available"] and sim.slow_available()
             else None
         ),
+        # A clip we rendered ourselves, for a policy that was published without
+        # one. The simulator cannot render on the website's own box, so this is
+        # the batch that ran elsewhere -- the same simulator, the same robot,
+        # the same rollout the clip would have come from.
+        "render_clip_url": (
+            renders.clip_url(entry.slug) if not entry.preview_url else None
+        ),
+        # What that render found: did the duck fall over, how long did it run.
+        "render_report": renders.report(entry.slug),
     }
 
 
@@ -846,7 +871,7 @@ def _policy_page(request: Request, name: str) -> HTMLResponse:
     # A policy without one keeps its clip and gets no 3D section -- but one of
     # ours without one is a gap in the pipeline rather than a fact about the
     # policy, so the page says so instead of the section silently vanishing.
-    replay = replays.for_policy(entry.slug)
+    replay = replays.for_policy(entry.slug) or renders.replay_for(entry.slug)
     # The owner's ducks, so the policy page can offer to install itself on one.
     ducks = []
     if owner_enabled() and owner_ok(request):
