@@ -1539,6 +1539,9 @@ def api_catalogue(request: Request) -> dict:
     servo = (request.query_params.get("servo") or "").strip().lower()
     if servo not in SERVOS:
         servo = ""
+    stood = (request.query_params.get("stood") or "").strip().lower()
+    if stood not in ("yes", "no"):
+        stood = ""
 
     if terms:
         entries = [
@@ -1552,6 +1555,10 @@ def api_catalogue(request: Request) -> dict:
         entries = [e for e in entries if e.ours]
     if tagged_only:
         entries = [e for e in entries if e.tagged]
+    if stood == "yes":
+        entries = [e for e in entries if e.fell_over is False]
+    elif stood == "no":
+        entries = [e for e in entries if e.fell_over is True]
 
     # After a filter, `total` is how many entries the filter selected -- that
     # is the number paging has to be compared against. If it stayed the size
@@ -1597,10 +1604,10 @@ def api_catalogue(request: Request) -> dict:
         "filter_note": (
             "q 搜名字、slug、说明和训练任务（空格分词，每个词都要命中）；"
             "class=A|B|C|S 按安装类别筛；ours=1 只看本站已发布；tagged=1 只看打了标签的；"
-            "servo=xl330|hd1910 按策略是按哪种舵机训的筛。"
+            "servo=xl330|hd1910 按策略是按哪种舵机训的筛；"
+            "stood=yes|no 只看我们自己渲染过、站得住的或者摔了的。"
             "total 是筛选后剩下的条数，catalogue_total 是目录一共多少条。"
-        ),
-        "site": SITE_ORIGIN,
+        ),        "site": SITE_ORIGIN,
         "policies": [
             {
                 "repo": e.repo_id,
@@ -1618,6 +1625,11 @@ def api_catalogue(request: Request) -> dict:
                 # something a caller should have to infer from the owner name.
                 "ours": e.ours,
                 "preview_url": e.preview_url,
+                # What we rendered ourselves, when we have it: a poster frame
+                # and whether the duck stayed upright. An agent picking a
+                # policy has the same question a person has.
+                "thumb_url": e.thumb_url,
+                "fell_over": e.fell_over,
                 "task_id": e.task_id,
                 # Which servo the weights were trained against. The duck's body
                 # is the same for all of them, but the plant is not, and an
