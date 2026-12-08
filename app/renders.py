@@ -46,6 +46,10 @@ RENDERS_URL = "/renders/"
 
 STATIC_DIR = BASE_DIR / "app" / "static"
 
+#: The render reports, by slug, with the mtime they were read at. A page of
+#: cards asks for a few dozen of them.
+_meta_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+
 
 def _version(name: str, base: Path = RENDERS_ROOT) -> str:
     """A cache-buster for one file in the renders root.
@@ -88,11 +92,36 @@ def report(slug: str) -> dict[str, Any] | None:
     """The render report: did it fall over, how long, how fast it was."""
     if not _exists("meta", slug, ".json"):
         return None
+    path = RENDERS_ROOT / "meta" / f"{slug}.json"
     try:
-        data = json.loads((RENDERS_ROOT / "meta" / f"{slug}.json").read_text(encoding="utf-8"))
+        stamp = path.stat().st_mtime
+    except OSError:
+        return None
+    hit = _meta_cache.get(slug)
+    if hit and hit[0] == stamp:
+        return hit[1]
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return data if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        return None
+    _meta_cache[slug] = (stamp, data)
+    return data
+
+
+def fell_over(slug: str) -> bool | None:
+    """Whether the duck fell over in the render, when we have one.
+
+    This is the one fact that makes a render worth having on a card: a policy
+    that topples in the simulation is not one anybody should spend a training
+    run on, and the grid is where that is noticed.
+    """
+    data = report(slug)
+    if not data:
+        return None
+    value = data.get("fell_over")
+    return value if isinstance(value, bool) else None
 
 
 def replay_for(slug: str) -> dict | None:

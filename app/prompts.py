@@ -442,6 +442,7 @@ done
 | 文案、说明书、prompt | `test_agent_map.py` `test_install_period_docs.py` `test_install_find_policy.py` `test_manifest_problems.py` `test_llms_manifest_problems.py` `test_sitemap.py` `test_install_verify.py` `test_dev_map_scripts.py` |
 | `app/hub.py`、模拟器 | `test_hub_proxy.py` `test_sim_coupling.py` |
 | 三维回放 | `test_replays.py` |
+| 渲染库（`app/renders.py`、目录里的缩略图和视频） | `test_renders.py` |
 | 舵机版本 | `test_servo_versions.py` |
 | HTTP 行为（HEAD、404、车主页） | `test_head_requests.py` `test_owner_page.py` |
 | 真机协议（要 token 或本地服务） | `test_agent_flow.py` `test_agent_live.py` `test_owner_flow.py` |

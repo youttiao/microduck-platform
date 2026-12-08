@@ -795,6 +795,23 @@ pre,
   box-shadow: 0 0 0 1px rgba(20, 20, 28, 0.2);
 }
 
+/* A policy that toppled in our own render. It is the one fact the grid can
+   carry that decides whether a policy is worth a training run, so it is said
+   on the card rather than hidden on the page behind it. */
+.card__fell {
+  position: absolute;
+  bottom: 0.7rem;
+  right: 0.75rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+  color: #14141c;
+  background: var(--red);
+  box-shadow: 0 0 0 1px rgba(20, 20, 28, 0.2);
+}
+
 .card__body {
   padding: 1.1rem 1.25rem 1.35rem;
   display: flex;
@@ -835,6 +852,14 @@ pre,
   border: 1px solid var(--rule);
   border-radius: 4px;
   color: var(--cream);
+}
+
+/* A policy that names its training task: it can be trained again. */
+.card__task {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--yellow);
+  border-radius: 4px;
+  color: var(--yellow);
 }
 
 /* The same policy, another servo. It is a pointer to another page, so it says

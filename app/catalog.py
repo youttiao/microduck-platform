@@ -418,6 +418,17 @@ class PolicyEntry:
         return renders.clip_url(self.slug) or ""
 
     @property
+    def fell_over(self) -> bool | None:
+        """Whether the duck toppled in our render of this policy.
+
+        None when we have not rendered it, or when the policy brought its own
+        preview -- then the verdict is the publisher's, not ours.
+        """
+        if self.preview_url:
+            return None
+        return renders.fell_over(self.slug)
+
+    @property
     def tagged(self) -> bool:
         return HF_TAG in (self.meta.get("_tags") or []) or HF_TAG in (
             self.meta.get("_front_matter_tags") or []

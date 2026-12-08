@@ -328,6 +328,13 @@
               {% if p.ours %}
                 <span class="card__badge" title="本站自己训练并发布到 Hugging Face 的策略">已发布</span>
               {% endif %}
+              {% if p.fell_over %}
+                {# We rendered this one ourselves, and the duck toppled. That is
+                   the fact that decides whether a policy is worth a training
+                   run, so the grid says it rather than making a visitor open
+                   the page to find out. #}
+                <span class="card__fell" title="我们渲染的这段仿真里，鸭子摔倒了">仿真里摔了</span>
+              {% endif %}
             </div>
             <div class="card__body">
               <h3 class="card__title">{{ p.name }}</h3>
@@ -341,6 +348,14 @@
                 <span class="card__servo" title="这条策略是按 {{ SERVO_INFO[p.servos].full }} 训的">
                   {{ p.servo_label }}
                 </span>
+                {# A policy that names its training task can be trained again --
+                   on another servo, on another robot. That is the difference
+                   between "a thing somebody published" and "a thing you can
+                   put on your own duck", and it is not visible anywhere else
+                   on the card. #}
+                {% if p.task_id %}
+                  <span class="card__task" title="训练任务：{{ p.task_id }}。同一个任务可以换一副舵机重训。">可重训</span>
+                {% endif %}
                 {# The robot reads this manifest as blank -- the policy runs, but
                    every field of it is silently gone. It is a fact about the
                    installer, not about the policy, and it is the one that stops
