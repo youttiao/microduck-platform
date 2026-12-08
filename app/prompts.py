@@ -83,18 +83,18 @@ curl 的 `--get --data-urlencode`），你不用管转义。
 | `servos` | 这条策略是**按哪种关节电机训的**（`xl330` 或 `hd1910`）。见下一节 |
 | `variants` | 同一个动作、另一种电机的版本。非空就说明鸭子上的电机决定了装哪一条 |
 | `same_name` | 跟这条策略**同名**的别人家的策略（目录里名字不唯一时才有）。**非空就先问用户要哪一条**，别自己挑 |
-| `manifest_problems` | 真机读这份 manifest 会出什么问题。**非空就别装** —— 下一段说 |
-| `class_mismatch` | manifest 自己前后不一致时是 true —— 这时候听 `class`，并且跟用户说一声 |
+| `manifest_problems` | 真机读这份策略清单会出什么问题。**非空就别装** —— 下一段说 |
+| `class_mismatch` | 策略清单自己前后不一致时是 true —— 这时候听 `class`，并且跟用户说一声 |
 | `warnings` | 这条策略特有的坑（写错哪个键会怎样）。读它 |
 | `verify` | 装完怎么验。每条有 `cmd`、`expect`、`expect_value` —— **第 5 节说** |
 | `safety` | 安全提示，读它 |
-| `class` | A / B / C / S，**站点判定的安装类别**，下一节。**别自己从 manifest 推** |
+| `class` | A / B / C / S，**站点判定的安装类别**，下一节。**别自己从策略清单推** |
 
-顶层的 `manifest_problems` 非空，说明这份 manifest 真机读不出来 —— 真机会把
-**整个 manifest 读成空的**：策略照跑，但每个字段都悄悄没了，你会以为是策略的问题。
+顶层的 `manifest_problems` 非空，说明这份策略清单真机读不出来 —— 真机会把
+**整个策略清单读成空的**：策略照跑，但每个字段都悄悄没了，你会以为是策略的问题。
 **这时候先别装**，把那几个问题跟用户说清楚。
 
-顶层的 `class_mismatch` 是 true，说明 manifest 自己前后不一致 —— 这时候听
+顶层的 `class_mismatch` 是 true，说明策略清单自己前后不一致 —— 这时候听
 `class`，并且跟用户说一声。
 
 ## 2. 先弄清楚鸭子用的是哪种关节电机
@@ -114,7 +114,7 @@ curl 的 `--get --data-urlencode`），你不用管转义。
 目录页也可以按电机筛：`/?servo=xl330`、`/?servo=hd1910`。
 目录 JSON（`/api/catalogue`）里每条都有 `servos` 和 `variants`。
 
-## 3. 类别是 manifest 说了算，不是你觉得像哪类就哪类
+## 3. 类别是策略清单说了算，不是你觉得像哪类就哪类
 
 `manifest.json` 里的 `command.encoding` 和 `kind` 决定装法：
 
@@ -125,17 +125,17 @@ curl 的 `--get --data-urlencode`），你不用管转义。
 | **C** 原地循环的动作 | `kind: episodic` + `encoding: phase` | 先 `sudo robotctl policy load ground_pick <仓库>`，再设 `ground_pick_period` |
 | **S** 坐下和站起 | `kind: scripted` + `encoding: posture_flag` | `sudo robotctl policy load sitstand <仓库>` |
 
-**`policy add` 会拒收 phase 和 posture_flag** —— 那两类是机器人自己驱动相位/姿态标志的，
+**`policy add` 会拒收 phase 和 posture_flag** —— 那两类是机器人自己驱动进度/姿态标志的，
 硬塞成一次性动作，它拿到的是一条没训过的指令序列。
 
 ## 4. 四条硬规则（比装上更重要）
 
-1. **周期只认 manifest 里那个数。**
+1. **周期只认策略清单里那个数。**
    C 类策略要设 `ground_pick_period`，用 `install.json` 的 `period_text`，原样写。
    真机对这个键**没有任何校验**：
-   - `0` → 相位第一格就停，鸭子抽一下不动
+   - `0` → 进度第一格就停，鸭子抽一下不动
    - 负数 → 动作永远不结束，鸭子锁在那个姿势里起不来
-   - 偏大 → 策略收到没见过的相位样本，踉跄甚至摔倒
+   - 偏大 → 策略收到没见过的进度，踉跄甚至摔倒
 
    不要自己算，不要四舍五入，不要"看着差不多"。
 
@@ -166,9 +166,9 @@ curl 的 `--get --data-urlencode`），你不用管转义。
 {"cmd": ["robotctl", "health"], "expect": "not degraded"}
 ```
 
-相位类（C）那条的 `expect_value` 就是 `period_text` —— **要核对机器人上那个键
-的字面量跟它一模一样**。真机对周期没有任何校验，差一位就是策略跑在错误的相位
-速率上；`expect_value` 是 `null` 表示这条策略不设这个键。
+原地循环类（C）那条的 `expect_value` 就是 `period_text` —— **要核对机器人上那个键
+的字面量跟它一模一样**。真机对周期没有任何校验，差一位就是策略跑在错误的
+节奏上；`expect_value` 是 `null` 表示这条策略不设这个键。
 
 下面这两条是最少要自己跑的：
 
@@ -215,7 +215,7 @@ TRAIN_PROMPT = """\
 - 我们的 fork：`youttiao/microduck_rl`，分支 `develop` —— 多了 Windows 的 CUDA 路由、
   表达性/踏步环境、人体动作重定向工具链、CMU 动作库（22 个 CSV）
 - **契约：观测固定 61 维（48 本体感知 + 13 指令），动作固定 14 维，控制 50 Hz。
-  这套布局不能改。** 所有策略共享它，所以真机上走路 / 站立 / 把戏之间才能热切换。
+  这套布局不能改。** 所有策略共享它，所以真机上走路 / 站立 / 动作之间才能热切换。
 - 任务板：{{SITE}}/tasks 上有 {{TASK_COUNT}} 个任务，每个都带一条能直接跑的命令。
   机器可读：`GET {{SITE}}/api/tasks`
 
@@ -294,7 +294,7 @@ schema 2 的 `manifest.json` 和 README。**已有的 `policy.onnx` 不会被覆
 
 **原地循环的这几类有个坑**：真机给的进度窗口恒为 `[0, 0.7)`，动作必须在进度的 70% 处收尾站好。
 参考采样是按 `phi * motion.period / dt` 来的，所以动作时长 T 要在 `phi = T / period`
-处结束，于是 **`period = T / 0.7`**，manifest 的 `duration_s = T`。
+处结束，于是 **`period = T / 0.7`**，策略清单的 `duration_s = T`。
 `scripts/phase_recipe.py` 会把这套算给你 —— **用它算，别手算**。
 
 ## 6. 让它出现在策略站上
@@ -306,32 +306,32 @@ schema 2 的 `manifest.json` 和 README。**已有的 `policy.onnx` 不会被覆
 槽位策略再加一个 `microduck-slot:<槽位>`。
 标签是发现的线索，**准入条件是那两个文件齐全**。
 
-manifest 要满足：
+策略清单要满足：
 
 - `obs_len: 61`、`action_len: 14`、`model_api: 1`
 - `robot.model: microduck`
-- `command.idle` 正好三个数。**不是的话真机会把整个 manifest 读成空的**
+- `command.idle` 正好三个数。**不是的话真机会把整个策略清单读成空的**
   —— 策略照跑，但每个字段都悄悄没了，你会以为是策略的问题
 - `command.encoding` 只认 `constant` / `phase` / `posture_flag`
 - `entry_pose` 只认 `standing` / `seated`
 
-`media/preview.mp4` 要用**真机自己的规则**渲染出来（相位类要按读者会设的周期驱动、
+`media/preview.mp4` 要用**真机自己的规则**渲染出来（原地循环类要按读者会设的周期驱动、
 在 70% 处交还控制权）。训练时的 replay 展示的是真机不会做的事。
 
-发布之前**先让真机读一遍 manifest**：读出来是空的，站点这边会显示成"有问题"，
+发布之前**先让真机读一遍策略清单**：读出来是空的，站点这边会显示成"有问题"，
 而不是默默上架一条装不上的策略。
 
 ## 7. 许可，别搞错
 
 - 上游代码（训练栈、真机运行时）：Apache-2.0。
 - MicroDuck 的 3D 模型文件：**CC BY-NC-SA 4.0，非商用**。渲染的画面里就带着它。
-- 每条策略自己的许可另算，写进 manifest 的 `eval.license` 或 README。
+- 每条策略自己的许可另算，写进策略清单的 `eval.license` 或 README。
 - **CMU 动捕是 free for all uses；AMASS / LAFAN1 派生的不能上架。**
 
 ## 8. 报告
 
 训完或发完跟我说：训了哪个任务、多少轮、发布到哪个仓库、
-manifest 的类别和周期是多少、预览视频有没有。
+策略清单的类别和周期是多少、预览视频有没有。
 
 如果哪一步没跑通，或者结果不理想，直接说。
 **不要把没训成说成训成了。**
@@ -458,9 +458,9 @@ done
 1. **动作周期。** `ground_pick_period` 真机上**零校验**。C 类策略的周期只能取
    策略清单里 `command.period_s` 的**原样数字** —— 不许重算、不许四舍五入、
    不许"看着差不多"。错了就是踉跄或者摔倒，而且从外面看不出来。
-2. **manifest 的读法。** 真机的解码器是 `serde_json::from_slice(...).unwrap_or_default()`：
-   一个字段类型不对，**整个 manifest 读成空的**，策略照跑但每个字段都悄悄没了。
-   站上每个 manifest 都过一遍 `validate_manifest()`，有问题的策略在自己页面上标红。
+2. **策略清单的读法。** 真机的解码器是 `serde_json::from_slice(...).unwrap_or_default()`：
+   一个字段类型不对，**整个策略清单读成空的**，策略照跑但每个字段都悄悄没了。
+   站上每个策略清单都过一遍 `validate_manifest()`，有问题的策略在自己页面上标红。
    **改校验逻辑之前，先去看真机是怎么读的。**
 3. **四类装法。** A / B / C / S 的区别在于 `policy add` 会不会拒收 ——
    phase 和 posture_flag 驱动的策略它一律不收。`app/policy.py` 是这个站的命门，
@@ -471,7 +471,7 @@ done
 5. **别重启 robotd。** `systemctl restart robotd` 会断电机控制。
    改完配置要 `robot.reloadPolicies`。
 6. **61 / 14 / 50 Hz。** 观测固定 61 维、动作固定 14 维、控制 50 Hz。
-   所有策略共享这一套，所以真机上走路 / 站立 / 把戏之间才能热切换。
+   所有策略共享这一套，所以真机上走路 / 站立 / 动作之间才能热切换。
 
 ## 5. webui 的规矩
 
@@ -489,7 +489,7 @@ done
   `.badge` `.step` `.board` `.task` `.notice` `.empty` `.pager` `.prompts` `.prompt`。
   **扩展它，不要另起一套。**
 - **中文优先**：界面文案是中文的，标点用中文标点。
-  技术词（agent、prompt、JSON、ONNX、manifest）保留英文。
+  技术词（agent、prompt、JSON、ONNX）和文件名保留英文。
 - **语气**：这个站是跟陌生人说话的，所以宁可写「还没标」「待补充」，也不要编。
   **不知道就写不知道。**
 - **没有构建步骤**：不装 npm、不加框架、不上 Tailwind。要改样式就改 `style.css`。

@@ -221,7 +221,7 @@ def check_args(op: str, args: dict) -> dict:
         if args.get("trained_period_s") is not None and klass != "c":
             raise ProtocolError(
                 "bad_args",
-                "trained_period_s 只有相位策略才有 —— 别的类别带这个会被拒。",
+                "trained_period_s 只有原地循环那类策略才有 —— 别的类别带这个会被拒。",
             )
 
         # The slot, when there is one. The agent decides the same thing on
@@ -271,8 +271,8 @@ def check_args(op: str, args: dict) -> dict:
             if slot is not None and slot != PHASE_SLOT:
                 raise ProtocolError(
                     "bad_args",
-                    f"相位策略只能装进 {PHASE_SLOT} 槽，不能装进 {slot} 槽 —— "
-                    "真机只给那一个槽发相位。",
+                    f"原地循环的策略只能装进 {PHASE_SLOT} 槽，不能装进 {slot} 槽 —— "
+                    "真机只给那一个槽发进度。",
                 )
             clean["slot"] = slot or PHASE_SLOT
         elif klass == "s":

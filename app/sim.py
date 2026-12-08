@@ -153,6 +153,12 @@ def notes_of(meta: dict | None) -> list[str]:
     It is a list, not a string: the renderer merges the spec's notes with the
     run's own. The one that matters most -- 动作会被掐断 -- is in there, so it
     has to survive the trip.
+
+    The notes are written by the renderer, which is a different program from
+    this site, and the older ones say 「相位」 where the site says 「进度」. It
+    is the same number in the same place -- the progress the robot drives the
+    action through -- so the word is swapped on the way out. Nothing else in
+    the note is touched, and the numbers stay exactly as they were.
     """
     if not meta:
         return []
@@ -161,7 +167,12 @@ def notes_of(meta: dict | None) -> list[str]:
         notes = [notes]
     if not isinstance(notes, list):
         return []
-    return [str(note).strip() for note in notes if str(note).strip()]
+    return [_plain_phase(note) for note in notes if str(note).strip()]
+
+
+def _plain_phase(note: str) -> str:
+    """One renderer note, with 「相位」 renamed to 「进度」."""
+    return str(note).strip().replace("相位", "进度")
 
 
 def verdict(meta: dict | None) -> str | None:

@@ -20,6 +20,7 @@ from pathlib import Path
 
 from . import db
 from .config import TASKS_FILE
+from .policy import CLASS_INFO
 
 log = logging.getLogger("tasks")
 
@@ -31,12 +32,10 @@ CLASS_FORM = {
     "S": "policy load sitstand",
 }
 
-CLASS_LABEL = {
-    "A": "一次性技巧",
-    "B": "步态",
-    "C": "相位把戏",
-    "S": "官方槽位",
-}
+# The class names the site shows. One source of truth: the policy pages, the
+# catalogue and the task board all say the same thing about a class, because
+# they all read CLASS_INFO.
+CLASS_LABEL = {key: info["label"] for key, info in CLASS_INFO.items()}
 
 
 def behaviour_of(task_id: str) -> str:
