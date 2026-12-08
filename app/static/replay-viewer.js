@@ -113,6 +113,10 @@ function buildRobot(sceneDoc, meshBuffer, world) {
     mesh.position.set(geom.pos[0], geom.pos[1], geom.pos[2]);
     // MuJoCo stores quaternions as (w, x, y, z); three wants (x, y, z, w).
     mesh.quaternion.set(geom.quat[1], geom.quat[2], geom.quat[3], geom.quat[0]);
+    // The clip casts a shadow on the floor; without one the duck looks pasted
+    // onto the grid rather than standing on it.
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     bodies[geom.body].add(mesh);
   }
   return bodies;
@@ -161,6 +165,7 @@ function buildFloor(sceneDoc, world, renderer) {
   const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.95 });
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), material);
   plane.position.z = sceneDoc.floor.pos[2];
+  plane.receiveShadow = true;
   world.add(plane);
   return plane;
 }
@@ -214,6 +219,10 @@ async function start(rootEl, config) {
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // The clip is lit and shadowed; without a shadow map the 3D view reads as a
+  // cut-out floating over the grid rather than a duck standing on the floor.
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0b10);
@@ -230,7 +239,24 @@ async function start(rootEl, config) {
   scene.add(new THREE.HemisphereLight(0xffffff, 0x404048, 1.15));
   const key = new THREE.DirectionalLight(0xffffff, 1.6);
   key.position.set(0.6, 1.4, 0.9);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.near = 0.05;
+  key.shadow.camera.far = 6;
+  // A shadow map of a 25 cm duck: a small bias, or the shadow detaches from the
+  // feet; a normal bias, or the thin legs shadow themselves.
+  key.shadow.bias = -0.0005;
+  key.shadow.normalBias = 0.015;
+  // The duck walks away from the origin, so the shadow camera follows it rather
+  // than shadowing one corner of the floor.
+  const SHADOW_SPAN = 0.5; // metres around the duck
+  key.shadow.camera.left = -SHADOW_SPAN;
+  key.shadow.camera.right = SHADOW_SPAN;
+  key.shadow.camera.top = SHADOW_SPAN;
+  key.shadow.camera.bottom = -SHADOW_SPAN;
+  key.shadow.camera.updateProjectionMatrix();
   scene.add(key);
+  scene.add(key.target);
 
   // The clip's camera, taken from the recording rather than re-derived. MuJoCo's
   // azimuth convention is easy to get wrong by ninety degrees -- it was, once --
@@ -303,6 +329,12 @@ async function start(rootEl, config) {
       const trunk = bodies[1] || bodies[0];
       target.set(trunk.position.x, LOOKAT_HEIGHT, -trunk.position.y);
     }
+    // The shadow camera travels with the duck: the shadow map covers a metre
+    // around it, so it has to be moved there or the shadow lands off in a
+    // corner of the floor.
+    key.position.set(target.x + 0.6, target.y + 1.4, target.z + 0.9);
+    key.target.position.set(target.x, target.y, target.z);
+    key.target.updateMatrixWorld();
     return clamped;
   }
 
