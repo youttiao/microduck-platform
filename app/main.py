@@ -455,7 +455,8 @@ def _query_string(filters: dict, page: int | None = None) -> str:
     # `filters.get("class")` here silently matched nothing, so no link ever
     # carried the class: every class pill pointed at the unfiltered catalogue,
     # and the only way to filter by install class was to edit the URL by hand.
-    for key, param in (("klass", "class"), ("behaviour", "behaviour"), ("walks", "walks"), ("servo", "servo")):
+    for key, param in (("klass", "class"), ("behaviour", "behaviour"), ("walks", "walks"),
+                        ("servo", "servo"), ("stood", "stood")):
         value = filters.get(key)
         if value:
             parts.append(f"{param}={quote(str(value))}")
@@ -665,6 +666,14 @@ def index(request: Request) -> HTMLResponse:
         servo = ""
     tagged_only = request.query_params.get("tagged") == "1"
     ours_only = request.query_params.get("ours") == "1"
+    # Which of our renders stayed upright. A policy that topples in the
+    # simulation is not one anybody should spend a training run on, and the
+    # catalogue is where that is noticed -- but it is only a fact for the
+    # policies we have rendered, so the filter is about our renders and says
+    # nothing about the rest.
+    stood = (request.query_params.get("stood") or "").strip().lower()
+    if stood not in ("yes", "no"):
+        stood = ""
     # A catalogue of a thousand strangers' repos without a search box is a
     # catalogue you scroll. `q` is an ordinary query parameter, so the form
     # works with JavaScript switched off like everything else here.
@@ -684,6 +693,10 @@ def index(request: Request) -> HTMLResponse:
         entries = [e for e in entries if e.tagged]
     if ours_only:
         entries = [e for e in entries if e.ours]
+    if stood == "yes":
+        entries = [e for e in entries if e.fell_over is False]
+    elif stood == "no":
+        entries = [e for e in entries if e.fell_over is True]
     if terms:
         entries = [
             e for e in entries if all(term in _search_text(e) for term in terms)
@@ -721,6 +734,7 @@ def index(request: Request) -> HTMLResponse:
         "servo": servo,
         "tagged": tagged_only,
         "ours": ours_only,
+        "stood": stood,
     }
 
     pages = max(1, (len(entries) + PAGE_SIZE - 1) // PAGE_SIZE)
@@ -766,6 +780,11 @@ def index(request: Request) -> HTMLResponse:
             out = [e for e in out if (e.meta.get("behaviour") or "") == behaviour]
         if walks:
             out = [e for e in out if _walks_class(e) == walks]
+        if stood and skip != "stood":
+            if stood == "yes":
+                out = [e for e in out if e.fell_over is False]
+            else:
+                out = [e for e in out if e.fell_over is True]
         return out
 
     without_class = narrowed("klass")
@@ -774,6 +793,11 @@ def index(request: Request) -> HTMLResponse:
         class_counts[entry.klass] = class_counts.get(entry.klass, 0) + 1
     all_count = len(without_class)
     ours_count = sum(1 for entry in narrowed("ours") if entry.ours)
+
+    # How many of our renders stayed upright, and how many toppled -- counted
+    # with every other filter applied, like the other pills.
+    stood_count = sum(1 for entry in narrowed("stood") if entry.fell_over is False)
+    fell_count = sum(1 for entry in narrowed("stood") if entry.fell_over is True)
 
     # The servo counts, the same way: how many policies are on the other side
     # of that click, with every other filter applied.
@@ -810,6 +834,10 @@ def index(request: Request) -> HTMLResponse:
             all_servos_url=_filter_url(filters, servo=""),
             tagged_url=_toggle_url(filters, "tagged"),
             ours_url=_toggle_url(filters, "ours"),
+            stood_yes_url=_filter_url(filters, stood="" if filters.get("stood") == "yes" else "yes"),
+            stood_no_url=_filter_url(filters, stood="" if filters.get("stood") == "no" else "no"),
+            stood_count=stood_count,
+            fell_count=fell_count,
             page=page,
             pages=pages,
             pager=_pager(page, pages, filters),

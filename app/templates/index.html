@@ -141,7 +141,7 @@
 <div class="filters" id="catalogue">
   {# Whether anything is filtered at all: it decides whether the way out is
      offered, and which empty state the catalogue shows. #}
-  {% set filtered = filters.q or filters.klass or filters.behaviour or filters.walks or filters.servo or filters.tagged or filters.ours %}
+  {% set filtered = filters.q or filters.klass or filters.behaviour or filters.walks or filters.servo or filters.tagged or filters.ours or filters.stood %}
   <div class="wrap filters__inner">
     {# Row one is the install class -- what a policy *is* -- plus, at the far
        end, the one filter this site exists for: the policies we trained and
@@ -207,6 +207,15 @@
       <span class="filters__label">筛选</span>
 
       <a class="pill" href="{{ tagged_url }}" {% if filters.tagged %}aria-current="true"{% endif %}>只看打了标签的</a>
+
+      {# We rendered these policies ourselves, so we know which of them stayed
+         upright. The filter is about our renders: a policy that topples in
+         the simulation is not one worth a training run, and finding the ones
+         that are is what this catalogue is for. #}
+      {% if stood_count or fell_count %}
+        <a class="pill" href="{{ stood_yes_url }}" {% if filters.stood == 'yes' %}aria-current="true"{% endif %}>站得住的 <span class="pill__n">{{ stood_count }}</span></a>
+        <a class="pill" href="{{ stood_no_url }}" {% if filters.stood == 'no' %}aria-current="true"{% endif %}>摔了的 <span class="pill__n">{{ fell_count }}</span></a>
+      {% endif %}
 
       {# `behaviour` is site-owned metadata (app.cli set-meta), and nobody has
          filled it in for the community catalogue -- so the select usually has
@@ -411,7 +420,7 @@
         {% if filters.q %}
           <h3>没有搜到「{{ filters.q }}」</h3>
           <p class="empty__lead">
-            {% if filters.klass or filters.behaviour or filters.walks or filters.servo or filters.tagged or filters.ours %}
+            {% if filters.klass or filters.behaviour or filters.walks or filters.servo or filters.tagged or filters.ours or filters.stood %}
               在这套筛选条件里没有匹配的策略。搜索只认名字、作者、仓库名、说明和训练任务，
               换个词，或者 <a href="{{ clear_q_url }}">只清掉搜索词</a>，
               或者 <a href="/">重置全部</a> 回到 {{ total_policies }} 条。

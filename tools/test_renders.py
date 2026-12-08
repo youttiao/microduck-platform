@@ -75,6 +75,29 @@ def main() -> int:
     other = client.get("/p/backflip")
     show("/p/backflip 是 200", other.status_code == 200, str(other.status_code))
 
+    print("5. 筛选：站得住的和摔了的")
+    import re
+
+    def counts(html: str) -> tuple[int, int]:
+        stood = re.search(r"站得住的 <span class=\"pill__n\">(\d+)</span>", html)
+        fell = re.search(r"摔了的 <span class=\"pill__n\">(\d+)</span>", html)
+        return (int(stood.group(1)) if stood else -1, int(fell.group(1)) if fell else -1)
+
+    all_html = client.get("/").text
+    stood, fell = counts(all_html)
+    show("两个数都读得到", stood >= 0 and fell >= 0, f"站得住={stood} 摔了={fell}")
+    show("两个数加起来等于渲染过的条数", stood + fell == len(thumbs),
+         f"{stood}+{fell} vs {len(thumbs)}")
+
+    up = client.get("/?stood=yes").text
+    show("只看站得住的：卡片上没有摔倒角标", "card__fell" not in up)
+    show("只看站得住的：卡片上有我们渲的图", up.count('/renders/thumbs/') > 0,
+         f"{up.count('/renders/thumbs/')} 张")
+    down = client.get("/?stood=no").text
+    show("只看摔了的：每张卡片都有摔倒角标",
+         down.count("card__fell") == down.count('class="card"'),
+         f"{down.count('card__fell')} / {down.count(chr(34) + 'card' + chr(34))}")
+
     print(f"\n{'失败 ' + str(failed) + ' 项' if failed else '全过'}")
     return 1 if failed else 0
 
