@@ -60,8 +60,58 @@
   --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
   --measure: 68rem;
+  /* The pages that are mostly panels, tables and video: they can take more
+     room than a page of prose can. */
+  --measure-wide: 92rem;
   --gap-section: 7rem;
   --radius-card: 14px;
+
+  /* The page gutter. It scales with the window, so the edge of the content
+     stays the same distance from the edge of the screen on a phone and on a
+     wall-sized display alike. */
+  --gutter: clamp(1rem, 2.4vw, 3rem);
+
+  /* The catalogue is a feed: how many columns it packs into, and how much
+     space sits between them. The column count is a ladder rather than a
+     formula, so the cards never get narrower than a card can be read at. */
+  --feed-cols: 1;
+  --feed-gap: 1.25rem;
+}
+
+@media (min-width: 560px) {
+  :root {
+    --feed-cols: 2;
+  }
+}
+
+@media (min-width: 900px) {
+  :root {
+    --feed-cols: 3;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --feed-cols: 4;
+  }
+}
+
+@media (min-width: 1700px) {
+  :root {
+    --feed-cols: 5;
+  }
+}
+
+@media (min-width: 2100px) {
+  :root {
+    --feed-cols: 6;
+  }
+}
+
+@media (min-width: 2600px) {
+  :root {
+    --feed-cols: 7;
+  }
 }
 
 /* ---------------------------------------------------------------- reset */
@@ -202,7 +252,19 @@ pre,
 .wrap {
   max-width: var(--measure);
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 var(--gutter);
+}
+
+/* The wide sections. The catalogue is a canvas: it takes the whole width of
+   the window, and the cards are packed into as many columns as that width can
+   carry. The text sections keep their own measure -- a paragraph two thousand
+   pixels wide is not readable, and nothing on this site needs it to be. */
+.wrap--wide {
+  max-width: var(--measure-wide);
+}
+
+.wrap--bleed {
+  max-width: none;
 }
 
 .nav {
@@ -265,7 +327,7 @@ pre,
     height: auto;
     /* Keep the wrap's horizontal padding -- `padding: 0.75rem 0` would push the
        links off the right edge. */
-    padding: 0.75rem 1.5rem;
+    padding: 0.75rem var(--gutter);
     flex-wrap: wrap;
     gap: 0.75rem 1.25rem;
   }
@@ -323,17 +385,21 @@ pre,
   padding: 5.5rem 0 4rem;
 }
 
+/* The hero fills the window now, so the two halves are not two equal
+   columns any more: the words keep a column of their own -- a heading that
+   runs the width of a 27-inch screen is a heading nobody reads -- and the
+   duck takes whatever is left. */
 .hero__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  grid-template-columns: minmax(0, 46rem) minmax(0, 1fr);
   gap: 3rem;
   align-items: center;
 }
 
 .hero__art svg {
   width: 100%;
-  max-width: 20rem;
-  margin-left: auto;
+  max-width: 28rem;
+  margin: 0 auto;
   transform: rotate(-4deg);
 }
 
@@ -669,6 +735,20 @@ pre,
   margin-bottom: 2.5rem;
 }
 
+/* A head with three things in it -- a label, a title, and a paragraph about
+   the title -- reads as three unrelated points when the window is wide: they
+   end up at the far left, the middle and the far right. On a wide screen
+   they stack instead, the way a section header is normally written. */
+@media (min-width: 1200px) {
+  .section__head--stack {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+}
+
+/* The panels on the training page: two or three of them side by side, each as
+   wide as it needs to be. It is not the catalogue feed -- that one is below. */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -896,6 +976,109 @@ pre,
 
 .card:hover .card__go::after {
   content: " →";
+}
+
+/* ---------------------------------------------------------------- the feed */
+
+/* The catalogue as a feed: a waterfall of cards, packed into as many columns
+   as the window can carry.
+
+   CSS multi-column does the packing -- the browser balances the columns by
+   itself -- so the waterfall works with JavaScript switched off, like the
+   rest of the site. */
+.feed .grid {
+  column-count: var(--feed-cols);
+  column-gap: var(--feed-gap);
+  column-fill: balance;
+}
+
+/* A card is one block in one column. It cannot be a flex container: a flex
+   container can be cut in half by a column break, and a card cut in half is a
+   card with its title in one column and its picture in the next. */
+.feed .card {
+  display: block;
+  margin: 0 0 var(--feed-gap);
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* A feed is not a grid: the cards are not all the same height, or it is a
+   grid with extra steps. The variation is on a fixed cycle -- a feed that
+   reshuffles its own heights on every reload cannot be scanned twice the
+   same way. */
+.feed .card__media--r1,
+.feed .card__media--r5 {
+  aspect-ratio: 4 / 5;
+}
+
+.feed .card__media--r3 {
+  aspect-ratio: 1 / 1;
+}
+
+.feed .card__media--r6 {
+  aspect-ratio: 3 / 4;
+}
+
+/* The description is a hook, not the point: three lines say what the policy
+   does, and the policy's own page says the rest. A description that runs to
+   twenty lines makes one card twice as tall as its neighbours, and that is
+   how a waterfall stops being a waterfall. */
+.feed .card__desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+/* When the feed takes over, the browser's columns become real elements: one
+   per column, each holding its own cards. That is what lets a new page of
+   policies go into the column that is currently the shortest, without moving
+   the cards the reader has already scrolled past. */
+.feed .grid--cols {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--feed-gap);
+}
+
+.feed__col {
+  flex: none;
+}
+
+/* The measuring frame: new cards are measured here, off screen, before they
+   are put into a column -- the media box has a fixed shape, so a card's
+   height is known as soon as it has a width. */
+.feed__measure {
+  position: absolute;
+  top: 0;
+  left: -10000px;
+  width: 0;
+  pointer-events: none;
+}
+
+/* The line under the feed: what has been loaded, and where the next page is
+   going to appear. */
+.feed__foot {
+  display: flex;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding: 1.75rem 0 0.5rem;
+  color: var(--on-surface-muted);
+  font-size: 0.9rem;
+}
+
+.feed__sentinel {
+  display: block;
+  width: 100%;
+  height: 1px;
+}
+
+/* The pager is the way through the catalogue when JavaScript is off. When it
+   is on, the feed is the way through, and the pager would be two ways to do
+   the same thing at the bottom of the page. */
+.pager.is-off {
+  display: none;
 }
 
 /* ---------------------------------------------------------------- empty */
@@ -1717,6 +1900,9 @@ pre,
   color: #f4f1e8;
   padding: 1.4rem 1.6rem;
   border-radius: 0 10px 10px 0;
+  /* The page is wider now; the sentence inside it is not. A paragraph that
+     runs the whole width of a screen is not read, it is scanned. */
+  max-width: 52rem;
 }
 
 .safety strong {

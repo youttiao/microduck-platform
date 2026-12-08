@@ -1,0 +1,110 @@
+{# One policy, as a card.
+
+   The catalogue renders it on the page, and the feed renders it again as it
+   loads more policies underneath the reader. One template, two callers -- so a
+   card cannot look one way on the page and another way in the feed.
+
+   `index` is the card's place in the feed. It picks the shape of the media
+   box: a feed whose cards are all the same height is a grid, and the whole
+   point of the feed is that it is not a grid. #}
+{% macro card(p, index=0) %}
+  <a class="card" href="/p/{{ p.slug }}">
+    {# The shape of the media box is the card's place in the feed's rhythm. A
+       card with no preview has nothing to show, so it keeps the plain shape
+       instead of a tall empty box with a sticker in it. #}
+    {% set has_media = p.preview_url or p.thumb_url %}
+    <div class="card__media {% if not has_media %}card__media--empty{% else %}card__media--r{{ index % 8 }}{% endif %}">
+      {% if p.preview_url %}
+        {# No `autoplay`: a page of cards used to start every clip at
+           once, which is a couple of dozen simultaneous decodes for a
+           grid nobody is looking at yet. app.js plays the ones that are
+           actually on screen and pauses the rest. `preload="metadata"`
+           stays so the first frame is the thumbnail and the card still
+           shows its preview with JavaScript off. #}
+        {% if p.preview_is_image %}
+          {# A gif cannot be played by a <video>, and the card said the
+             preview was broken about a file the browser could have
+             shown. #}
+          <img src="/hf/{{ p.repo_id }}/resolve/main/{{ p.preview_url }}"
+               alt="{{ p.name }} 的预览" />
+        {% else %}
+          <video src="/hf/{{ p.repo_id }}/resolve/main/{{ p.preview_url }}"
+                 muted loop playsinline preload="metadata"></video>
+        {% endif %}
+      {% elif p.thumb_url %}
+        {# Rendered here, on a machine that could afford it: a poster
+           frame from the same rollout the clip would have come from.
+           It is a picture, not a movie, so the card shows it as one. #}
+        <img src="{{ p.thumb_url }}" alt="{{ p.name }} 的预览" loading="lazy" />
+      {% else %}
+        <span class="card__sticker">{% include "_duck.html" %}</span>
+        {# A bare sticker reads as decoration, and a card with no
+           preview next to cards with one invites the question "is the
+           video broken?". Say which it is. #}
+        <span class="card__nope">没有预览视频</span>
+      {% endif %}
+      <span class="card__class card__class--{{ p.klass|lower }}">{{ p.klass }}</span>
+      {% if p.ours %}
+        <span class="card__badge" title="本站自己训练并发布到 Hugging Face 的策略">已发布</span>
+      {% endif %}
+      {% if p.fell_over %}
+        {# We rendered this one ourselves, and the duck toppled. That is
+           the fact that decides whether a policy is worth a training
+           run, so the grid says it rather than making a visitor open
+           the page to find out. #}
+        <span class="card__fell" title="我们用默认的 0.5 m/s 前进指令渲染的这段仿真里，鸭子摔倒了。这条策略自己也带着渲染报告，可以点进去看。">仿真里摔了</span>
+      {% endif %}
+    </div>
+    <div class="card__body">
+      <h3 class="card__title">{{ p.name }}</h3>
+      <p class="card__desc">{{ p.description or '还没写说明。' }}</p>
+      <div class="card__meta">
+        {% if p.owner and p.owner != HF_OWNER %}<span>{{ p.owner }}</span>{% endif %}
+        {# Which servo the weights were trained against. It is a fact
+           about the policy that the reader cannot see in the weights,
+           and it decides whether the policy is the right one for the
+           duck in front of them. #}
+        <span class="card__servo" title="这条策略是按 {{ SERVO_INFO[p.servos].full }} 训的">
+          {{ p.servo_label }}
+        </span>
+        {# A policy that names its training task can be trained again --
+           on another servo, on another robot. That is the difference
+           between "a thing somebody published" and "a thing you can
+           put on your own duck", and it is not visible anywhere else
+           on the card. #}
+        {% if p.task_id %}
+          <span class="card__task" title="训练任务：{{ p.task_id }}。同一个任务可以换一副舵机重训。">可重训</span>
+        {% endif %}
+        {# The robot reads this manifest as blank -- the policy runs, but
+           every field of it is silently gone. It is a fact about the
+           installer, not about the policy, and it is the one that stops
+           the duck from getting the policy somebody wanted. The policy
+           page says which ones and why; the card has to say it too, or
+           the reader finds out after the install. #}
+        {% if p.problems %}
+          <span
+            class="card__warn"
+            title="真机会把整个 manifest 读成空的 —— 策略照跑，但每个字段都悄悄没了。装之前先看策略页。"
+          >
+            manifest 真机读不出来
+          </span>
+        {% endif %}
+        {% if p.variants %}
+          <span class="card__variant">
+            另有 {{ p.variants|map(attribute='servo_label')|join(' / ') }} 版
+          </span>
+        {% endif %}
+        {% if p.meta.get('behaviour') %}<span>{{ p.meta.get('behaviour') }}</span>{% endif %}
+        {% if p.manifest.get('duration_s') %}<span>{{ p.manifest.get('duration_s') }} 秒</span>{% endif %}
+        {% if p.plan().slot %}<span>槽位 {{ p.plan().slot }}</span>{% endif %}
+        {# One of ours with no replay recorded yet is a gap in the
+           pipeline, not a fact about the policy -- but a visitor cannot
+           tell a missing section from a policy that has none, so say it. #}
+        {% if p.ours and p.slug not in replay_slugs %}<span>还没有三维回放</span>{% endif %}
+      </div>
+      <div class="card__foot">
+        <span class="card__go">{{ CLASS_INFO[p.klass].short }}</span>
+      </div>
+    </div>
+  </a>
+{% endmacro %}

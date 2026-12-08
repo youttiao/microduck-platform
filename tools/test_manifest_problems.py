@@ -121,8 +121,10 @@ def test_the_catalogue_says_it_on_the_card(entries, client) -> None:
     show("目录页 -> 200", r.status_code == 200, f"got {r.status_code}")
     html = r.text
 
-    # Each card is an <a class="card" href="/p/<slug>"> ... </a>.
-    parts = re.split(r'<a class="card" href="/p/([^"]+)"', html)
+    # Each card is an <a class="card ..." href="/p/<slug>"> ... </a>. The card
+    # carries a second class as well -- the shape of its media box -- so the
+    # match has to allow for it.
+    parts = re.split(r'<a class="card[^"]*" href="/p/([^"]+)"', html)
     pairs = list(zip(parts[1::2], parts[2::2]))
     show("目录页上有卡片", bool(pairs), f"{len(pairs)} 张")
 

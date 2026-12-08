@@ -436,7 +436,7 @@ done
 | 你动了 | 至少要看这几个 |
 |---|---|
 | `app/policy.py`、安装计划 | `test_install_args.py` `test_install_lookup.py` `test_install_contract.py` `test_policy_addressing.py` `test_install_find_policy.py` `test_phase_fit.py` |
-| `app/catalog.py`、目录页、翻页 | `test_catalogue_filters.py` `test_catalogue_paging.py` `test_catalogue_pager.py` `test_catalogue_titles.py` `test_preview_images.py` |
+| `app/catalog.py`、目录页、翻页 | `test_catalogue_filters.py` `test_catalogue_paging.py` `test_catalogue_pager.py` `test_catalogue_titles.py` `test_preview_images.py` `test_feed.py` |
 | `app/tasks.py`、任务板 | `test_task_card_dom.py` `test_task_period.py` `test_dynamic_task_count.py` `test_task_sim_links.py` |
 | 模板（`app/templates/*.html`） | `test_heading_order.py` `test_nav_current.py` `test_template_markup.py` `test_policy_table_a11y.py` `test_meta_tags.py` |
 | 文案、说明书、prompt | `test_agent_map.py` `test_install_period_docs.py` `test_install_find_policy.py` `test_manifest_problems.py` `test_llms_manifest_problems.py` `test_sitemap.py` `test_install_verify.py` `test_dev_map_scripts.py` |

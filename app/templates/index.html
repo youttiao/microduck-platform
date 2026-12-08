@@ -2,12 +2,13 @@
 {# What this view of the catalogue calls itself. The app builds it, because
    the filters and the page number live there; page one of the whole
    catalogue keeps the name the site has always had. #}
+{% from "_cards.html" import card with context %}
 {% block title %}{{ head_title }}{% endblock %}
 {% block description %}{{ head_description }}{% endblock %}
 
 {% block content %}
 <section class="hero theme-dark">
-  <div class="wrap">
+  <div class="wrap wrap--bleed">
     <div class="hero__grid">
       <div>
         <p class="eyebrow">25 cm · 14 个舵机 · 50 Hz · 强化学习</p>
@@ -55,7 +56,7 @@
 </section>
 
 {% if not catalogue_status.authenticated and catalogue_status.count == 0 %}
-  <div class="wrap" style="padding-top: 2rem">
+  <div class="wrap wrap--bleed" style="padding-top: 2rem">
     <div class="notice">
       目录还没连上 Hugging Face。设置 <code>HF_TOKEN</code> 之后跑一次
       <code>python -m app.cli refresh-catalog</code> 就能看到已经发布的策略。
@@ -67,7 +68,7 @@
    is that a visitor learns the thing is being trained -- and can watch it --
    without the catalogue pretending to list a policy that is not on the shelf. #}
 {% if training_items %}
-  <div class="wrap" style="padding-top: 1.5rem">
+  <div class="wrap wrap--bleed" style="padding-top: 1.5rem">
     <div class="notice notice--training">
       <span class="badge badge--warn">训练中</span>
       {% for item in training_items %}
@@ -85,8 +86,8 @@
    trains for it. Both are written for an agent to read, which is why they are
    served as markdown too. #}
 <section class="section theme-light" id="prompts">
-  <div class="wrap">
-    <div class="section__head">
+  <div class="wrap wrap--bleed">
+    <div class="section__head section__head--stack">
       <p class="eyebrow">给 agent 的说明书</p>
       <h2>三段 prompt，复制就能用</h2>
       <p class="muted" style="max-width: 46rem">
@@ -142,7 +143,7 @@
   {# Whether anything is filtered at all: it decides whether the way out is
      offered, and which empty state the catalogue shows. #}
   {% set filtered = filters.q or filters.klass or filters.behaviour or filters.walks or filters.servo or filters.tagged or filters.ours or filters.stood %}
-  <div class="wrap filters__inner">
+  <div class="wrap wrap--bleed filters__inner">
     {# Row one is the install class -- what a policy *is* -- plus, at the far
        end, the one filter this site exists for: the policies we trained and
        published ourselves. #}
@@ -255,7 +256,7 @@
 </div>
 
 <section class="section theme-dark">
-  <div class="wrap">
+  <div class="wrap wrap--bleed">
     <div class="section__head">
       <div>
         <h2>策略目录</h2>
@@ -268,7 +269,7 @@
             还没有上架的策略
           {% endif %}
           {% if pages > 1 %}
-            · 第 {{ page }} / {{ pages }} 页，本页 {{ shown_policies }} 条
+            · <span data-count>第 {{ page }} / {{ pages }} 页，本页 {{ shown_policies }} 条</span>
           {% endif %}
         </p>
       </div>
@@ -300,117 +301,42 @@
     </div>
 
     {% if policies %}
-      <div class="grid">
-        {% for p in policies %}
-          <a class="card" href="/p/{{ p.slug }}">
-            <div class="card__media {% if not p.preview_url and not p.thumb_url %}card__media--empty{% endif %}">
-              {% if p.preview_url %}
-                {# No `autoplay`: a page of cards used to start every clip at
-                   once, which is a couple of dozen simultaneous decodes for a
-                   grid nobody is looking at yet. app.js plays the ones that are
-                   actually on screen and pauses the rest. `preload="metadata"`
-                   stays so the first frame is the thumbnail and the card still
-                   shows its preview with JavaScript off. #}
-                {% if p.preview_is_image %}
-                  {# A gif cannot be played by a <video>, and the card said the
-                     preview was broken about a file the browser could have
-                     shown. #}
-                  <img src="/hf/{{ p.repo_id }}/resolve/main/{{ p.preview_url }}"
-                       alt="{{ p.name }} 的预览" />
-                {% else %}
-                  <video src="/hf/{{ p.repo_id }}/resolve/main/{{ p.preview_url }}"
-                         muted loop playsinline preload="metadata"></video>
-                {% endif %}
-              {% elif p.thumb_url %}
-                {# Rendered here, on a machine that could afford it: a poster
-                   frame from the same rollout the clip would have come from.
-                   It is a picture, not a movie, so the card shows it as one. #}
-                <img src="{{ p.thumb_url }}" alt="{{ p.name }} 的预览" loading="lazy" />
-              {% else %}
-                <span class="card__sticker">{% include "_duck.html" %}</span>
-                {# A bare sticker reads as decoration, and a card with no
-                   preview next to cards with one invites the question "is the
-                   video broken?". Say which it is. #}
-                <span class="card__nope">没有预览视频</span>
-              {% endif %}
-              <span class="card__class card__class--{{ p.klass|lower }}">{{ p.klass }}</span>
-              {% if p.ours %}
-                <span class="card__badge" title="本站自己训练并发布到 Hugging Face 的策略">已发布</span>
-              {% endif %}
-              {% if p.fell_over %}
-                {# We rendered this one ourselves, and the duck toppled. That is
-                   the fact that decides whether a policy is worth a training
-                   run, so the grid says it rather than making a visitor open
-                   the page to find out. #}
-                <span class="card__fell" title="我们用默认的 0.5 m/s 前进指令渲染的这段仿真里，鸭子摔倒了。这条策略自己也带着渲染报告，可以点进去看。">仿真里摔了</span>
-              {% endif %}
-            </div>
-            <div class="card__body">
-              <h3 class="card__title">{{ p.name }}</h3>
-              <p class="card__desc">{{ p.description or '还没写说明。' }}</p>
-              <div class="card__meta">
-                {% if p.owner and p.owner != HF_OWNER %}<span>{{ p.owner }}</span>{% endif %}
-                {# Which servo the weights were trained against. It is a fact
-                   about the policy that the reader cannot see in the weights,
-                   and it decides whether the policy is the right one for the
-                   duck in front of them. #}
-                <span class="card__servo" title="这条策略是按 {{ SERVO_INFO[p.servos].full }} 训的">
-                  {{ p.servo_label }}
-                </span>
-                {# A policy that names its training task can be trained again --
-                   on another servo, on another robot. That is the difference
-                   between "a thing somebody published" and "a thing you can
-                   put on your own duck", and it is not visible anywhere else
-                   on the card. #}
-                {% if p.task_id %}
-                  <span class="card__task" title="训练任务：{{ p.task_id }}。同一个任务可以换一副舵机重训。">可重训</span>
-                {% endif %}
-                {# The robot reads this manifest as blank -- the policy runs, but
-                   every field of it is silently gone. It is a fact about the
-                   installer, not about the policy, and it is the one that stops
-                   the duck from getting the policy somebody wanted. The policy
-                   page says which ones and why; the card has to say it too, or
-                   the reader finds out after the install. #}
-                {% if p.problems %}
-                  <span
-                    class="card__warn"
-                    title="真机会把整个 manifest 读成空的 —— 策略照跑，但每个字段都悄悄没了。装之前先看策略页。"
-                  >
-                    manifest 真机读不出来
-                  </span>
-                {% endif %}
-                {% if p.variants %}
-                  <span class="card__variant">
-                    另有 {{ p.variants|map(attribute='servo_label')|join(' / ') }} 版
-                  </span>
-                {% endif %}
-                {% if p.meta.get('behaviour') %}<span>{{ p.meta.get('behaviour') }}</span>{% endif %}
-                {% if p.manifest.get('duration_s') %}<span>{{ p.manifest.get('duration_s') }} 秒</span>{% endif %}
-                {% if p.plan().slot %}<span>槽位 {{ p.plan().slot }}</span>{% endif %}
-                {# One of ours with no replay recorded yet is a gap in the
-                   pipeline, not a fact about the policy -- but a visitor cannot
-                   tell a missing section from a policy that has none, so say it. #}
-                {% if p.ours and p.slug not in replay_slugs %}<span>还没有三维回放</span>{% endif %}
-              </div>
-              <div class="card__foot">
-                <span class="card__go">{{ CLASS_INFO[p.klass].short }}</span>
-              </div>
-            </div>
-          </a>
-        {% endfor %}
-      </div>
-
-      {% if pager %}
-        <nav class="pager" aria-label="翻页">
-          {% for link in pager %}
-            <a
-              class="pager__link {% if link.current %}pager__link--current{% endif %}"
-              href="{{ link.url }}"
-              {% if link.current %}aria-current="page"{% endif %}
-            >{{ link.label }}</a>
+      {# The feed. The cards are the same cards the page has always shown --
+         they are packed into columns instead of rows, and the page keeps
+         loading more of them as the reader scrolls. #}
+      <div
+        class="feed"
+        data-feed
+        data-total="{{ total_policies }}"
+        data-next="{{ next_url }}"
+      >
+        <div class="grid">
+          {% for p in policies %}
+            {{ card(p, loop.index0) }}
           {% endfor %}
-        </nav>
-      {% endif %}
+        </div>
+
+        {# The pager is the way through the catalogue when JavaScript is off.
+           When it is on, the feed takes over and the pager steps aside. #}
+        {% if pager %}
+          <nav class="pager" aria-label="翻页">
+            {% for link in pager %}
+              <a
+                class="pager__link {% if link.current %}pager__link--current{% endif %}"
+                href="{{ link.url }}"
+                {% if link.current %}aria-current="page"{% endif %}
+              >{{ link.label }}</a>
+            {% endfor %}
+          </nav>
+        {% endif %}
+
+        {# The line under the feed: how much has been loaded, and the mark the
+           reader's scroll watches for the next page. #}
+        <div class="feed__foot">
+          <span class="feed__status" role="status" aria-live="polite"></span>
+          <span class="feed__sentinel" aria-hidden="true"></span>
+        </div>
+      </div>
     {% elif filtered %}
       {# A filter or a search that matches nothing is not an empty catalogue.
          The state below is about nothing having been published yet, and it is
@@ -487,7 +413,7 @@
 </section>
 
 <section class="section theme-light">
-  <div class="wrap">
+  <div class="wrap wrap--bleed">
     <div class="section__head">
       <h2>装一个策略，只要三步</h2>
       <a class="btn btn--ghost btn--sm" href="/prompts/install.md">给 agent 的说明书</a>

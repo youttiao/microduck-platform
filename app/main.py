@@ -537,6 +537,17 @@ def _page_url(filters: dict, page: int) -> str:
     return "/" + _query_string(filters, page)
 
 
+def _feed_url(filters: dict, page: int) -> str:
+    """The URL of the feed fragment for one page.
+
+    The fragment is the same catalogue with the same filters on a different
+    path, so the filters have to travel with it exactly as they do on the
+    pager -- a feed that quietly dropped the filter somebody had picked would
+    show them a different set of policies than the page they came from.
+    """
+    return "/feed" + _query_string(filters, page)
+
+
 def _pager(page: int, pages: int, filters: dict) -> list[dict]:
     """The page links: first, previous, a window of numbers, next, last.
 
@@ -652,6 +663,45 @@ def _catalogue_head(
 
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request) -> HTMLResponse:
+    context = _catalogue_context(request)
+    return templates.TemplateResponse(
+        request,
+        "index.html",
+        _base_context(
+            request,
+            nav="catalogue",
+            prompts=prompts.prompt_cards(),
+            training_items=training.runs(),
+            **context,
+        ),
+    )
+
+
+@app.get("/feed", response_class=HTMLResponse)
+def feed(request: Request) -> HTMLResponse:
+    """The next page of the catalogue, as a fragment of HTML.
+
+    The feed on the front page asks for this when the reader scrolls to the
+    bottom: the same catalogue, the same filters, the same cards -- only
+    without the page around them. The cards come from the same template the
+    page itself renders, so a card cannot look one way on the page and
+    another way in the feed.
+
+    Without JavaScript nobody ever asks for it: the pager in the page is the
+    way through the catalogue, and it works on its own.
+    """
+    context = _catalogue_context(request)
+    return templates.TemplateResponse(request, "_feed.html", _base_context(request, **context))
+
+
+def _catalogue_context(request: Request) -> dict:
+    """Everything the catalogue view needs, whoever is asking for it.
+
+    The page and the feed are the same catalogue with the same filters -- only
+    the feed is a fragment of it. Both read from here, so the two cannot drift
+    apart: a filter that works on the page works in the feed too, and the
+    count of what is on the shelf is the same number in both.
+    """
     everything = catalog.load_catalogue()
 
     # Filters are ordinary query parameters so the catalogue works without JS.
@@ -805,45 +855,38 @@ def index(request: Request) -> HTMLResponse:
     for entry in narrowed("servo"):
         servo_counts[entry.servos] = servo_counts.get(entry.servos, 0) + 1
 
-    return templates.TemplateResponse(
-        request,
-        "index.html",
-        _base_context(
-            request,
-            nav="catalogue",
-            policies=visible,
-            head_title=head_title,
-            head_description=head_description,
-            replay_slugs=replays.slugs_with_replay(),
-            behaviours=behaviours,
-            walks_options=walks_options,
-            filters=filters,
-            form_filters=_form_filters(filters),
-            clear_q_url=_filter_url(filters, q=""),
-            total_policies=len(everything),
-            matched_policies=len(entries),
-            shown_policies=len(visible),
-            training_items=training.runs(),
-            class_counts=class_counts,
-            all_count=all_count,
-            ours_count=ours_count,
-            all_url=_filter_url(filters, klass=""),
-            class_urls={key: _filter_url(filters, klass=key) for key in ("A", "B", "C", "S")},
-            servo_counts=servo_counts,
-            servo_urls={key: _filter_url(filters, servo=key) for key in SERVOS},
-            all_servos_url=_filter_url(filters, servo=""),
-            tagged_url=_toggle_url(filters, "tagged"),
-            ours_url=_toggle_url(filters, "ours"),
-            stood_yes_url=_filter_url(filters, stood="" if filters.get("stood") == "yes" else "yes"),
-            stood_no_url=_filter_url(filters, stood="" if filters.get("stood") == "no" else "no"),
-            stood_count=stood_count,
-            fell_count=fell_count,
-            page=page,
-            pages=pages,
-            pager=_pager(page, pages, filters),
-            prompts=prompts.prompt_cards(),
-        ),
-    )
+    return {
+        "policies": visible,
+        "head_title": head_title,
+        "head_description": head_description,
+        "replay_slugs": replays.slugs_with_replay(),
+        "behaviours": behaviours,
+        "walks_options": walks_options,
+        "filters": filters,
+        "form_filters": _form_filters(filters),
+        "clear_q_url": _filter_url(filters, q=""),
+        "total_policies": len(everything),
+        "matched_policies": len(entries),
+        "shown_policies": len(visible),
+        "class_counts": class_counts,
+        "all_count": all_count,
+        "ours_count": ours_count,
+        "all_url": _filter_url(filters, klass=""),
+        "class_urls": {key: _filter_url(filters, klass=key) for key in ("A", "B", "C", "S")},
+        "servo_counts": servo_counts,
+        "servo_urls": {key: _filter_url(filters, servo=key) for key in SERVOS},
+        "all_servos_url": _filter_url(filters, servo=""),
+        "tagged_url": _toggle_url(filters, "tagged"),
+        "ours_url": _toggle_url(filters, "ours"),
+        "stood_yes_url": _filter_url(filters, stood="" if filters.get("stood") == "yes" else "yes"),
+        "stood_no_url": _filter_url(filters, stood="" if filters.get("stood") == "no" else "no"),
+        "stood_count": stood_count,
+        "fell_count": fell_count,
+        "page": page,
+        "pages": pages,
+        "pager": _pager(page, pages, filters),
+        "next_url": _feed_url(filters, page + 1) if page < pages else "",
+    }
 
 
 def _walks_class(entry: catalog.PolicyEntry) -> str:

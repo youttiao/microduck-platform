@@ -94,9 +94,13 @@ def main() -> int:
     show("只看站得住的：卡片上有我们渲的图", up.count('/renders/thumbs/') > 0,
          f"{up.count('/renders/thumbs/')} 张")
     down = client.get("/?stood=no").text
+    # The card carries a second class as well -- the shape of its media box --
+    # so the cards are counted by their first class name, not by an exact
+    # class attribute.
+    cards = len(re.findall(r'<a class="card[^"]*"', down))
     show("只看摔了的：每张卡片都有摔倒角标",
-         down.count("card__fell") == down.count('class="card"'),
-         f"{down.count('card__fell')} / {down.count(chr(34) + 'card' + chr(34))}")
+         down.count("card__fell") == cards,
+         f"{down.count('card__fell')} / {cards}")
 
     print(f"\n{'失败 ' + str(failed) + ' 项' if failed else '全过'}")
     return 1 if failed else 0

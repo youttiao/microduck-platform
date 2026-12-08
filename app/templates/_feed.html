@@ -1,0 +1,12 @@
+{# The next page of the catalogue, as a fragment.
+
+   The feed asks for this when the reader scrolls to the bottom: it is the
+   same catalogue, the same filters, the same cards -- only without the page
+   around them. `data-next` is where the page after this one is, and it is
+   empty when this is the last one. #}
+{% from "_cards.html" import card with context %}
+<div data-feed-chunk data-next="{{ next_url }}">
+  {% for p in policies %}
+    {{ card(p, loop.index0) }}
+  {% endfor %}
+</div>

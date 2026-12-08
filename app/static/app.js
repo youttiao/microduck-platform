@@ -128,10 +128,14 @@
     media.appendChild(note);
   }
 
-  Array.prototype.forEach.call(document.querySelectorAll(".card__media video"), function (video) {
-    if (video.error) markBroken(video);
-    else video.addEventListener("error", function () { markBroken(video); });
-  });
+  function watchPreviews(videos) {
+    Array.prototype.forEach.call(videos, function (video) {
+      if (video.error) markBroken(video);
+      else video.addEventListener("error", function () { markBroken(video); });
+    });
+  }
+
+  watchPreviews(document.querySelectorAll(".card__media video"));
 
   // --- 详情页的预览打不开的时候，也是 ------------------------------------------
   //
@@ -192,8 +196,10 @@
     if (started && typeof started.catch === "function") started.catch(function () {});
   }
 
-  if (!reduced && "IntersectionObserver" in window) {
-    Array.prototype.forEach.call(document.querySelectorAll(".card__media video"), function (video) {
+  function watchPlayback(videos) {
+    if (reduced || !("IntersectionObserver" in window)) return;
+
+    Array.prototype.forEach.call(videos, function (video) {
       var card = video.closest(".card");
       var state = { visible: false, hover: false };
 
@@ -225,4 +231,223 @@
       });
     });
   }
+
+  watchPlayback(document.querySelectorAll(".card__media video"));
+
+  // --- 策略目录：feed ------------------------------------------------------
+  //
+  // 瀑布流本身是 CSS 做的：浏览器自己分栏、自己把栏高配平，所以关掉
+  // JavaScript 它也是这个样子。JavaScript 加的是「一直往下滚」——
+  //
+  // 而要让新的一页策略不把读者已经滚过去的卡片顶乱，就得先把浏览器分的栏
+  // 换成真的栏：一栏一个元素，各装各的卡片。新卡片进最短的那一栏，读过
+  // 的卡片一根手指都不用动。
+
+  function setupFeed() {
+    var feed = document.querySelector("[data-feed]");
+    if (!feed) return;
+
+    var grid = feed.querySelector(".grid");
+    var status = feed.querySelector(".feed__status");
+    var pager = feed.querySelector(".pager");
+    var sentinel = feed.querySelector(".feed__sentinel");
+    var counter = document.querySelector("[data-count]");
+    var total = parseInt(feed.getAttribute("data-total") || "0", 10);
+    var nextUrl = feed.getAttribute("data-next") || "";
+    var shown = grid.querySelectorAll(".card").length;
+    var columns = [];
+    var loading = false;
+
+    // --- 栏 ---------------------------------------------------------------
+
+    function buildColumns() {
+      var cards = Array.prototype.slice.call(grid.querySelectorAll(".card"));
+      if (!cards.length) return;
+
+      // 按左边缘分组：同一栏里的卡片，左边缘是同一个数。
+      var groups = [];
+      var seen = {};
+      cards.forEach(function (card) {
+        var box = card.getBoundingClientRect();
+        var key = String(Math.round(box.left));
+        if (!seen[key]) {
+          seen[key] = { left: box.left, width: box.width, cards: [] };
+          groups.push(seen[key]);
+        }
+        seen[key].cards.push(card);
+      });
+      groups.sort(function (a, b) { return a.left - b.left; });
+
+      // 每栏都照着浏览器量出来的宽度做（用百分比，窗口变窄时栏跟着缩）：
+      // 宽度一样，画面就一点不动。
+      var totalWidth = grid.getBoundingClientRect().width || 1;
+      var frag = document.createDocumentFragment();
+      columns = groups.map(function (group) {
+        var col = document.createElement("div");
+        col.className = "feed__col";
+        col.style.width = (group.width / totalWidth) * 100 + "%";
+        group.cards.forEach(function (card) { col.appendChild(card); });
+        frag.appendChild(col);
+        return col;
+      });
+      while (grid.firstChild) grid.removeChild(grid.firstChild);
+      grid.appendChild(frag);
+      grid.classList.add("grid--cols");
+    }
+
+    function flatten() {
+      var cards = [];
+      columns.forEach(function (col) {
+        Array.prototype.forEach.call(col.children, function (card) {
+          cards.push(card);
+        });
+      });
+      columns = [];
+      while (grid.firstChild) grid.removeChild(grid.firstChild);
+      cards.forEach(function (card) { grid.appendChild(card); });
+      grid.classList.remove("grid--cols");
+    }
+
+    // --- 加新策略 ----------------------------------------------------------
+
+    function addCards(cards) {
+      if (!cards.length) return;
+
+      // 先在屏幕外量一遍高度：媒体框的形状是定的，卡片一有宽度，高度就
+      // 知道了。然后每张卡片进当前最短的那一栏。
+      var width = columns.length
+        ? columns[0].getBoundingClientRect().width
+        : grid.getBoundingClientRect().width;
+      var measurer = document.createElement("div");
+      measurer.className = "feed__measure";
+      measurer.style.width = width + "px";
+      var videos = [];
+      cards.forEach(function (card) {
+        measurer.appendChild(card);
+        Array.prototype.push.apply(videos, card.querySelectorAll(".card__media video"));
+      });
+      document.body.appendChild(measurer);
+
+      var heights = cards.map(function (card) { return card.offsetHeight; });
+      var load = columns.map(function (col) {
+        return col.getBoundingClientRect().height;
+      });
+
+      cards.forEach(function (card, i) {
+        var target = 0;
+        for (var c = 1; c < load.length; c++) {
+          if (load[c] < load[target]) target = c;
+        }
+        columns[target].appendChild(card);
+        load[target] += heights[i];
+      });
+
+      measurer.remove();
+
+      // 新卡片里的视频也得守页面的规矩：看得见才播，打不开要说出来。
+      watchPreviews(videos);
+      watchPlayback(videos);
+    }
+
+    // --- 加载下一页 --------------------------------------------------------
+
+    function say(text) {
+      if (status) status.textContent = text;
+    }
+
+    function count() {
+      if (counter) {
+        counter.textContent = "已显示 " + shown + " / " + total + " 条";
+      }
+    }
+
+    function more() {
+      if (!sentinel || !nextUrl) return;
+      var box = sentinel.getBoundingClientRect();
+      if (box.top < window.innerHeight + 800) loadMore();
+    }
+
+    function loadMore() {
+      if (loading || !nextUrl) return;
+      loading = true;
+      say("正在加载…");
+      feed.setAttribute("aria-busy", "true");
+
+      fetch(nextUrl, { headers: { "X-Feed": "1" } })
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.text();
+        })
+        .then(function (html) {
+          var doc = new DOMParser().parseFromString(html, "text/html");
+          var chunk = doc.querySelector("[data-feed-chunk]");
+          var cards = chunk
+            ? Array.prototype.slice.call(chunk.querySelectorAll(".card"))
+            : [];
+          var next = chunk ? chunk.getAttribute("data-next") || "" : "";
+          addCards(cards);
+          shown += cards.length;
+          nextUrl = next;
+          count();
+          loading = false;
+          feed.removeAttribute("aria-busy");
+          if (nextUrl) {
+            say("往下滚，接着加载");
+            more();
+          } else {
+            say("到底了 —— 共 " + total + " 条策略");
+          }
+        })
+        .catch(function () {
+          loading = false;
+          feed.removeAttribute("aria-busy");
+          say("这一页没加载出来。");
+          // 把翻页器还回去：没有 JavaScript 的时候，它是唯一的一条路。
+          if (pager) pager.classList.remove("is-off");
+        });
+    }
+
+    // 浏览器分的栏变成真的栏。宽度照着量出来的做，画面一点不动，但从这一刻
+    // 起，新卡片可以进最短的那一栏。
+    buildColumns();
+
+    // 翻页器是给关掉 JavaScript 的人留的。开着 JavaScript 的时候，feed
+    // 就是那条路。
+    if (pager && nextUrl) pager.classList.add("is-off");
+
+    count();
+    if (nextUrl) {
+      say("往下滚，接着加载");
+      more();
+    } else {
+      say("共 " + total + " 条策略，就是全部了。");
+    }
+
+    if (sentinel && "IntersectionObserver" in window) {
+      var observer = new IntersectionObserver(
+        function (records) {
+          records.forEach(function (record) {
+            if (record.isIntersecting) loadMore();
+          });
+        },
+        // 提前一屏就开始取，滚到底的时候东西已经在了。
+        { rootMargin: "800px 0px" }
+      );
+      observer.observe(sentinel);
+    }
+
+    // 窗口变了，栏数也得变：把卡片还给浏览器，让它重新分栏，再重新装回
+    // 真的栏里。
+    var timer = null;
+    window.addEventListener("resize", function () {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(function () {
+        if (!columns.length) return;
+        flatten();
+        buildColumns();
+      }, 200);
+    });
+  }
+
+  setupFeed();
 })();
