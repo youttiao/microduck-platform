@@ -134,7 +134,13 @@
       {% endif %}
       <div>
         <dt>训练任务</dt>
-        <dd><code>{{ task_id }}</code></dd>
+        <dd>
+          {% if task_status %}
+            <a href="/tasks"><code>{{ task_id }}</code></a> —— 目前状态：<strong>{{ task_status }}</strong>
+          {% else %}
+            <code>{{ task_id }}</code>
+          {% endif %}
+        </dd>
       </div>
     </dl>
     <p class="muted">

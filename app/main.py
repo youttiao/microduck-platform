@@ -1111,6 +1111,8 @@ def motion_detail(request: Request, slug: str) -> HTMLResponse:
         )
     rows = _motion_rows(request)
     row = next((r for r in rows if r.get("slug") == slug), dict(motion))
+    task_id = f"Mjlab-Expressive-{slug}-MicroDuck"
+    task = tasks.by_task_id().get(task_id)
     context = _base_context(
         request,
         nav="motions",
@@ -1118,7 +1120,8 @@ def motion_detail(request: Request, slug: str) -> HTMLResponse:
         replay=motions.replay_config(slug),
         # Where this motion's training task is, so the reader can see whether
         # it has been trained yet or is still waiting for a machine.
-        task_id=f"Mjlab-Expressive-{slug}-MicroDuck",
+        task_id=task_id,
+        task_status=task.status if task else None,
     )
     return templates.TemplateResponse(request, "motion.html", context)
 
