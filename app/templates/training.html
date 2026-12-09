@@ -4,7 +4,7 @@
 
 {% block content %}
 <section class="hero theme-dark">
-  <div class="wrap wrap--wide">
+  <div class="wrap">
     {% if items %}
       <p class="eyebrow">正在训</p>
       <h1>训练中的策略</h1>
@@ -30,7 +30,7 @@
 
 {% if items %}
   {% if stale %}
-    <div class="wrap wrap--wide" style="padding-top: 1.5rem">
+    <div class="wrap" style="padding-top: 1.5rem">
       <div class="notice">
         <span class="badge badge--warn">刷新失败</span>
         刚才没能从训练箱读到新状态（{{ status_error }}）。
@@ -45,7 +45,7 @@
   {% endfor %}
 {% else %}
   <section class="section theme-light">
-    <div class="wrap wrap--wide">
+    <div class="wrap">
       <div class="empty empty--rich">
         <p class="empty__lead">现在没有正在训的策略。</p>
         <p class="empty__note">
@@ -65,7 +65,7 @@
 
 {% if history %}
   <section class="section theme-light">
-    <div class="wrap wrap--wide">
+    <div class="wrap">
       <div class="section__head">
         <div>
           <h2>最近训完的</h2>

@@ -59,10 +59,13 @@
     "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
-  --measure: 68rem;
-  /* The pages that are mostly panels, tables and video: they can take more
-     room than a page of prose can. */
-  --measure-wide: 92rem;
+  /* The shell is the window now: every page fills the width of the screen
+     and its own layout decides what to do with it -- the catalogue packs more
+     columns, the task board spreads, the prose pages keep a measure on the
+     paragraph (--measure-text). A paragraph two thousand pixels wide is not
+     read, it is scanned, so the measure travels with the text, not with the
+     page. */
+  --measure-text: 46rem;
   --gap-section: 7rem;
   --radius-card: 14px;
 
@@ -221,6 +224,21 @@ h3 {
   color: var(--on-surface-muted);
 }
 
+/* The measure travels with the text, not with the page. The shell is the
+   whole window; a paragraph is not. Anything that is prose -- a paragraph, a
+   list, a block of commands -- stops at a width a person can actually read,
+   and the space to its right is left empty on purpose. The classes below
+   that set their own measure (a lede, an empty-state lead) win over this. */
+p,
+ul,
+ol {
+  max-width: var(--measure-text);
+}
+
+pre {
+  max-width: 52rem;
+}
+
 code,
 pre,
 .mono {
@@ -250,21 +268,16 @@ pre,
 }
 
 .wrap {
-  max-width: var(--measure);
   margin: 0 auto;
   padding: 0 var(--gutter);
 }
 
-/* The wide sections. The catalogue is a canvas: it takes the whole width of
-   the window, and the cards are packed into as many columns as that width can
-   carry. The text sections keep their own measure -- a paragraph two thousand
-   pixels wide is not readable, and nothing on this site needs it to be. */
-.wrap--wide {
-  max-width: var(--measure-wide);
-}
-
-.wrap--bleed {
-  max-width: none;
+/* A few pages hold exactly one thing: a login form, one duck's dashboard, a
+   404. There is nothing to spread out, so the shell keeps its size and sits
+   in the middle of the window rather than stretching a single box across the
+   whole screen. */
+.wrap--narrow {
+  max-width: 72rem;
 }
 
 .nav {
@@ -1206,6 +1219,11 @@ pre,
   padding: 3.5rem 2rem;
   text-align: center;
   color: var(--on-surface-muted);
+  /* An empty state is one short sentence in a box. A box that spans a whole
+     27-inch screen says "there is nothing here" very loudly and says it
+     badly. */
+  max-width: 60rem;
+  margin-inline: auto;
 }
 
 .empty h1,
@@ -1398,7 +1416,7 @@ pre,
 
 .detail__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);  gap: 2.5rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);  gap: 2.5rem;
   align-items: start;
 }
 
@@ -2209,9 +2227,11 @@ pre,
 
 .guide {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: 3rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  gap: 3.5rem;
   align-items: start;
+  max-width: 116rem;
+  margin-inline: auto;
 }
 
 @media (max-width: 900px) {

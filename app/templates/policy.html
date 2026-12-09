@@ -14,7 +14,7 @@
 
 {% block content %}
 <section class="theme-dark detail__head">
-  <div class="wrap wrap--wide">
+  <div class="wrap">
     <div class="detail__title">
       <h1 style="font-size: clamp(2.2rem, 6vw, 4rem)">{{ policy.name }}</h1>
       <span class="badge badge--{{ policy.klass|lower }}">
@@ -196,7 +196,7 @@
 </section>
 
 <section class="section theme-dark" style="padding-top: 0">
-  <div class="wrap wrap--wide">
+  <div class="wrap">
     <div class="detail__grid">
       <div>
         {# The uploaded preview is authoritative: it was rendered by the same
@@ -490,7 +490,7 @@
 </section>
 
 <section class="section theme-light">
-  <div class="wrap wrap--wide">
+  <div class="wrap">
     <div class="section__head">
       <h2>它会做什么</h2>
     </div>
@@ -518,102 +518,111 @@
       <h2>装上去</h2>
     </div>
 
-    {# Step 0 is the same for every policy and is where most first installs die. #}
-    <div class="guide__step">
-      <h3>第 0 步 · 让真机愿意装别人发布的策略（每台机器只做一次）</h3>
-      <p>
-        真机默认只认 Pollen Robotics 自己发布的仓库。改一个配置项就行 ——
-        <strong>不要手改 <code>/var/lib/robot/robotd.toml</code></strong>，
-        它的每次保存都要过真机自己的校验器，手改会绕过去。
-      </p>
-      <div class="code__label">运行</div>
-      <pre class="code"><code>sudo robotctl configure</code></pre>
-      <div class="code__label">找到 policy 段，把这一行改成 true</div>
-      <pre class="code code--toml"><code>[policy]
-allow_community = true</code></pre>
-      <p class="step__ok">
-        成功标志：<code>robotctl configure --list --json</code> 里有
-        <code>policy.allow_community: true</code>。
-      </p>
-    </div>
-
-    {% for step in plan.steps %}
-      <div class="guide__step">
-        <h3>第 {{ step.n }} 步 · {{ step.title }}</h3>
-        {% if step.needs %}
-          <p class="step__needs">这一步需要：{% for need in step.needs %}<code>{{ need }}</code>{% if not loop.last %} · {% endif %}{% endfor %}</p>
-        {% endif %}
-        <pre class="code"><code>{{ step.shell }}</code></pre>
-        {% if step.manual %}
-          <p class="step__manual">
-            这条命令要在一个终端里跑（它是个 TUI）。或者走这个：
-            <br />
-            {% for line in step.manual %}<code class="manual-line">{{ line }}</code><br />{% endfor %}
+    {# The steps are a manual: they read down. The warnings and the safety
+       note are the things you read once, before you start -- they belong
+       beside the steps, not under them. #}
+    <div class="guide">
+      <div>
+        {# Step 0 is the same for every policy and is where most first installs die. #}
+        <div class="guide__step">
+          <h3>第 0 步 · 让真机愿意装别人发布的策略（每台机器只做一次）</h3>
+          <p>
+            真机默认只认 Pollen Robotics 自己发布的仓库。改一个配置项就行 ——
+            <strong>不要手改 <code>/var/lib/robot/robotd.toml</code></strong>，
+            它的每次保存都要过真机自己的校验器，手改会绕过去。
           </p>
-        {% endif %}
-        <p class="step__ok">成功标志：{{ step.check|markup }}</p>
-        <p class="step__bad">失败长这样：{{ step.on_fail|markup }}</p>
-      </div>
-    {% endfor %}
+          <div class="code__label">运行</div>
+          <pre class="code"><code>sudo robotctl configure</code></pre>
+          <div class="code__label">找到 policy 段，把这一行改成 true</div>
+          <pre class="code code--toml"><code>[policy]
+allow_community = true</code></pre>
+          <p class="step__ok">
+            成功标志：<code>robotctl configure --list --json</code> 里有
+            <code>policy.allow_community: true</code>。
+          </p>
+        </div>
 
-    {% if ducks %}
-      <div class="guide__step">
-        <h3>装到我的鸭子</h3>
-        <p>
-          鸭子上的 agent 只拨号出去，从这儿领活干。这是把命令排进它的队列 ——
-          它下一次轮询的时候会领走，在<strong>它自己本机</strong>上执行。
-          命令里的周期就是策略清单里那个数，原样过去的。
-        </p>
-        {% for duck in ducks %}
-          <form method="post" action="/owner/install" style="margin-top: 0.75rem">
-            <input type="hidden" name="robot_id" value="{{ duck.robot_id }}" />
-            {# The slug, not the name. The catalogue has names that collide --
-               several people published their own `microduck-walk` -- and the
-               name is what the policy is called, while the slug is what
-               addresses it. Sending the name here would install whichever
-               policy claimed that name first, which is somebody else's repo. #}
-            <input type="hidden" name="name" value="{{ policy.slug }}" />
-            <input type="hidden" name="back" value="/p/{{ policy.slug }}" />
-            <button type="submit" class="btn btn--ghost btn--sm">
-              装到 {{ duck.name }}{% if not duck.online %} · 现在离线{% endif %}
-            </button>
-          </form>
+        {% for step in plan.steps %}
+          <div class="guide__step">
+            <h3>第 {{ step.n }} 步 · {{ step.title }}</h3>
+            {% if step.needs %}
+              <p class="step__needs">这一步需要：{% for need in step.needs %}<code>{{ need }}</code>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+            {% endif %}
+            <pre class="code"><code>{{ step.shell }}</code></pre>
+            {% if step.manual %}
+              <p class="step__manual">
+                这条命令要在一个终端里跑（它是个 TUI）。或者走这个：
+                <br />
+                {% for line in step.manual %}<code class="manual-line">{{ line }}</code><br />{% endfor %}
+              </p>
+            {% endif %}
+            <p class="step__ok">成功标志：{{ step.check|markup }}</p>
+            <p class="step__bad">失败长这样：{{ step.on_fail|markup }}</p>
+          </div>
         {% endfor %}
-      </div>
-    {% endif %}
 
-    <div class="guide__step">
-      <h3>整块复制</h3>
-      <p>
-        下面的块是完整的：路径、周期、仓库都填好了，安全提示也在里面。
-        {% if policy.klass == 'C' %}
-          顺序不能跳 —— 先装进槽，再设周期。反过来（先设周期）会让机器人自己的
-          地面动作按新周期跑，装失败的话那个周期还留在配置里。
+        {% if ducks %}
+          <div class="guide__step">
+            <h3>装到我的鸭子</h3>
+            <p>
+              鸭子上的 agent 只拨号出去，从这儿领活干。这是把命令排进它的队列 ——
+              它下一次轮询的时候会领走，在<strong>它自己本机</strong>上执行。
+              命令里的周期就是策略清单里那个数，原样过去的。
+            </p>
+            {% for duck in ducks %}
+              <form method="post" action="/owner/install" style="margin-top: 0.75rem">
+                <input type="hidden" name="robot_id" value="{{ duck.robot_id }}" />
+                {# The slug, not the name. The catalogue has names that collide --
+                   several people published their own `microduck-walk` -- and the
+                   name is what the policy is called, while the slug is what
+                   addresses it. Sending the name here would install whichever
+                   policy claimed that name first, which is somebody else's repo. #}
+                <input type="hidden" name="name" value="{{ policy.slug }}" />
+                <input type="hidden" name="back" value="/p/{{ policy.slug }}" />
+                <button type="submit" class="btn btn--ghost btn--sm">
+                  装到 {{ duck.name }}{% if not duck.online %} · 现在离线{% endif %}
+                </button>
+              </form>
+            {% endfor %}
+          </div>
         {% endif %}
-      </p>
-      <pre class="code"><code>{{ block }}</code></pre>
-      <p style="margin-top: 1rem">
-        给 agent 用的机器可读版本：
-        {# The slug, not the name. The name is not unique -- the catalogue has
-           several `backroll` -- and `/api/policy/<name>` answers with whichever
-           policy claimed that name first. An agent that follows this link has
-           to land on THIS policy's plan, so the link carries the slug. #}
-        <a href="/api/policy/{{ policy.slug }}/install.json"><code>/api/policy/{{ policy.slug }}/install.json</code></a>
-      </p>
-    </div>
 
-    {% if plan.warnings %}
-      <div class="callout callout--warn">
-        <div class="callout__title">改配置之前先看这三条</div>
-        <ul style="margin: 0.5rem 0 0; padding-left: 1.2rem; line-height: 1.8">
-          {% for warning in plan.warnings %}<li>{{ warning|markup }}</li>{% endfor %}
-        </ul>
+        <div class="guide__step">
+          <h3>整块复制</h3>
+          <p>
+            下面的块是完整的：路径、周期、仓库都填好了，安全提示也在里面。
+            {% if policy.klass == 'C' %}
+              顺序不能跳 —— 先装进槽，再设周期。反过来（先设周期）会让机器人自己的
+              地面动作按新周期跑，装失败的话那个周期还留在配置里。
+            {% endif %}
+          </p>
+          <pre class="code"><code>{{ block }}</code></pre>
+          <p style="margin-top: 1rem">
+            给 agent 用的机器可读版本：
+            {# The slug, not the name. The name is not unique -- the catalogue has
+               several `backroll` -- and `/api/policy/<name>` answers with whichever
+               policy claimed that name first. An agent that follows this link has
+               to land on THIS policy's plan, so the link carries the slug. #}
+            <a href="/api/policy/{{ policy.slug }}/install.json"><code>/api/policy/{{ policy.slug }}/install.json</code></a>
+          </p>
+        </div>
       </div>
-    {% endif %}
 
-    <div class="safety" style="margin-top: 2.5rem">
-      <strong>第一次请把鸭子放支架上。</strong>
-      <p style="margin: 0.6rem 0 0">{{ SAFETY_NOTE }}</p>
+      <aside>
+        {% if plan.warnings %}
+          <div class="callout callout--warn">
+            <div class="callout__title">改配置之前先看这三条</div>
+            <ul style="margin: 0.5rem 0 0; padding-left: 1.2rem; line-height: 1.8">
+              {% for warning in plan.warnings %}<li>{{ warning|markup }}</li>{% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <div class="safety" style="margin-top: 1.5rem">
+          <strong>第一次请把鸭子放支架上。</strong>
+          <p style="margin: 0.6rem 0 0">{{ SAFETY_NOTE }}</p>
+        </div>
+      </aside>
     </div>
 
     <div class="section__head" style="margin-top: 5rem">

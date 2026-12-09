@@ -8,7 +8,7 @@
 
 {% block content %}
 <section class="hero theme-dark">
-  <div class="wrap wrap--bleed">
+  <div class="wrap">
     <div class="hero__grid">
       <div>
         <p class="eyebrow">25 cm · 14 个关节电机 · 50 Hz · 强化学习</p>
@@ -56,7 +56,7 @@
 </section>
 
 {% if not catalogue_status.authenticated and catalogue_status.count == 0 %}
-  <div class="wrap wrap--bleed" style="padding-top: 2rem">
+  <div class="wrap" style="padding-top: 2rem">
     <div class="notice">
       目录还没连上 Hugging Face。设置 <code>HF_TOKEN</code> 之后跑一次
       <code>python -m app.cli refresh-catalog</code> 就能看到已经发布的策略。
@@ -68,7 +68,7 @@
    is that a visitor learns the thing is being trained -- and can watch it --
    without the catalogue pretending to list a policy that is not on the shelf. #}
 {% if training_items %}
-  <div class="wrap wrap--bleed" style="padding-top: 1.5rem">
+  <div class="wrap" style="padding-top: 1.5rem">
     <div class="notice notice--training">
       <span class="badge badge--warn">训练中</span>
       {% for item in training_items %}
@@ -86,7 +86,7 @@
    trains for it. Both are written for an agent to read, which is why they are
    served as markdown too. #}
 <section class="section theme-light" id="prompts">
-  <div class="wrap wrap--bleed">
+  <div class="wrap">
     <div class="section__head section__head--stack">
       <p class="eyebrow">给 agent 的说明书</p>
       <h2>三段 prompt，复制就能用</h2>
@@ -143,7 +143,7 @@
   {# Whether anything is filtered at all: it decides whether the way out is
      offered, and which empty state the catalogue shows. #}
   {% set filtered = filters.q or filters.klass or filters.behaviour or filters.walks or filters.servo or filters.tagged or filters.ours or filters.stood %}
-  <div class="wrap wrap--bleed filters__inner">
+  <div class="wrap filters__inner">
 
     {# Row one is the type of the move -- what a policy IS. It is a row of
        tabs, not a row of pills: one line, swiped sideways on a phone, so the
@@ -260,7 +260,7 @@
 </div>
 
 <section class="section theme-dark">
-  <div class="wrap wrap--bleed">
+  <div class="wrap">
     <div class="section__head">
       <div>
         <h2>策略目录</h2>
@@ -417,7 +417,7 @@
 </section>
 
 <section class="section theme-light">
-  <div class="wrap wrap--bleed">
+  <div class="wrap">
     <div class="section__head">
       <h2>装一个策略，只要三步</h2>
       <a class="btn btn--ghost btn--sm" href="/prompts/install.md">给 agent 的说明书</a>

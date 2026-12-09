@@ -4,7 +4,7 @@
 
 {% block content %}
 <section class="hero theme-dark" style="padding-bottom: 2rem">
-  <div class="wrap wrap--wide">
+  <div class="wrap">
     <p class="eyebrow">接下来会发生什么</p>
     <h1 style="font-size: clamp(2.4rem, 6vw, 4rem)">训练任务板</h1>
     <p class="lede">
@@ -31,7 +31,7 @@
 </section>
 
 <section class="section theme-dark" style="padding-top: 2.5rem">
-  <div class="wrap wrap--wide">
+  <div class="wrap">
     <div class="board">
       {% for status in statuses %}
         {% set items = board.get(status, []) %}
@@ -125,7 +125,7 @@
 </section>
 
 <section class="section theme-light">
-  <div class="wrap wrap--wide">
+  <div class="wrap">
     <div class="section__head">
       <h2>怎么跑一条</h2>
       <a class="btn btn--ghost btn--sm" href="/prompts/train.md">给 agent 的说明书</a>
