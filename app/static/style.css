@@ -2614,3 +2614,150 @@ pre,
 .theme-light .chart__label {
   fill: var(--on-surface-muted);
 }
+
+/* ---------------------------------------------------------------- the motion library */
+
+/* The cards on /motions carry a poster -- the human motion drawn as a stick
+   figure -- rather than a video. The poster is the point: it says what the
+   motion IS at a glance, so the grid can be read, and it costs a kilobyte
+   instead of the megabytes a clip would. */
+.grid--motions {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.card__media--motion {
+  aspect-ratio: 16 / 10;
+  background: linear-gradient(180deg, #16202e 0%, #0d1420 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card__media--motion img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.45));
+}
+
+.card__blurb {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--on-surface-muted);
+  flex: 1;
+}
+
+.card__likes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: flex-start;
+  margin-top: 0.2rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--on-surface-muted);
+}
+
+.card__like-icon {
+  color: var(--pink);
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.card__badge--liked {
+  background: var(--pink);
+  color: #fff;
+}
+
+/* -- the motion page ---------------------------------------------------- */
+
+.motion__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 2.5rem;
+}
+
+.motion__title {
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  margin-bottom: 0.4rem;
+}
+
+.motion__vote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.motion__votefoot {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.btn--vote {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 1.4rem;
+  font-size: 1rem;
+}
+
+.btn__heart {
+  color: var(--pink);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.btn__count {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.btn--vote.is-voted {
+  background: var(--pink);
+  color: #fff;
+}
+
+.btn--vote.is-voted .btn__heart {
+  color: #fff;
+}
+
+.btn--vote:disabled {
+  cursor: default;
+  opacity: 0.9;
+}
+
+/* -- the facts table ---------------------------------------------------- */
+
+.facts {
+  margin: 0 0 2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.5rem 2rem;
+}
+
+.facts > div {
+  border-top: 1px solid var(--rule);
+  padding-top: 0.8rem;
+}
+
+.facts dt {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-muted);
+  margin-bottom: 0.35rem;
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}

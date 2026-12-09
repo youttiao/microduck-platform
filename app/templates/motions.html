@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}动作库 · MicroDuck{% endblock %}
+{% block description %}鸭子想学的人体动作：左边是人，右边是鸭，同一个动作，一个从 CMU 动捕重定向而来。点赞告诉我们先训哪个。{% endblock %}
+
+{% block content %}
+<section class="hero theme-dark">
+  <div class="wrap">
+    <div class="hero__grid">
+      <div>
+        <p class="eyebrow">动作库 · {{ motions|length }} 条 · {{ total_votes }} 个赞</p>
+        <h1>
+          鸭子想学<br />
+          什么样的动作
+        </h1>
+        <p class="lede">
+          左边是人，右边是鸭 —— 同一个动作。左边那一份是 CMU Graphics Lab 的
+          动捕（free for all uses），右边是它被重定向到 25 cm 小鸭身上的结果：
+          躯干怎么倾、脖子怎么转、脚什么时候落地，都按鸭子自己的比例和时间重新算过。
+          <strong>点赞告诉我们先训哪个</strong> —— 动作库比训练预算大，排队顺序由你们定。
+        </p>
+        <div class="hero__actions">
+          <a class="btn" href="#library">看动作</a>
+          <a class="btn btn--ghost" href="/tasks">看训练任务板</a>
+        </div>
+      </div>
+      <div class="hero__art" aria-hidden="true">
+        {% include "_duck_big.html" %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section theme-dark" id="library">
+  <div class="wrap">
+    <div class="section__head">
+      <h2>动作库</h2>
+      <p class="muted">
+        按点赞排序。点进去可以拖着转、慢放，看清腿是怎么动的。
+      </p>
+    </div>
+
+    {% if not motions %}
+      <div class="notice">
+        动作库还没有内容。动作是离线算好的（重定向 + 逆运动学），文件在
+        <code>app/static/motions/</code>，跑
+        <code>scripts/retarget/build_motion_showcase.py</code> 生成。
+      </div>
+    {% else %}
+      <div class="grid grid--motions">
+        {% for m in motions %}
+          <a class="card card--motion" href="/motions/{{ m.slug }}">
+            <div class="card__media card__media--motion">
+              {% if m.poster_url %}
+                <img src="{{ m.poster_url }}" alt="{{ m.name }}：人体动作的侧面剪影" loading="lazy" />
+              {% else %}
+                <span class="card__sticker">{% include "_duck.html" %}</span>
+              {% endif %}
+              {% if m.voted %}
+                <span class="card__badge card__badge--liked">已赞</span>
+              {% endif %}
+            </div>
+            <div class="card__body">
+              <h3 class="card__title">{{ m.name }}</h3>
+              <p class="card__meta">
+                {% if m.source %}{{ m.source }}{% endif %}
+                {% if m.duration_s %}· {{ "%.1f"|format(m.duration_s) }} 秒{% endif %}
+              </p>
+              {% if m.blurb %}<p class="card__blurb">{{ m.blurb }}</p>{% endif %}
+              <span class="card__likes" data-slug="{{ m.slug }}">
+                <span class="card__like-icon" aria-hidden="true">♥</span>
+                <span class="card__like-count">{{ m.votes }}</span>
+              </span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

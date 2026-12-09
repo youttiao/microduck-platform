@@ -23,6 +23,7 @@ import hashlib
 import hmac
 import json
 import logging
+import secrets
 import threading
 import time
 from pathlib import Path
@@ -36,7 +37,7 @@ from fastapi.templating import Jinja2Templates
 import markupsafe
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import agent, catalog, db, hub, prompts, renders, replays, sim, tasks, training
+from . import agent, catalog, db, hub, motions, prompts, renders, replays, sim, tasks, training
 from .config import (
     AGENT_POLL_HOLD_S,
     BASE_DIR,
@@ -1004,6 +1005,168 @@ def _policy_page(request: Request, name: str) -> HTMLResponse:
     return templates.TemplateResponse(request, "policy.html", context)
 
 
+# --------------------------------------------------------------------------- the motion library
+#
+# The human motions the duck is being taught, and the votes on them. The
+# library is bigger than the training budget, so the order it gets trained in
+# is the visitors' call -- that is the whole point of the page.
+
+VISITOR_COOKIE = "md_visitor"
+VISITOR_SESSION_S = 365 * 86400
+
+
+def _visitor_secret() -> str:
+    """What the visitor cookie is signed with.
+
+    The owner token when there is one; otherwise a constant. Signing here is
+    not about privacy -- the id is random and is never tied to anything -- it
+    is about not letting a bot mint a thousand ids by hand.
+    """
+    return OWNER_TOKEN or "microduck-motions"
+
+
+def _visitor_signed(visitor: str, expires: int) -> str:
+    payload = f"{visitor}|{expires}"
+    signature = hmac.new(
+        _visitor_secret().encode(), payload.encode(), hashlib.sha256
+    ).hexdigest()
+    return f"{payload}.{signature}"
+
+
+def _visitor_ok(raw: str) -> str | None:
+    """The visitor id in a valid cookie, or None."""
+    payload, _, signature = raw.rpartition(".")
+    if not payload or not signature:
+        return None
+    visitor, _, expires = payload.partition("|")
+    expected = hmac.new(
+        _visitor_secret().encode(), payload.encode(), hashlib.sha256
+    ).hexdigest()
+    if not hmac.compare_digest(signature, expected):
+        return None
+    try:
+        if time.time() >= int(expires):
+            return None
+    except ValueError:
+        return None
+    return visitor or None
+
+
+def _visitor(request: Request) -> tuple[str, bool]:
+    """(visitor id, whether a cookie has to be set).
+
+    A visitor without a cookie gets one: a random id, signed, valid for a
+    year. It is not an account and it is not personal data -- it is a way to
+    tell "the same person" from "somebody else" so one vote counts once.
+    """
+    raw = request.cookies.get(VISITOR_COOKIE) or ""
+    visitor = _visitor_ok(raw)
+    if visitor:
+        return visitor, False
+    visitor = secrets.token_hex(8)
+    return visitor, True
+
+
+def _motion_rows(request: Request) -> list[dict]:
+    """The library, with the votes on it, sorted by the votes."""
+    votes = db.motion_votes()
+    visitor, _ = _visitor(request)
+    rows = []
+    for motion in motions.load():
+        slug = motion.get("slug") or ""
+        row = dict(motion)
+        row["votes"] = votes.get(slug, 0)
+        row["voted"] = db.motion_voted_by(slug, visitor) if slug else False
+        row["poster_url"] = (
+            f"/assets/motions/{motion['poster']}?v={motions._version(motion['poster'])}"
+            if motion.get("poster")
+            else ""
+        )
+        rows.append(row)
+    rows.sort(key=lambda r: (-r["votes"], r.get("name") or "", r.get("slug") or ""))
+    return rows
+
+
+@app.get("/motions", response_class=HTMLResponse)
+def motion_library(request: Request) -> HTMLResponse:
+    rows = _motion_rows(request)
+    context = _base_context(
+        request,
+        nav="motions",
+        motions=rows,
+        total_votes=sum(r["votes"] for r in rows),
+    )
+    return templates.TemplateResponse(request, "motions.html", context)
+
+
+@app.get("/motions/{slug}", response_class=HTMLResponse)
+def motion_detail(request: Request, slug: str) -> HTMLResponse:
+    motion = motions.get(slug)
+    if motion is None:
+        return templates.TemplateResponse(
+            request,
+            "notfound.html",
+            _base_context(request, nav="", name=slug, code=404, what="没有这个动作"),
+            status_code=404,
+        )
+    rows = _motion_rows(request)
+    row = next((r for r in rows if r.get("slug") == slug), dict(motion))
+    context = _base_context(
+        request,
+        nav="motions",
+        motion=row,
+        replay=motions.replay_config(slug),
+        # Where this motion's training task is, so the reader can see whether
+        # it has been trained yet or is still waiting for a machine.
+        task_id=f"Mjlab-Expressive-{slug}-MicroDuck",
+    )
+    return templates.TemplateResponse(request, "motion.html", context)
+
+
+@app.post("/api/motions/{slug}/vote")
+async def motion_vote(request: Request, slug: str) -> Response:
+    """Count a vote for one motion."""
+    motion = motions.get(slug)
+    if motion is None:
+        return JSONResponse({"error": "没有这个动作"}, status_code=404)
+    visitor, needs_cookie = _visitor(request)
+    count, counted = db.vote_motion(slug, visitor)
+    response = JSONResponse({"slug": slug, "votes": count, "counted": counted})
+    if needs_cookie:
+        response.set_cookie(
+            VISITOR_COOKIE,
+            _visitor_signed(visitor, int(time.time()) + VISITOR_SESSION_S),
+            max_age=VISITOR_SESSION_S,
+            httponly=True,
+            samesite="lax",
+            secure=request.url.scheme == "https",
+        )
+    return response
+
+
+@app.get("/api/motions", response_class=JSONResponse)
+def motion_library_api(request: Request) -> JSONResponse:
+    """The library, with its votes, for an agent."""
+    rows = _motion_rows(request)
+    return JSONResponse(
+        {
+            "motions": [
+                {
+                    "slug": r.get("slug"),
+                    "name": r.get("name"),
+                    "blurb": r.get("blurb"),
+                    "source": r.get("source"),
+                    "duration_s": r.get("duration_s"),
+                    "votes": r.get("votes"),
+                    "url": f"{SITE_ORIGIN}/motions/{r.get('slug')}",
+                }
+                for r in rows
+            ],
+            "total_votes": sum(r["votes"] for r in rows),
+        }
+    )
+
+
 @app.get("/tasks", response_class=HTMLResponse)
 def task_board(request: Request) -> HTMLResponse:
     board = tasks.board()
@@ -1385,11 +1548,16 @@ def sitemap() -> Response:
     """
     urls = [
         ("/", "daily", "1.0"),
+        ("/motions", "daily", "0.9"),
         ("/tasks", "daily", "0.5"),
         ("/install", "monthly", "0.5"),
     ]
     for entry in catalog.load_catalogue():
         urls.append((f"/p/{entry.slug}", "weekly", "0.8"))
+    for motion in motions.load():
+        slug = motion.get("slug")
+        if slug:
+            urls.append((f"/motions/{slug}", "weekly", "0.6"))
 
     body = [
         '<?xml version="1.0" encoding="UTF-8"?>',

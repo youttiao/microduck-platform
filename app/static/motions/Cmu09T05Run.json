@@ -1,0 +1,28 @@
+{
+ "slug": "Cmu09T05Run",
+ "frames": 160,
+ "bodies": 46,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "Cmu09T05Run.bin",
+ "poseBytes": 235520,
+ "duration_s": 3.18,
+ "hasHuman": true,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "Cmu09T05Run.camera.bin",
+  "bytes": 1920
+ }
+}

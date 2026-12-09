@@ -1,0 +1,28 @@
+{
+ "slug": "tremendous_steps",
+ "frames": 913,
+ "bodies": 16,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "tremendous_steps.bin",
+ "poseBytes": 467456,
+ "duration_s": 18.24,
+ "hasHuman": false,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "tremendous_steps.camera.bin",
+  "bytes": 10956
+ }
+}

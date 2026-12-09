@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}{{ motion.name }} · 动作库 · MicroDuck{% endblock %}
+{% block description %}{{ motion.name }}：人体动捕和它重定向到小鸭身上的结果。{% endblock %}
+
+{% block content %}
+<section class="section theme-dark">
+  <div class="wrap">
+    <div class="motion__head">
+      <div>
+        <p class="eyebrow">
+          <a href="/motions">动作库</a>
+          {% if motion.source %} · {{ motion.source }}{% endif %}
+        </p>
+        <h1 class="motion__title">{{ motion.name }}</h1>
+        {% if motion.blurb %}<p class="lede">{{ motion.blurb }}</p>{% endif %}
+      </div>
+      <div class="motion__vote">
+        <button
+          type="button"
+          class="btn btn--vote{% if motion.voted %} is-voted{% endif %}"
+          data-slug="{{ motion.slug }}"
+          aria-pressed="{{ 'true' if motion.voted else 'false' }}"
+        >
+          <span class="btn__heart" aria-hidden="true">♥</span>
+          <span class="btn__count">{{ motion.votes }}</span>
+          <span class="btn__label">{% if motion.voted %}已经赞过了{% else %}想要这个{% endif %}</span>
+        </button>
+        <p class="muted motion__votefoot">一个人一条动作只能赞一次。</p>
+      </div>
+    </div>
+
+    {% if replay %}
+      <div class="replay" id="replay">
+        <div class="replay__stage">
+          <canvas
+            class="replay__canvas"
+            aria-label="{% if motion.hasHuman %}{{ motion.name }}：左边是人体动作，右边是鸭子，同一时间轴{% else %}{{ motion.name }}：鸭子的动作{% endif %}"
+          ></canvas>
+          <p class="replay__fallback" hidden>
+            三维回放没能加载出来。
+          </p>
+        </div>
+        <div class="replay__bar">
+          <button type="button" class="replay__play">播放</button>
+          <input
+            type="range"
+            class="replay__scrub"
+            min="0"
+            max="{{ replay.frames - 1 }}"
+            value="0"
+            step="1"
+            aria-label="拖到第几帧"
+          />
+          <span class="replay__frame">帧 1 / {{ replay.frames }}</span>
+          <label class="replay__speed">
+            速度
+            <select>
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+          <button type="button" class="replay__reset">回到视频机位</button>
+        </div>
+        <p class="replay__note">
+          {% if motion.hasHuman %}
+            左边是人体，右边是鸭子，同一条时间轴 —— 而且是<strong>同一个动作</strong>：
+            人体就按重定向用的那个比例画在鸭子的尺度上（这里 ×{{ "%.5f"|format(motion.lengthScale or 0) }}），
+            所以人的脚和鸭子的脚落在同一个点上，走的也是同一段路。
+          {% else %}
+            这条动作没有人体原片 —— 它是从一段录像重定向来的，只看得到鸭子这一侧。
+          {% endif %}
+          地面每格 10 厘米。
+          鸭子的模型文件来自
+          <a href="https://github.com/pollen-robotics/microduck_rl" rel="noopener">Pollen Robotics</a>，
+          按 CC BY-NC-SA 4.0 授权（<strong>非商用</strong>）。
+          <noscript>这一段需要 JavaScript 才能显示。</noscript>
+        </p>
+      </div>
+      <script type="application/json" id="replay-config">{{ replay|tojson }}</script>
+    {% else %}
+      <div class="notice">这个动作还没有三维回放。</div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section theme-light">
+  <div class="wrap">
+    <div class="section__head">
+      <h2>这一条是怎么来的</h2>
+    </div>
+    <dl class="facts">
+      <div>
+        <dt>素材</dt>
+        <dd>
+          {% if motion.source %}
+            CMU Graphics Lab 动捕，<code>{{ motion.clip }}</code> —— free for all uses，可以商用和分发。
+          {% else %}
+            本站自研动作。
+          {% endif %}
+        </dd>
+      </div>
+      {% if motion.lengthScale %}
+        <div>
+          <dt>长度缩放</dt>
+          <dd>
+            ×{{ "%.5f"|format(motion.lengthScale) }} —— 人的腿 85 cm，鸭子的腿 117 mm。
+            人的动作整体按这个比例缩到鸭子身上：脚落点、走路距离都是同一个数。
+          </dd>
+        </div>
+      {% endif %}
+      {% if motion.timeScale %}
+        <div>
+          <dt>时间缩放</dt>
+          <dd>
+            ×{{ "%.4f"|format(motion.timeScale) }} —— 按 Froude 定律（时间 ∝ 1/√长度），
+            免得小鸭以人的节奏走路变成拖步。
+          </dd>
+        </div>
+      {% endif %}
+      {% if motion.duration_s %}
+        <div>
+          <dt>时长</dt>
+          <dd>{{ "%.2f"|format(motion.duration_s) }} 秒</dd>
+        </div>
+      {% endif %}
+      <div>
+        <dt>训练任务</dt>
+        <dd><code>{{ task_id }}</code></dd>
+      </div>
+    </dl>
+    <p class="muted">
+      这条动作是<strong>重定向的结果</strong>，不是训出来的策略：上面那段三维回放是把
+      参考动作用逆运动学摆出来的「理想鸭子」，它说明这条动作在鸭子身上成立不成立。
+      真正的策略要跑一遍强化学习才知道站不站得住 —— 那才是
+      <a href="/tasks">训练任务板</a>上的事。
+    </p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  {% if replay %}
+    <script type="module" src="{{ asset('replay-viewer.js') }}"></script>
+  {% endif %}
+  <script src="{{ asset('motions.js') }}" defer></script>
+{% endblock %}

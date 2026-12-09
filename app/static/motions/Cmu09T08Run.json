@@ -1,0 +1,28 @@
+{
+ "slug": "Cmu09T08Run",
+ "frames": 143,
+ "bodies": 46,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "Cmu09T08Run.bin",
+ "poseBytes": 210496,
+ "duration_s": 2.84,
+ "hasHuman": true,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "Cmu09T08Run.camera.bin",
+  "bytes": 1716
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "slug": "Cmu43T01Walk",
+ "frames": 472,
+ "bodies": 46,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "Cmu43T01Walk.bin",
+ "poseBytes": 694784,
+ "duration_s": 9.42,
+ "hasHuman": true,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "Cmu43T01Walk.camera.bin",
+  "bytes": 5664
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "slug": "demo_walk",
+ "frames": 1095,
+ "bodies": 16,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "demo_walk.bin",
+ "poseBytes": 560640,
+ "duration_s": 21.88,
+ "hasHuman": false,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "demo_walk.camera.bin",
+  "bytes": 13140
+ }
+}

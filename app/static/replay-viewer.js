@@ -215,9 +215,14 @@ async function start(rootEl, config) {
   const frames = posesDoc.frames;
   const bodyCount = posesDoc.bodies;
   const hz = posesDoc.hz;
+  // The pose buffer holds a position and a quaternion per body (7 floats),
+  // and optionally a scale (8). The scale is what the human's bones need:
+  // each bone is a unit box stretched to the bone's real length, and the
+  // length differs from clip to clip, so it cannot live in the scene.
+  const stride = posesDoc.stride || 7;
   if (!frames || frames < 1 || !bodyCount) throw new Error("回放数据是空的");
   const poses = new Float32Array(poseBuffer);
-  if (poses.length !== frames * bodyCount * 7) {
+  if (poses.length !== frames * bodyCount * stride) {
     throw new Error("回放数据和它的说明对不上");
   }
   if (lookats && lookats.length !== frames * 3) {
@@ -241,6 +246,11 @@ async function start(rootEl, config) {
   scene.add(world);
 
   const bodies = buildRobot(sceneDoc, meshBuffer, world);
+  // The scene is shared by every clip, but a clip without a human (the ones
+  // retargeted from a recording rather than from mocap) has no poses for
+  // the human's bones. Those groups would sit at the origin, a pile of
+  // boxes in the middle of the floor -- so they are hidden.
+  for (let b = bodyCount; b < bodies.length; b++) bodies[b].visible = false;
   buildFloor(sceneDoc, world, renderer);
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0x404048, 1.15));
@@ -308,8 +318,8 @@ async function start(rootEl, config) {
     const i1 = Math.min(frames - 1, i0 + 1);
     const t = clamped - i0;
     for (let b = 0; b < bodyCount; b++) {
-      const o0 = (i0 * bodyCount + b) * 7;
-      const o1 = (i1 * bodyCount + b) * 7;
+      const o0 = (i0 * bodyCount + b) * stride;
+      const o1 = (i1 * bodyCount + b) * stride;
       const group = bodies[b];
       group.position.set(
         poses[o0] + (poses[o1] - poses[o0]) * t,
@@ -319,6 +329,11 @@ async function start(rootEl, config) {
       qa.set(poses[o0 + 4], poses[o0 + 5], poses[o0 + 6], poses[o0 + 3]);
       qb.set(poses[o1 + 4], poses[o1 + 5], poses[o1 + 6], poses[o1 + 3]);
       group.quaternion.slerpQuaternions(qa, qb, t);
+      if (stride > 7) {
+        // The body's own length: the human's bones are unit boxes stretched
+        // along the body's X, which is the direction they point.
+        group.scale.set(poses[o0 + 7] + (poses[o1 + 7] - poses[o0 + 7]) * t, 1, 1);
+      }
     }
     // Follow the point the clip's camera looked at, so the default view is that
     // camera rather than a close copy of it. Without the recording, follow the

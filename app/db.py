@@ -85,6 +85,23 @@ CREATE TABLE IF NOT EXISTS site_setting (
     value  TEXT
 );
 
+-- The motion library's votes. One row per motion with the running count,
+-- one row per (motion, visitor) so the same person cannot push a motion up
+-- twice. The visitor id is a signed cookie -- there is no account here and
+-- no personal data: the id is random and is never tied to anything else.
+CREATE TABLE IF NOT EXISTS motion_vote (
+    slug       TEXT PRIMARY KEY,
+    votes      INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS motion_voter (
+    slug       TEXT NOT NULL,
+    visitor    TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (slug, visitor)
+);
+
 -- The robots that have an agent running on them. The token is stored hashed:
 -- the site only ever hands it out once, at the moment it is minted.
 CREATE TABLE IF NOT EXISTS robot (
@@ -139,6 +156,11 @@ def _connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
+    # The schema is applied on every connection, not only at startup. It is a
+    # handful of CREATE TABLE IF NOT EXISTS statements -- microseconds -- and
+    # it means a table added to SCHEMA exists the moment the code that wants
+    # it runs, whatever opened the database: the app, the CLI, a test.
+    conn.executescript(SCHEMA)
     return conn
 
 
@@ -613,3 +635,56 @@ def command_history(robot_id: str, limit: int = 20) -> list[dict]:
                 row[key] = None
         out.append(row)
     return out
+
+
+# --------------------------------------------------------------------------- motion votes
+
+
+def motion_votes() -> dict[str, int]:
+    """{slug: votes} for every motion that has been voted for."""
+    with db() as conn:
+        rows = conn.execute("SELECT slug, votes FROM motion_vote").fetchall()
+    return {r["slug"]: int(r["votes"]) for r in rows}
+
+
+def vote_motion(slug: str, visitor: str) -> tuple[int, bool]:
+    """Count a vote for `slug` from `visitor`. Returns (votes, counted).
+
+    The same visitor voting twice does not count twice: the vote is a
+    signal about WHICH motion to train, not a popularity contest, so one
+    vote per person per motion is the whole metric.
+    """
+    stamp = now()
+    with db() as conn:
+        row = conn.execute(
+            "SELECT visitor FROM motion_voter WHERE slug = ? AND visitor = ?",
+            (slug, visitor),
+        ).fetchone()
+        if row is not None:
+            count = conn.execute(
+                "SELECT votes FROM motion_vote WHERE slug = ?", (slug,)
+            ).fetchone()
+            return (int(count["votes"]) if count else 0, False)
+        conn.execute(
+            "INSERT INTO motion_voter (slug, visitor, created_at) VALUES (?, ?, ?)",
+            (slug, visitor, stamp),
+        )
+        conn.execute(
+            "INSERT INTO motion_vote (slug, votes, updated_at) VALUES (?, 1, ?) "
+            "ON CONFLICT(slug) DO UPDATE SET votes = votes + 1, updated_at = excluded.updated_at",
+            (slug, stamp),
+        )
+        count = conn.execute(
+            "SELECT votes FROM motion_vote WHERE slug = ?", (slug,)
+        ).fetchone()
+    return (int(count["votes"]) if count else 1, True)
+
+
+def motion_voted_by(slug: str, visitor: str) -> bool:
+    """Has this visitor already voted for this motion?"""
+    with db() as conn:
+        row = conn.execute(
+            "SELECT 1 FROM motion_voter WHERE slug = ? AND visitor = ?",
+            (slug, visitor),
+        ).fetchone()
+    return row is not None

@@ -1,0 +1,28 @@
+{
+ "slug": "soma_walk_forward",
+ "frames": 453,
+ "bodies": 16,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "soma_walk_forward.bin",
+ "poseBytes": 231936,
+ "duration_s": 9.04,
+ "hasHuman": false,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "soma_walk_forward.camera.bin",
+  "bytes": 5436
+ }
+}

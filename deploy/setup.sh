@@ -84,7 +84,7 @@ find "$APP_DIR/app" -type d -exec chmod 755 {} \;
 find "$APP_DIR/app" -type f -exec chmod 644 {} \;
 
 say "训练任务板的数据"
-# TASKS.json 是 91 个任务的清单（按安装类别分好，C 类还带算好的
+# TASKS.json 是训练任务板的清单（按安装类别分好，C 类还带算好的
 # ground_pick_period）。它跟应用代码是邻居，在 microduck_rl 那边的
 # tools/introspect_tasks.py 生成。跟着部署一份过去，站点才读得到。
 if [ -f "$REPO_DIR/TASKS.json" ]; then

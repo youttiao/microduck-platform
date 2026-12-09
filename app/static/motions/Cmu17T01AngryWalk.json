@@ -1,0 +1,28 @@
+{
+ "slug": "Cmu17T01AngryWalk",
+ "frames": 1347,
+ "bodies": 46,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "Cmu17T01AngryWalk.bin",
+ "poseBytes": 1982784,
+ "duration_s": 26.92,
+ "hasHuman": true,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "Cmu17T01AngryWalk.camera.bin",
+  "bytes": 16164
+ }
+}

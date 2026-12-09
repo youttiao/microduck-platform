@@ -45,6 +45,7 @@ def test_the_nav_points_at_the_page_you_are_on(client) -> None:
     print("1. 真实页面：导航要标出当前页")
     cases = [
         ("/", "/", "目录"),
+        ("/motions", "/motions", "动作库"),
         ("/tasks", "/tasks", "训练任务板"),
         ("/install", "/install", "怎么装"),
     ]

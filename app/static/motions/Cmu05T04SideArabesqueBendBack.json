@@ -1,0 +1,28 @@
+{
+ "slug": "Cmu05T04SideArabesqueBendBack",
+ "frames": 1346,
+ "bodies": 46,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "Cmu05T04SideArabesqueBendBack.bin",
+ "poseBytes": 1981312,
+ "duration_s": 26.9,
+ "hasHuman": true,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "Cmu05T04SideArabesqueBendBack.camera.bin",
+  "bytes": 16152
+ }
+}
