@@ -66,6 +66,31 @@ HF_FETCH_WORKERS = int(os.environ.get("HF_FETCH_WORKERS", "8"))
 # How long a catalogue listing stays fresh before we ask the Hub again.
 CATALOG_TTL_S = int(os.environ.get("CATALOG_TTL_S", "900"))
 
+# ── the archive of finished training runs ─────────────────────────────────────
+#
+# The training box writes one run at a time into one repository: the next run
+# overwrites `status.json`, and the clips that file names are deleted from the
+# Hub as new ones are pushed. A run that has ended is therefore copied here
+# before it disappears -- otherwise the last success goes with it and there is
+# nothing left to look back at.
+#
+# NOT the Hub cache above: that one is emptied when it grows, and an archived
+# clip is supposed to stay.
+TRAINING_CLIP_DIR = Path(
+    os.environ.get("TRAINING_CLIP_DIR", str(BASE_DIR / "data" / "training-clips"))
+)
+
+# How often the site checks whether the run it is showing has ended. The check
+# is a small JSON read, and it is what copies a finished run into the archive
+# -- without it, the copy only happens when somebody happens to look.
+TRAINING_WATCH_S = float(os.environ.get("TRAINING_WATCH_S", "300"))
+
+# How long the training box may go without writing before the panel stops
+# calling the run "in progress". The box writes every half hour, so a gap of
+# this many hours means it is gone -- asleep, shut down, off the network --
+# and nothing is being trained, whatever the file still claims.
+TRAINING_FRESH_MAX_S = float(os.environ.get("TRAINING_FRESH_MAX_S", str(3 * 3600)))
+
 # The site reads the training-task board from this file. It is produced by
 # tools/introspect_tasks.py in the parent workspace. On the server it is
 # installed next to the app, so look there first and fall back to the

@@ -5,13 +5,22 @@
 {% block content %}
 <section class="hero theme-dark">
   <div class="wrap wrap--wide">
-    <p class="eyebrow">正在训</p>
-    <h1>训练中的策略</h1>
-    <p class="lede">
-      这里放的是<strong>还没上架</strong>的策略：训练箱上最新的检查点，每 40 分钟更新一次。
-      它不是一个能装到机器人上的策略 —— 上架之前它还要过发布闸门；但它能回答
-      「这一轮训得对不对」，而这件事在训练结束之前就该看得见。
-    </p>
+    {% if items %}
+      <p class="eyebrow">正在训</p>
+      <h1>训练中的策略</h1>
+      <p class="lede">
+        这里放的是<strong>还没上架</strong>的策略：训练箱上最新的检查点，每 40 分钟更新一次。
+        它不是一个能装到机器人上的策略 —— 上架之前它还要过发布闸门；但它能回答
+        「这一轮训得对不对」，而这件事在训练结束之前就该看得见。
+      </p>
+    {% else %}
+      <p class="eyebrow">训练箱</p>
+      <h1>现在没有正在训的策略</h1>
+      <p class="lede">
+        <strong>训完的不删</strong>：每一轮训完都会连同短片和数字留在这儿，
+        以后回头看的时候，还能看见那一轮抬脚抬到了多少、单脚站住了没有。
+      </p>
+    {% endif %}
     <div class="hero__actions">
       <a class="btn" href="/">浏览已上架的策略</a>
       <a class="btn btn--ghost" href="/tasks">看训练任务板</a>
@@ -30,138 +39,9 @@
     </div>
   {% endif %}
   {% for run in items %}
-    {% set total = run.total_iters or 0 %}
-    {% set done = run.iteration or 0 %}
-    {% set pct = (100.0 * done / total) if total else 0 %}
-    <section class="section theme-light">
-      <div class="wrap wrap--wide">
-        <div class="section__head">
-          <div>
-            <h2>{{ run.label }}</h2>
-            <p class="muted" style="margin: 0"><code>{{ run.task_id }}</code></p>
-          </div>
-          <span class="badge badge--warn">训练中 · 未上架</span>
-        </div>
-
-        {# The progress of the run itself. A run that is 40 minutes in looks
-           exactly like a run that has stalled unless the page says which it
-           is. #}
-        <div class="phase">
-          <div class="phase__track">
-            <div class="phase__bar">
-              <div class="phase__fill" style="width: {{ '%.1f'|format(pct) }}%"></div>
-            </div>
-          </div>
-          <div class="phase__note">
-            <span>
-              第 <b>{{ done }}</b> / {{ total }} 轮 · 更新于 {{ run.updated_at }}
-              {% if run.source %} · 来自 {{ run.source }}{% endif %}
-            </span>
-          </div>
-        </div>
-
-        <div class="grid" style="margin-top: 2rem">
-          <div class="card">
-            <div class="card__media">
-              {% if run.clip %}
-                <video src="/training/preview/{{ run.clip }}" controls playsinline
-                       preload="metadata"></video>
-              {% else %}
-                <div class="card__media card__media--empty"></div>
-              {% endif %}
-            </div>
-            <div class="card__body">
-              <h3 class="card__title">{{ run.clip_label or '这一轮的样子' }}</h3>
-              <p class="card__desc">
-                两段都是从<strong>双脚着地</strong>开始的：先站右脚，再站左脚。
-                真实机器人写下姿态命令时就是这个状态，所以这一段就是那句抱怨本身。
-              </p>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card__body">
-              <h3 class="card__title">两侧的脚抬了多高</h3>
-              <table class="prov">
-                <tr>
-                  <th></th>
-                  <th>右脚支撑<br /><span class="muted">抬左脚</span></th>
-                  <th>左脚支撑<br /><span class="muted">抬右脚</span></th>
-                </tr>
-                <tr>
-                  <th>训练中 · 第 {{ done }} 轮</th>
-                  <td>{{ (run.sides.right_stance.mean_swing_clearance_mm)|round(1) if run.sides and run.sides.right_stance and run.sides.right_stance.mean_swing_clearance_mm is not none else '—' }} mm</td>
-                  <td>{{ (run.sides.left_stance.mean_swing_clearance_mm)|round(1) if run.sides and run.sides.left_stance and run.sides.left_stance.mean_swing_clearance_mm is not none else '—' }} mm</td>
-                </tr>
-                {% if run.published %}
-                  <tr>
-                    <th>{{ run.published.label or '已上架的同一策略' }}</th>
-                    <td>{{ (run.published.sides.right_stance.mean_swing_clearance_mm)|round(1) if run.published.sides and run.published.sides.right_stance and run.published.sides.right_stance.mean_swing_clearance_mm is not none else '—' }} mm</td>
-                    <td>{{ (run.published.sides.left_stance.mean_swing_clearance_mm)|round(1) if run.published.sides and run.published.sides.left_stance and run.published.sides.left_stance.mean_swing_clearance_mm is not none else '—' }} mm</td>
-                  </tr>
-                {% endif %}
-                {% if run.both_down_pct is not none or run.single_support_pct is not none %}
-                  <tr>
-                    <th>被要求单脚时<br />两只脚都在地</th>
-                    <td colspan="2">{% if run.both_down_pct is not none %}{{ run.both_down_pct }}% 的帧{% else %}—{% endif %}</td>
-                  </tr>
-                  <tr>
-                    <th>单脚支撑率</th>
-                    <td colspan="2">{% if run.single_support_pct is not none %}{{ run.single_support_pct }}% 的帧{% else %}—{% endif %}</td>
-                  </tr>
-                {% endif %}
-                {% if run.fall_rate is not none %}
-                  <tr>
-                    <th>摔倒率</th>
-                    <td colspan="2">{{ run.fall_rate }} / 1000 步</td>
-                  </tr>
-                {% endif %}
-                <tr>
-                  <th>支撑脚着地占比</th>
-                  <td>{{ (run.sides.right_stance.stance_down_frac * 100)|round(0)|int if run.sides and run.sides.right_stance and run.sides.right_stance.stance_down_frac is not none else '—' }}%</td>
-                  <td>{{ (run.sides.left_stance.stance_down_frac * 100)|round(0)|int if run.sides and run.sides.left_stance and run.sides.left_stance.stance_down_frac is not none else '—' }}%</td>
-                </tr>
-                <tr>
-                  <th>摆动脚还在地占比</th>
-                  <td>{{ (run.sides.right_stance.swing_down_frac * 100)|round(0)|int if run.sides and run.sides.right_stance and run.sides.right_stance.swing_down_frac is not none else '—' }}%</td>
-                  <td>{{ (run.sides.left_stance.swing_down_frac * 100)|round(0)|int if run.sides and run.sides.left_stance and run.sides.left_stance.swing_down_frac is not none else '—' }}%</td>
-                </tr>
-              </table>
-              {% if run.instrument %}
-                <p class="card__desc" style="margin-top: 1rem">
-                  <span class="badge badge--outline">口径</span>
-                  {{ run.instrument }}
-                </p>
-                <p class="card__desc" style="margin-top: 0.5rem">
-                  「抬了多高」那两行是<strong>脚本化命令</strong>量的：命令点名要站哪一侧，
-                  鸭子从双脚着地起步去站它 —— 这就是真实机器人收到姿态命令时的状态。
-                  「两脚都在地 / 单脚支撑率 / 摔倒率」是<strong>120 秒随机命令</strong>采样的：
-                  任务自己抽命令，量的是同一件事在命令不断切换时的样子。
-                </p>
-              {% endif %}
-            </div>
-          </div>
-        </div>
-
-        {% if run.chart %}
-          <div class="chart-wrap" style="margin-top: 2.5rem">
-            <h3>弱侧在追上吗</h3>
-            <p class="muted">
-              每一侧各画一条：弱的那条是这一轮真正的问题所在。
-              虚线是已上架版本在同一轮数上的样子，用来对照 —— 同一把尺子。
-            </p>
-            {{ run.chart|safe }}
-          </div>
-        {% endif %}
-
-        {% if run.note %}
-          <div class="callout callout--warn" style="margin-top: 2rem">
-            <div class="callout__title">这一轮在修什么</div>
-            <p>{{ run.note }}</p>
-          </div>
-        {% endif %}
-      </div>
-    </section>
+    {% with archived = False %}
+      {% include "_training_run.html" %}
+    {% endwith %}
   {% endfor %}
 {% else %}
   <section class="section theme-light">
@@ -169,7 +49,11 @@
       <div class="empty empty--rich">
         <p class="empty__lead">现在没有正在训的策略。</p>
         <p class="empty__note">
-          {% if status_error %}{{ status_error }}{% else %}
+          {% if outdated %}
+            训练箱已经 {{ outdated_hours }} 小时没有写过来了 —— 它多半是关了或者睡着了。
+            {% if last_write %}它最后一次写过来是 {{ last_write }}。{% endif %}
+            它醒过来写过来，这里就会重新出现。
+          {% elif status_error %}{{ status_error }}{% else %}
             训练箱上还没有写过来。训练一开始，这里每 40 分钟会出现一次。
           {% endif %}
         </p>
@@ -177,5 +61,26 @@
       </div>
     </div>
   </section>
+{% endif %}
+
+{% if history %}
+  <section class="section theme-light">
+    <div class="wrap wrap--wide">
+      <div class="section__head">
+        <div>
+          <h2>最近训完的</h2>
+          <p class="muted" style="margin: 0">
+            训练箱一次只跑一个策略，下一轮会把上一轮的状态文件盖掉、短片也删掉。
+            所以训完的一轮当场抄一份在这儿 —— 这是留下来的那一份。
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% for run in history %}
+    {% with archived = True %}
+      {% include "_training_run.html" %}
+    {% endwith %}
+  {% endfor %}
 {% endif %}
 {% endblock %}

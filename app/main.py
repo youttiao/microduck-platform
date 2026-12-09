@@ -45,6 +45,7 @@ from .config import (
     HF_TAG,
     OWNER_TOKEN,
     SITE_ORIGIN,
+    TRAINING_WATCH_S,
 )
 from .policy import (
     CLASS_INFO,
@@ -169,8 +170,31 @@ def _startup() -> None:
     # inline would keep systemd's readiness check waiting and the site down.
     # The thread fills the cache and the pages pick it up when it lands.
     threading.Thread(target=_warm_catalogue, daemon=True, name="catalogue-warm").start()
+    threading.Thread(target=_watch_training, daemon=True, name="training-watch").start()
     if sim.enabled():
         _start_live_rate_measurement()
+
+
+def _watch_training() -> None:
+    """Watch the run the panel is showing, and keep it when it ends.
+
+    The training box holds one run at a time: the next run overwrites the
+    status file, and the clips the file names are deleted from the Hub as new
+    ones are pushed. So a finished run has to be copied out while it is still
+    there -- and "while it is still there" is not a thing anybody schedules by
+    hand. The thread sleeps most of its life.
+
+    It sleeps FIRST: a page that is being read sweeps the archive anyway, so
+    there is nothing to gain by racing the first request.
+    """
+    while True:
+        time.sleep(TRAINING_WATCH_S)
+        try:
+            archived = training.sweep()
+            for row in archived:
+                log.info("training: archived %s", row.get("label") or row.get("run_key"))
+        except Exception as exc:
+            log.warning("training watch failed: %s", exc)
 
 
 def _warm_catalogue() -> None:
@@ -1011,7 +1035,7 @@ def task_board(request: Request) -> HTMLResponse:
     )
 
 
-def _training_chart(run: dict) -> str:
+def _training_chart(run: dict, archived: bool = False) -> str:
     """The chart of one run: its own two sides, and the published one for scale.
 
     The published curve is drawn underneath as the reference, because "is the
@@ -1035,10 +1059,11 @@ def _training_chart(run: dict) -> str:
     trajectory = run.get("trajectory") or []
     best = points(trajectory, "best_mm")
     weak = points(trajectory, "weak_mm")
+    who = "训完" if archived else "训练中"
     if best:
-        series.append({"label": "训练中 · 好的一侧", "color": "var(--pink)", "points": best})
+        series.append({"label": f"{who} · 好的一侧", "color": "var(--pink)", "points": best})
     if weak:
-        series.append({"label": "训练中 · 弱的一侧", "color": "var(--cyan)", "points": weak})
+        series.append({"label": f"{who} · 弱的一侧", "color": "var(--cyan)", "points": weak})
     published = run.get("published") or {}
     reference = points(published.get("trajectory") or [], "weak_mm")
     if reference:
@@ -1052,17 +1077,31 @@ def _training_chart(run: dict) -> str:
         total = int(run.get("total_iters") or 0)
     except (TypeError, ValueError):
         total = 0
-    return training.chart_svg(series, total)
+    aria = ("训完的这一轮，弱侧离地高度随迭代的变化" if archived
+            else "训练中策略的弱侧离地高度随迭代的变化")
+    return training.chart_svg(series, total, aria=aria)
 
 
 @app.get("/training", response_class=HTMLResponse)
 def training_panel(request: Request) -> HTMLResponse:
-    """The runs that are going on right now, with their latest measurement."""
+    """The runs that are going on right now, with their latest measurement.
+
+    And the runs that have already finished: they are kept, because a training
+    run that is only interesting while it runs is a run nobody can look back
+    at.
+    """
     items = []
     for run in training.runs():
         item = dict(run)
         item["chart"] = _training_chart(run)
         items.append(item)
+    history = []
+    for run in training.archived_runs():
+        item = dict(run)
+        item["chart"] = _training_chart(item, archived=True)
+        if item.get("clip"):
+            item["clip_url"] = f"/training/archive/{item['archived_id']}/clip.mp4"
+        history.append(item)
     return templates.TemplateResponse(
         request,
         "training.html",
@@ -1070,8 +1109,12 @@ def training_panel(request: Request) -> HTMLResponse:
             request,
             nav="training",
             items=items,
+            history=history,
             status_error=training.status_error(),
             stale=training.status_is_stale(),
+            outdated=training.status_outdated(),
+            outdated_hours=round(training.status_outdated_for_s() / 3600.0),
+            last_write=training.last_write(),
             repo=training.REPO,
         ),
     )
@@ -1086,6 +1129,16 @@ def training_preview(name: str) -> Response:
     same string or the clip is not one the status file knows.
     """
     return training.preview_response(f"{name}.mp4")
+
+
+@app.get("/training/archive/{row_id}/clip.mp4")
+def training_archive_clip(row_id: int) -> Response:
+    """One archived clip, from our own copy of it.
+
+    The training box deletes a run's clips from the Hub as the next run
+    pushes its own, so this copy is the only one left.
+    """
+    return training.archive_clip_response(row_id)
 
 
 @app.get("/install", response_class=HTMLResponse)

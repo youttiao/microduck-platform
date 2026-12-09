@@ -159,6 +159,15 @@ python3 -m venv .venv
 
 # 看看目录里有什么
 .venv/bin/python -m app.cli list
+
+# 把现在这一轮抄进存档（训练箱下一轮推送就会把状态文件盖掉）
+.venv/bin/python -m app.cli training-archive
+
+# 已经跑完、但下一轮已经把状态文件盖掉的那一轮，在 Hub 的历史里
+.venv/bin/python -m app.cli training-archive --revision <commit>
+
+# 看存档里有哪些轮
+.venv/bin/python -m app.cli training-history
 ```
 
 ---
@@ -173,6 +182,7 @@ python3 -m venv .venv
 | `/prompts/install.md` | **给鸭子主人的 prompt**，markdown。首页有一键复制 |
 | `/prompts/train.md` | **给训练的人的 prompt**，markdown。首页有一键复制 |
 | `/tasks` | 训练任务板。四列状态，每行给一条在训练机上能直接复制的一行命令 |
+| `/training` | 正在训的策略：短片、数字、曲线。训完的那一轮挪到下面的「最近训完的」 |
 | `/install` | 安装指引。一步一步来 —— 第一次装的人都会卡在第 0 步 |
 | `/i.sh` | 一键安装脚本 |
 | `/llms.txt` | 给 agent 的一张地图：这个站是什么，哪些地址有用 |
@@ -213,6 +223,33 @@ python3 -m venv .venv
 `period_s` 是浮点数，`period_text` 是**原样的那串数字**。给机器人配置写周期要用
 `period_text`，不要从 `period_s` 重新算 —— 算了就会四舍五入（`13.457143` → `13.4571`），
 而这个数在真机上**完全没有校验**：偏了就是策略跑在错的相位速度上。
+
+---
+
+## 训练面板，和它留下来的东西
+
+`/training` 放的是**还没上架**的策略：训练箱把最新的检查点写进 Hub 上的
+`microduck-training-preview` 仓库，站点读那个 `status.json`，把短片代取回来。
+
+两件事决定这个面板此刻是什么样子：
+
+**训练箱还在不在写。** 训练箱每半小时写一次。状态文件几个小时没动，就是训练箱
+关了或者睡着了 —— 那就没有正在训的策略，面板会直说，而不是拿一份旧文件
+装成还在跑。
+
+**这一轮跑完了没有。** 状态文件里的轮数是从 0 数起的：4500 轮的训练最后一个
+检查点叫 4499。所以 `iteration + 1 >= total_iters` 就是跑完了。
+
+跑完的一轮不会消失，但也不会留在「正在训」里。训练箱一次只跑一个策略，下一轮
+会把状态文件盖掉、短片也会从 Hub 上删掉 —— 所以训完的一轮当场抄一份：数字和
+曲线进站点自己的 SQLite，短片进 `data/training-clips/`。面板下面「最近训完的」
+那一段就是这份存档。
+
+已经跑完、但下一轮已经把状态文件盖掉的那一轮，在 Hub 的仓库历史里：
+
+```bash
+.venv/bin/python -m app.cli training-archive --revision <commit>
+```
 
 ---
 

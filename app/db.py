@@ -54,6 +54,32 @@ CREATE TABLE IF NOT EXISTS catalog_cache (
     error       TEXT
 );
 
+-- Finished training runs.
+--
+-- The training box's status file holds ONE run at a time: the next run
+-- overwrites it, and the clips it names are deleted from the Hub as new ones
+-- are pushed. So a run that has ended is copied here before it disappears --
+-- otherwise the last success goes with it and there is nothing left to look
+-- back at.
+--
+-- `payload` is the status file's own run block, kept whole: the numbers, the
+-- curve, the note. A field nobody thought of today is still in there
+-- tomorrow.
+CREATE TABLE IF NOT EXISTS training_run (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_key       TEXT NOT NULL UNIQUE,
+    task_id       TEXT NOT NULL,
+    label         TEXT,
+    source        TEXT,
+    iteration     INTEGER,
+    total_iters   INTEGER,
+    updated_at    TEXT,
+    clip          TEXT,
+    published_repo TEXT,
+    payload       TEXT NOT NULL,
+    archived_at   TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS site_setting (
     key    TEXT PRIMARY KEY,
     value  TEXT
@@ -265,6 +291,125 @@ def cache_age_seconds() -> float | None:
     except ValueError:
         return None
     return (datetime.now(timezone.utc) - stamp).total_seconds()
+
+
+# --------------------------------------------------------------------------- finished training runs
+
+
+_TRAINING_RUN_FIELDS = (
+    "task_id",
+    "label",
+    "source",
+    "iteration",
+    "total_iters",
+    "updated_at",
+    "clip",
+    "published_repo",
+)
+
+
+def training_run_put(run_key: str, **fields: Any) -> dict:
+    """Write one finished run. Only the fields given are changed.
+
+    The payload is the status file's own run block, kept as JSON: it is the
+    run as it stood when it ended, and it is the only copy that will exist
+    once the training box overwrites the file it came from.
+    """
+    payload = fields.get("payload")
+    if payload is not None and not isinstance(payload, str):
+        payload = json.dumps(payload, ensure_ascii=False)
+    clean = {k: v for k, v in fields.items() if k in _TRAINING_RUN_FIELDS and v is not None}
+    stamp = now()
+
+    with db() as conn:
+        row = conn.execute("SELECT * FROM training_run WHERE run_key = ?", (run_key,)).fetchone()
+        if row is None:
+            conn.execute(
+                """
+                INSERT INTO training_run (run_key, task_id, label, source, iteration, total_iters,
+                                          updated_at, clip, published_repo, payload, archived_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_key,
+                    clean.get("task_id", ""),
+                    clean.get("label"),
+                    clean.get("source"),
+                    clean.get("iteration"),
+                    clean.get("total_iters"),
+                    clean.get("updated_at"),
+                    clean.get("clip"),
+                    clean.get("published_repo"),
+                    payload or "{}",
+                    stamp,
+                ),
+            )
+        else:
+            current = dict(row)
+            merged = {k: clean.get(k, current.get(k)) for k in _TRAINING_RUN_FIELDS}
+            conn.execute(
+                """
+                UPDATE training_run SET task_id = ?, label = ?, source = ?, iteration = ?,
+                       total_iters = ?, updated_at = ?, clip = ?, published_repo = ?, payload = ?
+                WHERE run_key = ?
+                """,
+                (
+                    merged["task_id"],
+                    merged["label"],
+                    merged["source"],
+                    merged["iteration"],
+                    merged["total_iters"],
+                    merged["updated_at"],
+                    merged["clip"],
+                    merged["published_repo"],
+                    payload or current.get("payload") or "{}",
+                    run_key,
+                ),
+            )
+        row = conn.execute("SELECT * FROM training_run WHERE run_key = ?", (run_key,)).fetchone()
+    return dict(row)
+
+
+def training_runs() -> list[dict]:
+    """Every archived run, newest first. The payload comes back as a dict."""
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT * FROM training_run ORDER BY archived_at DESC, rowid DESC"
+        ).fetchall()
+    out = []
+    for r in rows:
+        row = dict(r)
+        try:
+            row["payload"] = json.loads(row.get("payload") or "{}")
+        except (TypeError, ValueError):
+            row["payload"] = {}
+        out.append(row)
+    return out
+
+
+def training_run_get(run_key: str) -> dict | None:
+    with db() as conn:
+        row = conn.execute("SELECT * FROM training_run WHERE run_key = ?", (run_key,)).fetchone()
+    if not row:
+        return None
+    out = dict(row)
+    try:
+        out["payload"] = json.loads(out.get("payload") or "{}")
+    except (TypeError, ValueError):
+        out["payload"] = {}
+    return out
+
+
+def training_run_by_id(row_id: int) -> dict | None:
+    with db() as conn:
+        row = conn.execute("SELECT * FROM training_run WHERE id = ?", (row_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def training_run_delete(run_key: str) -> None:
+    """Forget an archived run. Used when a run turns out to be still going."""
+    with db() as conn:
+        conn.execute("DELETE FROM training_run WHERE run_key = ?", (run_key,))
 
 
 # --------------------------------------------------------------------------- settings
