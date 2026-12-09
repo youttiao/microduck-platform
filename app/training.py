@@ -187,6 +187,8 @@ def status(force: bool = False) -> dict | None:
         _cache.update({"at": now, "data": data, "error": error, "stale": stale})
         if written_at:
             _cache["written_at"] = written_at
+        if meta.get("commit"):
+            _cache["commit"] = meta["commit"]
     if data is not None and not stale:
         # A fresh reading is also the moment to copy out a run that has ended,
         # while the numbers are still there to copy.
@@ -343,24 +345,40 @@ def policy_url(repo_id: str) -> str | None:
     return None
 
 
-def _keep_clip(row_id: int, name: str) -> str | None:
-    """Copy one clip out of the Hub cache into the archive.
+def _keep_clip(row_id: int, name: str, revision: str = "") -> str | None:
+    """Copy one clip out of the Hub into the archive.
 
     The Hub deletes a run's clips as the next run pushes its own, so the copy
-    is what makes the film of a finished run survive. Returns the name the
-    clip was stored under, or None if it could not be kept.
+    is what makes the film of a finished run survive.
+
+    `revision` matters more than it looks. A clip name carries the iteration
+    and not the run -- "flamingo-v2-ramp-it1000-stages.mp4" is a name two runs
+    can both use -- so the file on the Hub today may be a DIFFERENT run's
+    measurement at the same iteration. Reading it at the commit the run's own
+    status file came from is the only way to be sure the film belongs to the
+    numbers next to it. The training box pushes the clip before the next
+    status, so it is already there at that commit.
+
+    Returns the name the clip was stored under, or None if it could not be
+    kept.
     """
     if not name or "/" in name or "\\" in name or name.startswith("."):
         return None
     cached = HF_CACHE_DIR / REPO.replace("/", "_") / name
-    if not (cached.is_file() and cached.stat().st_size > 0):
+    source = cached
+    if revision:
+        at_commit = HF_CACHE_DIR / REPO.replace("/", "_") / f"{revision}-{name}"
+        if _fetch(name, at_commit, revision=revision) == "ok":
+            source = at_commit
+    if not (source.is_file() and source.stat().st_size > 0):
         if _fetch(name, cached) != "ok":
             return None
+        source = cached
     stored = f"{row_id}-{name}"
     target = TRAINING_CLIP_DIR / stored
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(cached, target)
+        shutil.copyfile(source, target)
     except OSError as exc:
         log.warning("training: could not keep the clip %s: %s", name, exc)
         return None
@@ -385,12 +403,16 @@ def status_at(revision: str) -> dict | None:
         return None
 
 
-def archive_run(run: dict, source: str) -> dict | None:
+def archive_run(run: dict, source: str, revision: str = "") -> dict | None:
     """Copy one finished run into the archive: its numbers, and its clip.
 
     The payload is the status file's own run block, kept whole -- the numbers,
     the curve, the note. It is the only copy that will exist once the
     training box overwrites the file it came from.
+
+    `revision` is the commit the status file came from, when we know it: the
+    clip is read from there, so it is the run's own film and not a later
+    run's file with the same name.
     """
     key = run_key(run, source)
     if not key.strip("|"):
@@ -408,7 +430,7 @@ def archive_run(run: dict, source: str) -> dict | None:
     )
     clip = run.get("clip")
     if isinstance(clip, str) and clip:
-        stored = _keep_clip(int(row["id"]), clip)
+        stored = _keep_clip(int(row["id"]), clip, revision)
         if stored:
             row = db.training_run_put(key, clip=stored)
     log.info("training: archived %s (%s)", key, row.get("label") or "")
@@ -429,12 +451,15 @@ def sweep(force: bool = False) -> list[dict]:
     return _archive_finished(data, force=force)
 
 
-def _archive_finished(data: dict, force: bool = False) -> list[dict]:
+def _archive_finished(data: dict, force: bool = False, revision: str = "") -> list[dict]:
     """Copy the runs in one status reading that have ended into the archive."""
     items = data.get("runs")
     if not isinstance(items, list):
         return []
     source = str(data.get("source") or "")
+    if not revision:
+        with _lock:
+            revision = str(_cache.get("commit") or "")
     known = {row["run_key"]: row for row in db.training_runs()}
     archived: list[dict] = []
     for run in items:
@@ -455,7 +480,7 @@ def _archive_finished(data: dict, force: bool = False) -> list[dict]:
         if not (force or budget_spent(run)):
             continue
         try:
-            new = archive_run(run, source)
+            new = archive_run(run, source, revision)
         except Exception as exc:  # noqa: BLE001 - one bad run must not stop the rest
             log.warning("training: could not archive %s: %s", key, exc)
             continue

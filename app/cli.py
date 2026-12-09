@@ -227,7 +227,7 @@ def cmd_training_archive(args: argparse.Namespace) -> int:
             continue
         if args.task_id and run.get("task_id") != args.task_id:
             continue
-        row = training.archive_run(run, source)
+        row = training.archive_run(run, source, args.revision or "")
         if row:
             count += 1
             print(
