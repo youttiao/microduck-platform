@@ -1,12 +1,12 @@
 {
  "slug": "Cmu01T03ClimbHangSwing",
- "frames": 1347,
+ "frames": 1910,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu01T03ClimbHangSwing.bin",
- "poseBytes": 1982784,
- "duration_s": 26.92,
+ "poseBytes": 2811520,
+ "duration_s": 38.18,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu01T03ClimbHangSwing.camera.bin",
-  "bytes": 16164
+  "bytes": 22920
  }
 }

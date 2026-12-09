@@ -1,12 +1,12 @@
 {
  "slug": "Cmu05T01Walk",
- "frames": 671,
+ "frames": 679,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu05T01Walk.bin",
- "poseBytes": 987712,
- "duration_s": 13.4,
+ "poseBytes": 999488,
+ "duration_s": 13.56,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu05T01Walk.camera.bin",
-  "bytes": 8052
+  "bytes": 8148
  }
 }

@@ -1,12 +1,12 @@
 {
  "slug": "Cmu05T08DanceRondDeJambe",
- "frames": 809,
+ "frames": 1289,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu05T08DanceRondDeJambe.bin",
- "poseBytes": 1190848,
- "duration_s": 16.16,
+ "poseBytes": 1897408,
+ "duration_s": 25.76,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu05T08DanceRondDeJambe.camera.bin",
-  "bytes": 9708
+  "bytes": 15468
  }
 }

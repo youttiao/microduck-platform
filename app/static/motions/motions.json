@@ -6,10 +6,10 @@
    "blurb": "朝前跳，然后转身",
    "source": "playground - forward jumps, turn around",
    "clip": "01_01",
-   "duration_s": 26.92,
+   "duration_s": 28.3,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.12459,
+   "timeScale": 2.8331,
    "poster": "Cmu01T01PlaygroundJump.svg"
   },
   {
@@ -18,10 +18,10 @@
    "blurb": "爬上器械",
    "source": "playground - climb",
    "clip": "01_02",
-   "duration_s": 26.92,
+   "duration_s": 27.72,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.12984,
+   "timeScale": 2.7753,
    "poster": "Cmu01T02Climb.svg"
   },
   {
@@ -30,10 +30,10 @@
    "blurb": "爬上去挂着荡",
    "source": "playground - climb, hang, swing",
    "clip": "01_03",
-   "duration_s": 26.92,
+   "duration_s": 38.18,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.06844,
+   "timeScale": 3.8225,
    "poster": "Cmu01T03ClimbHangSwing.svg"
   },
   {
@@ -42,10 +42,10 @@
    "blurb": "爬上器械",
    "source": "playground - climb",
    "clip": "01_04",
-   "duration_s": 26.92,
+   "duration_s": 28.4,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.12366,
+   "timeScale": 2.8437,
    "poster": "Cmu01T04Climb.svg"
   },
   {
@@ -54,10 +54,10 @@
    "blurb": "从下面钻过去",
    "source": "playground - climb, go under",
    "clip": "01_05",
-   "duration_s": 26.92,
+   "duration_s": 31.36,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.10139,
+   "timeScale": 3.1405,
    "poster": "Cmu01T05ClimbUnder.svg"
   },
   {
@@ -66,10 +66,10 @@
    "blurb": "荡着腿往后仰，再落到地面",
    "source": "playground - climb, sit, dangle legs, rock back, lower self to ground",
    "clip": "01_08",
-   "duration_s": 26.92,
+   "duration_s": 30.48,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.10744,
+   "timeScale": 3.0508,
    "poster": "Cmu01T08ClimbSitRockDown.svg"
   },
   {
@@ -78,10 +78,10 @@
    "blurb": "荡起来往后仰，再松手掉下���",
    "source": "playground - climb, swing, lean back, drop",
    "clip": "01_10",
-   "duration_s": 26.92,
+   "duration_s": 44.52,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.05034,
+   "timeScale": 4.4571,
    "poster": "Cmu01T10ClimbSwingLeanBack.svg"
   },
   {
@@ -90,10 +90,10 @@
    "blurb": "爬过去从下面穿过，再跳下���",
    "source": "playground - climb, go under, jump down",
    "clip": "01_13",
-   "duration_s": 26.92,
+   "duration_s": 36.0,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.07702,
+   "timeScale": 3.6032,
    "poster": "Cmu01T13ClimbUnderJumpDown.svg"
   },
   {
@@ -102,10 +102,10 @@
    "blurb": "跳下来以后用腿蹬住",
    "source": "playground - climb, jump down, dangle, legs push off against",
    "clip": "01_14",
-   "duration_s": 26.92,
+   "duration_s": 40.08,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.06211,
+   "timeScale": 4.0125,
    "poster": "Cmu01T14ClimbJumpDownPushOff.svg"
   },
   {
@@ -114,10 +114,10 @@
    "blurb": "普通的走路",
    "source": "walk",
    "clip": "05_01",
-   "duration_s": 13.4,
+   "duration_s": 13.56,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.13449,
+   "timeScale": 2.7268,
    "poster": "Cmu05T01Walk.svg"
   },
   {
@@ -126,10 +126,10 @@
    "blurb": "手臂 expressive，转身",
    "source": "dance - expressive arms, pirouette",
    "clip": "05_02",
-   "duration_s": 25.2,
+   "duration_s": 31.9,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.08591,
+   "timeScale": 3.4118,
    "poster": "Cmu05T02DanceArms.svg"
   },
   {
@@ -138,10 +138,10 @@
    "blurb": "侧着身子保持平衡，边转边收手臂",
    "source": "dance - sideways arabesque, turn step, folding arms",
    "clip": "05_03",
-   "duration_s": 9.72,
+   "duration_s": 13.44,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.07205,
+   "timeScale": 3.7254,
    "poster": "Cmu05T03SideArabesque.svg"
   },
   {
@@ -150,10 +150,10 @@
    "blurb": "侧身平衡，往后弯腰",
    "source": "dance - sideways arabesque, folding arms, bending back",
    "clip": "05_04",
-   "duration_s": 26.9,
+   "duration_s": 41.76,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.0571,
+   "timeScale": 4.1849,
    "poster": "Cmu05T04SideArabesqueBendBack.svg"
   },
   {
@@ -162,10 +162,10 @@
    "blurb": "把腿抬到髋那么高，边转边跳",
    "source": "dance - quasi-cou-de-pied, raised leg above hip-height, jete en tourant",
    "clip": "05_05",
-   "duration_s": 20.52,
+   "duration_s": 29.9,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.06485,
+   "timeScale": 3.927,
    "poster": "Cmu05T05DanceHighKick.svg"
   },
   {
@@ -174,10 +174,10 @@
    "blurb": "像侧手翻一样起手，然后连转再跳",
    "source": "dance - cartwheel-like start, pirouettes, jete",
    "clip": "05_06",
-   "duration_s": 19.84,
+   "duration_s": 29.42,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.06266,
+   "timeScale": 3.995,
    "poster": "Cmu05T06CartwheelPirouette.svg"
   },
   {
@@ -186,10 +186,10 @@
    "blurb": "小跳着转，轴心还偏着",
    "source": "dance - small jetes, attitude/arabesque, shifted-axis pirouette, turn",
    "clip": "05_07",
-   "duration_s": 26.72,
+   "duration_s": 40.08,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.06119,
+   "timeScale": 4.0426,
    "poster": "Cmu05T07SmallJetes.svg"
   },
   {
@@ -198,10 +198,10 @@
    "blurb": "腿在空中划一个圈，再跳再转",
    "source": "dance - rond de jambe in the air, jete, turn",
    "clip": "05_08",
-   "duration_s": 16.16,
+   "duration_s": 25.76,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.05424,
+   "timeScale": 4.2938,
    "poster": "Cmu05T08DanceRondDeJambe.svg"
   },
   {
@@ -210,10 +210,10 @@
    "blurb": "脚往前后再往后滑",
    "source": "dance - glissade devant, glissade derriere, attitude/arabesque",
    "clip": "05_09",
-   "duration_s": 25.64,
+   "duration_s": 36.24,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.06891,
+   "timeScale": 3.8094,
    "poster": "Cmu05T09Glissade.svg"
   },
   {
@@ -222,10 +222,10 @@
    "blurb": "脚往前后再往后滑",
    "source": "dance - glissade devant, glissade derriere, attitude/arabesque",
    "clip": "05_10",
-   "duration_s": 18.32,
+   "duration_s": 24.36,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.07788,
+   "timeScale": 3.5833,
    "poster": "Cmu05T10Glissade.svg"
   },
   {
@@ -234,10 +234,10 @@
    "blurb": "横着走两步，转一个圈",
    "source": "dance - sideways steps, pirouette",
    "clip": "05_11",
-   "duration_s": 14.0,
+   "duration_s": 17.54,
    "hasHuman": true,
-   "lengthScale": 0.1232,
-   "timeScale": 2.849,
+   "lengthScale": 0.07854,
+   "timeScale": 3.5682,
    "poster": "Cmu05T11SideStepsPirouette.svg"
   },
   {
@@ -246,10 +246,10 @@
    "blurb": "手臂举高，脚尖点地，上身转",
    "source": "dance - arms held high, pointe tendue a terre, upper body rotation",
    "clip": "05_12",
-   "duration_s": 26.92,
+   "duration_s": 29.18,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.11713,
+   "timeScale": 2.9219,
    "poster": "Cmu05T12ArmsHighRotation.svg"
   },
   {
@@ -258,10 +258,10 @@
    "blurb": "小跳着转圈",
    "source": "dance - small jetes, pirouette",
    "clip": "05_13",
-   "duration_s": 24.56,
+   "duration_s": 30.1,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.09171,
+   "timeScale": 3.3021,
    "poster": "Cmu05T13SmallJetesPirouette.svg"
   },
   {
@@ -270,10 +270,10 @@
    "blurb": "把腿往后抬起来保持平衡",
    "source": "dance - retire derriere, attitude/arabesque",
    "clip": "05_14",
-   "duration_s": 14.38,
+   "duration_s": 19.96,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.07154,
+   "timeScale": 3.7386,
    "poster": "Cmu05T14RetireDerriere.svg"
   },
   {
@@ -282,10 +282,10 @@
    "blurb": "把腿往后抬起来保持平衡",
    "source": "dance - retire derriere, attitude/arabesque",
    "clip": "05_15",
-   "duration_s": 12.1,
+   "duration_s": 15.98,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.07888,
+   "timeScale": 3.5605,
    "poster": "Cmu05T15RetireDerriere.svg"
   },
   {
@@ -294,10 +294,10 @@
    "blurb": "脚砍下去再转着跳",
    "source": "dance - coupe dessous, jete en tourant",
    "clip": "05_16",
-   "duration_s": 11.76,
+   "duration_s": 16.84,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.06719,
+   "timeScale": 3.8578,
    "poster": "Cmu05T16CoupeDessous.svg"
   },
   {
@@ -306,10 +306,10 @@
    "blurb": "脚砍下去，转一个大跳",
    "source": "dance - coupe dessous, grand jete en tourant",
    "clip": "05_17",
-   "duration_s": 23.4,
+   "duration_s": 39.54,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.04822,
+   "timeScale": 4.5539,
    "poster": "Cmu05T17GrandJete.svg"
   },
   {
@@ -318,10 +318,10 @@
    "blurb": "跳起来，往后弯腰",
    "source": "dance - attitude/arabesque, jete en tourant, bending back",
    "clip": "05_18",
-   "duration_s": 26.92,
+   "duration_s": 35.54,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.07896,
+   "timeScale": 3.5587,
    "poster": "Cmu05T18AttitudeBendBack.svg"
   },
   {
@@ -330,10 +330,10 @@
    "blurb": "跳起来，往后弯腰",
    "source": "dance - attitude/arabesque, jete en tourant, bending back",
    "clip": "05_19",
-   "duration_s": 19.28,
+   "duration_s": 27.94,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.06557,
+   "timeScale": 3.9051,
    "poster": "Cmu05T19AttitudeBendBack.svg"
   },
   {
@@ -342,10 +342,10 @@
    "blurb": "跳起来，往后弯腰",
    "source": "dance - attitude/arabesque, jete en tourant, bending back",
    "clip": "05_20",
-   "duration_s": 24.56,
+   "duration_s": 33.54,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.07387,
+   "timeScale": 3.6794,
    "poster": "Cmu05T20AttitudeBendBack.svg"
   },
   {
@@ -354,10 +354,10 @@
    "blurb": "跑",
    "source": "run",
    "clip": "09_01",
-   "duration_s": 3.3,
+   "duration_s": 4.56,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.07169,
+   "timeScale": 3.7349,
    "poster": "Cmu09T01Run.svg"
   },
   {
@@ -366,10 +366,10 @@
    "blurb": "跑",
    "source": "run",
    "clip": "09_02",
-   "duration_s": 2.88,
+   "duration_s": 3.72,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.08315,
+   "timeScale": 3.4679,
    "poster": "Cmu09T02Run.svg"
   },
   {
@@ -378,10 +378,10 @@
    "blurb": "跑",
    "source": "run",
    "clip": "09_03",
-   "duration_s": 2.84,
+   "duration_s": 3.44,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.09429,
+   "timeScale": 3.2566,
    "poster": "Cmu09T03Run.svg"
   },
   {
@@ -390,10 +390,10 @@
    "blurb": "跑",
    "source": "run",
    "clip": "09_04",
-   "duration_s": 3.04,
+   "duration_s": 4.1,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.07623,
+   "timeScale": 3.6219,
    "poster": "Cmu09T04Run.svg"
   },
   {
@@ -402,10 +402,10 @@
    "blurb": "跑",
    "source": "run",
    "clip": "09_05",
-   "duration_s": 3.18,
+   "duration_s": 4.34,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.07388,
+   "timeScale": 3.679,
    "poster": "Cmu09T05Run.svg"
   },
   {
@@ -414,10 +414,10 @@
    "blurb": "跑",
    "source": "run",
    "clip": "09_06",
-   "duration_s": 3.14,
+   "duration_s": 3.76,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.0955,
+   "timeScale": 3.236,
    "poster": "Cmu09T06Run.svg"
   },
   {
@@ -426,10 +426,10 @@
    "blurb": "跑",
    "source": "run",
    "clip": "09_07",
-   "duration_s": 3.06,
+   "duration_s": 3.78,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.09083,
+   "timeScale": 3.3182,
    "poster": "Cmu09T07Run.svg"
   },
   {
@@ -438,10 +438,10 @@
    "blurb": "跑",
    "source": "run",
    "clip": "09_08",
-   "duration_s": 2.84,
+   "duration_s": 3.94,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.07169,
+   "timeScale": 3.7349,
    "poster": "Cmu09T08Run.svg"
   },
   {
@@ -450,10 +450,10 @@
    "blurb": "跑",
    "source": "run",
    "clip": "09_09",
-   "duration_s": 3.38,
+   "duration_s": 4.88,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.06634,
+   "timeScale": 3.8825,
    "poster": "Cmu09T09Run.svg"
   },
   {
@@ -462,10 +462,10 @@
    "blurb": "跑",
    "source": "run",
    "clip": "09_10",
-   "duration_s": 2.94,
+   "duration_s": 6.56,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.02769,
+   "timeScale": 6.01,
    "poster": "Cmu09T10Run.svg"
   },
   {
@@ -474,10 +474,10 @@
    "blurb": "跑",
    "source": "run",
    "clip": "09_11",
-   "duration_s": 3.68,
+   "duration_s": 5.08,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.07192,
+   "timeScale": 3.7287,
    "poster": "Cmu09T11Run.svg"
   },
   {
@@ -486,10 +486,10 @@
    "blurb": "往前、往后、横着走",
    "source": "navigate - walk forward, backward, sideways",
    "clip": "09_12",
-   "duration_s": 26.92,
+   "duration_s": 31.8,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.09871,
+   "timeScale": 3.1828,
    "poster": "Cmu09T12Navigate.svg"
   },
   {
@@ -498,10 +498,10 @@
    "blurb": "带着脾气地走",
    "source": "walk with anger, frustration",
    "clip": "17_01",
-   "duration_s": 26.92,
+   "duration_s": 33.88,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.08693,
+   "timeScale": 3.3916,
    "poster": "Cmu17T01AngryWalk.svg"
   },
   {
@@ -510,10 +510,10 @@
    "blurb": "带着脾气地走",
    "source": "walk with anger, frustration",
    "clip": "17_02",
-   "duration_s": 26.92,
+   "duration_s": 34.06,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.08604,
+   "timeScale": 3.4091,
    "poster": "Cmu17T02AngryWalk.svg"
   },
   {
@@ -522,10 +522,10 @@
    "blurb": "一瘸一拐地走",
    "source": "walk/hobble",
    "clip": "17_05",
-   "duration_s": 26.92,
+   "duration_s": 27.92,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.12793,
+   "timeScale": 2.7959,
    "poster": "Cmu17T05Hobble.svg"
   },
   {
@@ -534,10 +534,10 @@
    "blurb": "吹着口哨，晃晃悠悠地走",
    "source": "whistle, walk jauntily",
    "clip": "17_07",
-   "duration_s": 26.92,
+   "duration_s": 27.98,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.12748,
+   "timeScale": 2.8008,
    "poster": "Cmu17T07WhistleWalk.svg"
   },
   {
@@ -546,10 +546,10 @@
    "blurb": "很重的人走路的样子",
    "source": "muscular, heavyset person's walk",
    "clip": "17_08",
-   "duration_s": 26.92,
+   "duration_s": 30.36,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.10822,
+   "timeScale": 3.0398,
    "poster": "Cmu17T08HeavyWalk.svg"
   },
   {
@@ -558,10 +558,10 @@
    "blurb": "打拳",
    "source": "boxing",
    "clip": "17_10",
-   "duration_s": 26.92,
+   "duration_s": 34.22,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.0852,
+   "timeScale": 3.4259,
    "poster": "Cmu17T10Boxing.svg"
   },
   {
@@ -570,10 +570,10 @@
    "blurb": "普通的走路",
    "source": "walk",
    "clip": "43_01",
-   "duration_s": 9.42,
+   "duration_s": 12.24,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.0817,
+   "timeScale": 3.4985,
    "poster": "Cmu43T01Walk.svg"
   },
   {
@@ -582,10 +582,10 @@
    "blurb": "抓住横杆，身体前后荡",
    "source": "playground - grip bar, swing body",
    "clip": "43_02",
-   "duration_s": 20.28,
+   "duration_s": 36.4,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.04273,
+   "timeScale": 4.8374,
    "poster": "Cmu43T02GripBarSwing.svg"
   },
   {
@@ -594,10 +594,10 @@
    "blurb": "抓住横杆，身体前后荡",
    "source": "playground - grip bar, swing body",
    "clip": "43_03",
-   "duration_s": 18.84,
+   "duration_s": 36.46,
    "hasHuman": true,
-   "lengthScale": 0.13765,
-   "timeScale": 2.6954,
+   "lengthScale": 0.03674,
+   "timeScale": 5.217,
    "poster": "Cmu43T03GripBarSwing.svg"
   },
   {

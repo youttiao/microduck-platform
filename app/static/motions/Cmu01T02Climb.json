@@ -1,12 +1,12 @@
 {
  "slug": "Cmu01T02Climb",
- "frames": 1347,
+ "frames": 1387,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu01T02Climb.bin",
- "poseBytes": 1982784,
- "duration_s": 26.92,
+ "poseBytes": 2041664,
+ "duration_s": 27.72,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu01T02Climb.camera.bin",
-  "bytes": 16164
+  "bytes": 16644
  }
 }

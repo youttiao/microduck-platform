@@ -1,12 +1,12 @@
 {
  "slug": "Cmu05T20AttitudeBendBack",
- "frames": 1229,
+ "frames": 1678,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu05T20AttitudeBendBack.bin",
- "poseBytes": 1809088,
- "duration_s": 24.56,
+ "poseBytes": 2470016,
+ "duration_s": 33.54,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu05T20AttitudeBendBack.camera.bin",
-  "bytes": 14748
+  "bytes": 20136
  }
 }

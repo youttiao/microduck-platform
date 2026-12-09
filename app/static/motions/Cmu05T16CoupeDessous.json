@@ -1,12 +1,12 @@
 {
  "slug": "Cmu05T16CoupeDessous",
- "frames": 589,
+ "frames": 843,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu05T16CoupeDessous.bin",
- "poseBytes": 867008,
- "duration_s": 11.76,
+ "poseBytes": 1240896,
+ "duration_s": 16.84,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu05T16CoupeDessous.camera.bin",
-  "bytes": 7068
+  "bytes": 10116
  }
 }

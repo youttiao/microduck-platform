@@ -1,12 +1,12 @@
 {
  "slug": "Cmu09T11Run",
- "frames": 185,
+ "frames": 255,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu09T11Run.bin",
- "poseBytes": 272320,
- "duration_s": 3.68,
+ "poseBytes": 375360,
+ "duration_s": 5.08,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu09T11Run.camera.bin",
-  "bytes": 2220
+  "bytes": 3060
  }
 }

@@ -1,12 +1,12 @@
 {
  "slug": "Cmu01T10ClimbSwingLeanBack",
- "frames": 1347,
+ "frames": 2227,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu01T10ClimbSwingLeanBack.bin",
- "poseBytes": 1982784,
- "duration_s": 26.92,
+ "poseBytes": 3278144,
+ "duration_s": 44.52,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu01T10ClimbSwingLeanBack.camera.bin",
-  "bytes": 16164
+  "bytes": 26724
  }
 }

@@ -1,12 +1,12 @@
 {
  "slug": "Cmu05T05DanceHighKick",
- "frames": 1027,
+ "frames": 1496,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu05T05DanceHighKick.bin",
- "poseBytes": 1511744,
- "duration_s": 20.52,
+ "poseBytes": 2202112,
+ "duration_s": 29.9,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu05T05DanceHighKick.camera.bin",
-  "bytes": 12324
+  "bytes": 17952
  }
 }

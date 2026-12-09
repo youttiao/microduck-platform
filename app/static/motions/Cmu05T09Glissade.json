@@ -1,12 +1,12 @@
 {
  "slug": "Cmu05T09Glissade",
- "frames": 1283,
+ "frames": 1813,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu05T09Glissade.bin",
- "poseBytes": 1888576,
- "duration_s": 25.64,
+ "poseBytes": 2668736,
+ "duration_s": 36.24,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu05T09Glissade.camera.bin",
-  "bytes": 15396
+  "bytes": 21756
  }
 }

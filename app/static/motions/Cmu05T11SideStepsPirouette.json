@@ -1,12 +1,12 @@
 {
  "slug": "Cmu05T11SideStepsPirouette",
- "frames": 701,
+ "frames": 878,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu05T11SideStepsPirouette.bin",
- "poseBytes": 1031872,
- "duration_s": 14.0,
+ "poseBytes": 1292416,
+ "duration_s": 17.54,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu05T11SideStepsPirouette.camera.bin",
-  "bytes": 8412
+  "bytes": 10536
  }
 }

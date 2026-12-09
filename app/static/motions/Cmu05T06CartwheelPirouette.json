@@ -1,12 +1,12 @@
 {
  "slug": "Cmu05T06CartwheelPirouette",
- "frames": 993,
+ "frames": 1472,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu05T06CartwheelPirouette.bin",
- "poseBytes": 1461696,
- "duration_s": 19.84,
+ "poseBytes": 2166784,
+ "duration_s": 29.42,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu05T06CartwheelPirouette.camera.bin",
-  "bytes": 11916
+  "bytes": 17664
  }
 }

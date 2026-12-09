@@ -1,12 +1,12 @@
 {
  "slug": "Cmu43T02GripBarSwing",
- "frames": 1015,
+ "frames": 1821,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu43T02GripBarSwing.bin",
- "poseBytes": 1494080,
- "duration_s": 20.28,
+ "poseBytes": 2680512,
+ "duration_s": 36.4,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu43T02GripBarSwing.camera.bin",
-  "bytes": 12180
+  "bytes": 21852
  }
 }

@@ -1,12 +1,12 @@
 {
  "slug": "Cmu05T12ArmsHighRotation",
- "frames": 1347,
+ "frames": 1460,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu05T12ArmsHighRotation.bin",
- "poseBytes": 1982784,
- "duration_s": 26.92,
+ "poseBytes": 2149120,
+ "duration_s": 29.18,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu05T12ArmsHighRotation.camera.bin",
-  "bytes": 16164
+  "bytes": 17520
  }
 }

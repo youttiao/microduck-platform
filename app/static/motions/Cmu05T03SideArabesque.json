@@ -1,12 +1,12 @@
 {
  "slug": "Cmu05T03SideArabesque",
- "frames": 487,
+ "frames": 673,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu05T03SideArabesque.bin",
- "poseBytes": 716864,
- "duration_s": 9.72,
+ "poseBytes": 990656,
+ "duration_s": 13.44,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu05T03SideArabesque.camera.bin",
-  "bytes": 5844
+  "bytes": 8076
  }
 }

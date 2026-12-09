@@ -1,12 +1,12 @@
 {
  "slug": "Cmu05T02DanceArms",
- "frames": 1261,
+ "frames": 1596,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu05T02DanceArms.bin",
- "poseBytes": 1856192,
- "duration_s": 25.2,
+ "poseBytes": 2349312,
+ "duration_s": 31.9,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu05T02DanceArms.camera.bin",
-  "bytes": 15132
+  "bytes": 19152
  }
 }

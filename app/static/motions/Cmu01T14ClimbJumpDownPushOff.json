@@ -1,12 +1,12 @@
 {
  "slug": "Cmu01T14ClimbJumpDownPushOff",
- "frames": 1347,
+ "frames": 2005,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu01T14ClimbJumpDownPushOff.bin",
- "poseBytes": 1982784,
- "duration_s": 26.92,
+ "poseBytes": 2951360,
+ "duration_s": 40.08,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu01T14ClimbJumpDownPushOff.camera.bin",
-  "bytes": 16164
+  "bytes": 24060
  }
 }

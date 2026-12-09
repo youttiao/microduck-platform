@@ -1,12 +1,12 @@
 {
  "slug": "Cmu05T14RetireDerriere",
- "frames": 720,
+ "frames": 999,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu05T14RetireDerriere.bin",
- "poseBytes": 1059840,
- "duration_s": 14.38,
+ "poseBytes": 1470528,
+ "duration_s": 19.96,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu05T14RetireDerriere.camera.bin",
-  "bytes": 8640
+  "bytes": 11988
  }
 }

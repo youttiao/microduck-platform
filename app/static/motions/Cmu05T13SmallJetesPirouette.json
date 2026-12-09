@@ -1,12 +1,12 @@
 {
  "slug": "Cmu05T13SmallJetesPirouette",
- "frames": 1229,
+ "frames": 1506,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu05T13SmallJetesPirouette.bin",
- "poseBytes": 1809088,
- "duration_s": 24.56,
+ "poseBytes": 2216832,
+ "duration_s": 30.1,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu05T13SmallJetesPirouette.camera.bin",
-  "bytes": 14748
+  "bytes": 18072
  }
 }

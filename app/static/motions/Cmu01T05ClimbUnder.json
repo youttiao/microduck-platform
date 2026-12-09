@@ -1,12 +1,12 @@
 {
  "slug": "Cmu01T05ClimbUnder",
- "frames": 1347,
+ "frames": 1569,
  "bodies": 46,
  "hz": 50,
  "stride": 8,
  "poseFile": "Cmu01T05ClimbUnder.bin",
- "poseBytes": 1982784,
- "duration_s": 26.92,
+ "poseBytes": 2309568,
+ "duration_s": 31.36,
  "hasHuman": true,
  "camera": {
   "offset": [
@@ -23,6 +23,6 @@
   "fovy": 40.0,
   "lookat_z": 0.115,
   "file": "Cmu01T05ClimbUnder.camera.bin",
-  "bytes": 16164
+  "bytes": 18828
  }
 }
