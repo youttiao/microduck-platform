@@ -71,13 +71,19 @@ def replay_config(slug: str) -> dict | None:
     """The viewer's configuration for one motion, or None when there is none.
 
     The URLs carry a version so the browser's cache cannot outlive the files.
-    The scene is shared by every motion, so it carries the scene's version and
-    each motion carries its own.
+    The scene is shared by every motion of one family, so it carries the
+    scene's version and each motion carries its own.
+
+    The scene is PER FAMILY: the CMU clips' human is a 30-bone skeleton with
+    fingers and a thumb, and the generated clips' is SMPL-H's 21 bones with no
+    fingers at all, so the two cannot share one scene -- the bodies a scene
+    does not have would be drawn as a pile of boxes at the origin. Each
+    motion therefore says which scene file it is drawn against.
     """
     motion = get(slug)
     if not motion:
         return None
-    scene_json = "scene-motions.json"
+    scene_json = motion.get("sceneFile") or "scene-motions.json"
     poses_json = f"{slug}.json"
     if not (MOTION_DIR / scene_json).exists() or not (MOTION_DIR / poses_json).exists():
         return None

@@ -23,3 +23,14 @@ data/
 
 # Local preview server config (per-machine ports and paths).
 .claude/
+
+# The HY-Motion-derived clips ARE published now: they live in
+# app/static/motions/ together with the CMU ones, and the manifest says which
+# is which ("kind": "ai" against "kind": "mocap"), so the page can label the
+# generated ones as generated. The licence they come under is Tencent's
+# HY-Motion 1.0 Community License (the Territory excludes the EU, the UK and
+# South Korea; machine-generated content has to say so; the outputs may not
+# be used to train other AI models). The owner of this site took that on.
+#
+# The separate local preview copy is still out of git.
+app/static/replay-hymotion/

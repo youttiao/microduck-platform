@@ -1,0 +1,28 @@
+{
+ "slug": "HyBackstep",
+ "frames": 526,
+ "bodies": 37,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "HyBackstep.bin",
+ "poseBytes": 622784,
+ "duration_s": 10.5,
+ "hasHuman": true,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "HyBackstep.camera.bin",
+  "bytes": 6312
+ }
+}

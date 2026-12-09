@@ -96,8 +96,13 @@
       <div>
         <dt>素材</dt>
         <dd>
-          {% if motion.source %}
+          {% if motion.clip %}
             CMU Graphics Lab 动捕，<code>{{ motion.clip }}</code> —— free for all uses，可以商用和分发。
+          {% elif motion.source %}
+            {{ motion.source }} —— <strong>AI 生成的合成动作</strong>，由一句提示词生成，
+            按
+            <a href="https://github.com/Tencent-Hunyuan/HY-Motion-1.0" rel="noopener">Tencent HY-Motion 1.0 社区许可</a>
+            提供。
           {% else %}
             本站自研动作。
           {% endif %}

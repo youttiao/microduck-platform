@@ -1,0 +1,28 @@
+{
+ "slug": "HyJump",
+ "frames": 333,
+ "bodies": 37,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "HyJump.bin",
+ "poseBytes": 394272,
+ "duration_s": 6.64,
+ "hasHuman": true,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "HyJump.camera.bin",
+  "bytes": 3996
+ }
+}

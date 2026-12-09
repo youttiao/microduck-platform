@@ -1,0 +1,28 @@
+{
+ "slug": "HyWalkFast",
+ "frames": 674,
+ "bodies": 37,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "HyWalkFast.bin",
+ "poseBytes": 798016,
+ "duration_s": 13.46,
+ "hasHuman": true,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "HyWalkFast.camera.bin",
+  "bytes": 8088
+ }
+}

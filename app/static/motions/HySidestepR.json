@@ -1,0 +1,28 @@
+{
+ "slug": "HySidestepR",
+ "frames": 492,
+ "bodies": 37,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "HySidestepR.bin",
+ "poseBytes": 582528,
+ "duration_s": 9.82,
+ "hasHuman": true,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "HySidestepR.camera.bin",
+  "bytes": 5904
+ }
+}

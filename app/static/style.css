@@ -2692,6 +2692,16 @@ pre,
   color: #fff;
 }
 
+/* The clips that were generated from a text prompt rather than captured.
+   The badge sits on the LEFT, because the "already liked" badge owns the
+   right and the two would sit on top of each other. */
+.card__badge--ai {
+  right: auto;
+  left: 0.75rem;
+  background: var(--sky);
+  color: #0d1b22;
+}
+
 /* -- the motion page ---------------------------------------------------- */
 
 .motion__head {

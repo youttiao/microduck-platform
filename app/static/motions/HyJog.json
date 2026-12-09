@@ -1,0 +1,28 @@
+{
+ "slug": "HyJog",
+ "frames": 413,
+ "bodies": 37,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "HyJog.bin",
+ "poseBytes": 488992,
+ "duration_s": 8.24,
+ "hasHuman": true,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "HyJog.camera.bin",
+  "bytes": 4956
+ }
+}

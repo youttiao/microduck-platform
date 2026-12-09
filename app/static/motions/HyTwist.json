@@ -1,0 +1,28 @@
+{
+ "slug": "HyTwist",
+ "frames": 400,
+ "bodies": 37,
+ "hz": 50,
+ "stride": 8,
+ "poseFile": "HyTwist.bin",
+ "poseBytes": 473600,
+ "duration_s": 7.98,
+ "hasHuman": true,
+ "camera": {
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "forward": [
+   0.0,
+   0.9848,
+   -0.1736
+  ],
+  "distance": 0.72,
+  "fovy": 40.0,
+  "lookat_z": 0.115,
+  "file": "HyTwist.camera.bin",
+  "bytes": 4800
+ }
+}

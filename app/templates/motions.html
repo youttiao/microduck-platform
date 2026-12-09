@@ -13,8 +13,11 @@
           什么样的动作
         </h1>
         <p class="lede">
-          左边是人，右边是鸭 —— 同一个动作。左边那一份是 CMU Graphics Lab 的
-          动捕（free for all uses），右边是它被重定向到 25 cm 小鸭身上的结果：
+          左边是人，右边是鸭 —— 同一个动作。左边那一份有两种来路：CMU Graphics Lab 的
+          动捕（free for all uses），和用一句话生成的
+          <strong>AI 动作</strong>（Tencent Hunyuan 的 HY-Motion 1.0，
+          <a href="https://github.com/Tencent-Hunyuan/HY-Motion-1.0" rel="noopener">Tencent HY-Motion 1.0 社区许可</a>）。
+          右边是它被重定向到 25 cm 小鸭身上的结果：
           躯干怎么倾、脖子怎么转、脚什么时候落地，都按鸭子自己的比例和时间重新算过。
           <strong>点赞告诉我们先训哪个</strong> —— 动作库比训练预算大，排队顺序由你们定。
         </p>
@@ -59,6 +62,9 @@
               {% endif %}
               {% if m.voted %}
                 <span class="card__badge card__badge--liked">已赞</span>
+              {% endif %}
+              {% if m.kind == "ai" %}
+                <span class="card__badge card__badge--ai">AI 生成</span>
               {% endif %}
             </div>
             <div class="card__body">
