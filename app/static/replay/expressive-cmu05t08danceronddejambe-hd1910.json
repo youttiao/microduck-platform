@@ -1,0 +1,59 @@
+{
+ "slug": "expressive-cmu05t08danceronddejambe-hd1910",
+ "repo_id": "youttiao/microduck-expressive-cmu05t08danceronddejambe-hd1910",
+ "name": "expressive-cmu05t08danceronddejambe-hd1910",
+ "klass": "C",
+ "scene": "walk",
+ "frames": 405,
+ "bodies": 16,
+ "hz": 25,
+ "camera": {
+  "offset": [
+   -0.0,
+   -0.738606,
+   0.130236
+  ],
+  "forward": [
+   0.0,
+   0.984808,
+   -0.173648
+  ],
+  "distance": 0.75,
+  "fovy": 45.0,
+  "lookat_z": 0.12,
+  "file": "expressive-cmu05t08danceronddejambe-hd1910.camera.bin",
+  "bytes": 4860
+ },
+ "duration_s": 16.16,
+ "duck_time_s": 16.16,
+ "fell_over": true,
+ "fell_at_frame": 197,
+ "min_up_z": -0.6372,
+ "min_trunk_z": 0.0445,
+ "handed_back": true,
+ "handed_back_at_phi": 0.6991,
+ "period_used_s": 23.085714,
+ "period_trained_s": 23.08571428571429,
+ "motion_completes_at_phi": 0.7,
+ "command": {
+  "twist": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "posture_flag": null,
+  "twist_is_default": false
+ },
+ "notes": [
+  "动作在相位 0.70 播完，真机在 0.70 交还控制权 —— 对得上。",
+  "预览按周期 23.085714s 播放，也就是安装时要填进 robotd.toml 的那个数。",
+  "这只鸭子摔倒了 —— 预览如实反映了训练结果，不是渲染出错。",
+  "动作在相位 0.699 结束，机器人在 0.700 交还控制权。"
+ ],
+ "renderer_version": "2",
+ "renderer_commit": "cef9516",
+ "onnx_sha256": "080d14d835978e2b4df74ec0f686ca9cd6f229ee4b47e3491e130785c2de0ee1",
+ "poseFile": "expressive-cmu05t08danceronddejambe-hd1910.bin",
+ "poseBytes": 181440,
+ "recorded": "2026-12-12T03:05:34Z"
+}

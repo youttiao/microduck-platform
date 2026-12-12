@@ -72,6 +72,18 @@
    "duration_s": 20.52,
    "duck_time_s": 20.54
   },
+  "expressive-cmu05t08danceronddejambe-hd1910": {
+   "file": "expressive-cmu05t08danceronddejambe-hd1910.json",
+   "bin": "expressive-cmu05t08danceronddejambe-hd1910.bin",
+   "scene": "walk",
+   "frames": 405,
+   "hz": 25,
+   "bodies": 16,
+   "bytes": 181440,
+   "fell_over": true,
+   "duration_s": 16.16,
+   "duck_time_s": 16.16
+  },
   "expressive-cmu09t05run-hd1910": {
    "file": "expressive-cmu09t05run-hd1910.json",
    "bin": "expressive-cmu09t05run-hd1910.bin",
